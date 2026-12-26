@@ -1,0 +1,329 @@
+{
+ "title": "Agentic Playbook por dentro",
+ "goal": "Ayuda a pedir trabajo a agentes de programación, decidir cuándo repartirlo y comprobar el resultado.",
+ "lang": "es",
+ "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
+ "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
+ "revision": "aaaa6b5",
+ "reviewed": "2026-12-26",
+ "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
+ "layers": [
+  {"id": "people", "name": "Personas"},
+  {"id": "site", "name": "Sitio"},
+  {"id": "use", "name": "Uso diario"},
+  {"id": "rules", "name": "Fuentes y reglas"},
+  {"id": "outside", "name": "Fuera del Playbook"}
+ ],
+ "nodes": [
+  {"id": "person", "layer": "people", "kind": "actor", "name": "Persona", "role": "Pide, decide y aprueba", "purpose": "Define qué prueba tiene que pasar y aprueba lo que sale del equipo."},
+  {
+   "id": "home",
+   "layer": "site",
+   "name": "Portada",
+   "tech": "HTML y JavaScript",
+   "role": "Explica el método y busca comandos",
+   "state": "done",
+   "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
+   "does": ["Busca comandos por nombre o por frase", "Muestra cómo instalar"],
+   "does_not": ["No guarda frases ni reglas personales"],
+   "evidence": [
+    {"claim": "Busca ejemplos en español e inglés y reproduce el video", "code": "app.js#function search", "test": "scripts/prueba_portada.py#def check"},
+    {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-26: catalog.py --check pasa con 36 comandos"}
+   ],
+   "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "La instalación y los comandos siguen funcionando."}
+  },
+  {
+   "id": "demo",
+   "layer": "site",
+   "name": "Ritmo 8",
+   "tech": "HTML y Web Audio",
+   "role": "Ejemplo pequeño para practicar",
+   "state": "done",
+   "purpose": "Da un caso real para probar un arreglo y su prueba.",
+   "does": ["Toca un patrón de 16 botones", "Restablece el patrón inicial"],
+   "does_not": ["No comprueba la calidad del audio"],
+   "evidence": [
+    {"claim": "Restablecer recupera los 16 botones", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def check_pads"}
+   ],
+   "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "Se pierde la práctica, no el resto."}
+  },
+  {
+   "id": "lab",
+   "layer": "site",
+   "name": "Laboratorio",
+   "tech": "HTML y JavaScript",
+   "role": "Simula repartos y muestra mediciones",
+   "state": "done",
+   "purpose": "Permite ver un choque entre tareas antes de repartirlas.",
+   "does": ["Simula olas de trabajo", "Muestra los rangos de Suite A"],
+   "does_not": ["No lanza agentes"],
+   "evidence": [
+    {"claim": "El simulador coincide con el planificador", "code": "dag-lab.js#function routePlan", "test": "pstack/test_dag_router.py#test_17_browser_simulator_matches_the_python_router"},
+    {"claim": "El tablero coincide con los datos públicos", "code": "dag-lab.html", "test": "benchmarks/test_bench.py#test_04_public_pilot_and_offline_copy"}
+   ],
+   "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "El router se puede usar desde la terminal."}
+  },
+  {
+   "id": "installer",
+   "layer": "use",
+   "name": "Instalador",
+   "tech": "Bash",
+   "role": "Copia las skills sin pisar las tuyas",
+   "state": "done",
+   "purpose": "Deja la misma versión disponible para varios agentes.",
+   "does": ["Enlaza solo los agentes que ya tienes", "Conserva tus reglas al actualizar", "Retira solo lo que instaló"],
+   "does_not": ["No crea carpetas de agentes ausentes"],
+   "evidence": [
+    {"claim": "Conserva las reglas propias y las skills ajenas", "code": "install.sh#is_owned_skill", "test": "scripts/test_install.sh#CUSTOM_OVERRIDE=keep"}
+   ],
+   "deploy": {"layer": "Equipo de la persona", "kind": "Script", "network": "Git, solo con --pstack", "if_it_fails": "Lo que ya estaba instalado queda igual."}
+  },
+  {
+   "id": "skills",
+   "layer": "use",
+   "name": "Skills propias",
+   "tech": "Markdown",
+   "role": "Recetas para tareas repetidas",
+   "state": "progress",
+   "purpose": "Guardan una forma de trabajar para no explicarla cada vez.",
+   "does": ["Limpian código antes de un PR", "Convierten un recorrido narrado en tickets", "Dibujan este atlas"],
+   "does_not": ["No aprueban ni publican"],
+   "evidence": [
+    {"claim": "Formato, tamaño y frases sin choques", "code": "skills/deslop/SKILL.md", "checked": "2026-12-26: lint-skills.py pasa sin choques"}
+   ],
+   "remaining": ["Medir si cada skill mejora el resultado de un pedido normal"],
+   "deploy": {"layer": "Equipo de la persona", "kind": "Archivos", "network": "Sin red", "if_it_fails": "El agente trabaja sin esa receta."}
+  },
+  {
+   "id": "atlas",
+   "layer": "use",
+   "name": "Atlas",
+   "tech": "Python",
+   "role": "Arma esta página y revisa sus citas",
+   "state": "done",
+   "purpose": "Muestra un producto con evidencia que se puede volver a revisar.",
+   "does": ["Rechaza citas a archivos que no existen", "Avisa cuando cambia un archivo citado", "Dibuja el mapa sin cruzar piezas"],
+   "does_not": ["No lee métricas ni sabe si el sistema está funcionando"],
+   "evidence": [
+    {"claim": "Rechaza un archivo movido", "code": "skills/atlas/scripts/atlas.py#def check_evidence", "test": "scripts/test_atlas.py#test_moved_file_is_refused"},
+    {"claim": "Las líneas no cruzan piezas", "code": "skills/atlas/scripts/atlas.py#def layout", "test": "scripts/test_atlas.py#test_random_maps_never_cross_a_box_or_hide_a_label"}
+   ],
+   "deploy": {"layer": "Equipo de la persona", "kind": "Script", "network": "Sin red", "if_it_fails": "La última página armada sigue abriendo."}
+  },
+  {
+   "id": "router",
+   "layer": "use",
+   "name": "Router DAG",
+   "tech": "Python",
+   "role": "Decide si conviene repartir el trabajo",
+   "state": "done",
+   "purpose": "Revisa dependencias y choques antes de sumar agentes.",
+   "does": ["Ordena tareas en olas", "Detecta rutas y recursos compartidos", "Rechaza ciclos"],
+   "does_not": ["No lanza agentes", "No usa modelos"],
+   "evidence": [
+    {"claim": "Separa tareas que escriben en la misma ruta", "code": "pstack/dag-router.py#def split_wave_collisions", "test": "pstack/test_dag_router.py#test_06_write_collision_directory_prefix_and_sibling"},
+    {"claim": "Rechaza ciclos y dependencias desconocidas", "code": "pstack/dag-router.py#def topological_waves", "test": "pstack/test_dag_router.py#test_05_cycle_and_unknown_dep_fail_cli_exit_2"}
+   ],
+   "deploy": {"layer": "Equipo de la persona", "kind": "Script", "network": "Sin red", "if_it_fails": "Se trabaja con un solo agente."}
+  },
+  {
+   "id": "aliases",
+   "layer": "rules",
+   "name": "Comandos",
+   "tech": "TSV y Python",
+   "role": "Una fuente para los 36 comandos",
+   "state": "done",
+   "purpose": "Evita mantener a mano un archivo por comando.",
+   "does": ["Genera los comandos y su índice", "Suma tus frases sin cambiar la fuente pública"],
+   "does_not": ["No permite inventar un comando desconocido"],
+   "evidence": [
+    {"claim": "Une las frases propias sin repetir", "code": "pstack/gen.py#def merge_local_aliases", "test": "pstack/test_gen.py#test_01_local_aliases_merge_dedup_and_cheatsheet_budget"}
+   ]
+  },
+  {
+   "id": "bench",
+   "layer": "rules",
+   "name": "Suite A",
+   "tech": "Python",
+   "role": "Compara uno y dos agentes",
+   "state": "progress",
+   "purpose": "Mide tiempo, costo y pruebas con la misma tarea.",
+   "does": ["Alterna el orden de las corridas", "Publica solo rangos"],
+   "does_not": ["No publica registros individuales"],
+   "evidence": [
+    {"claim": "Alterna las configuraciones por tarea", "code": "benchmarks/bench.py#def build_schedule", "test": "benchmarks/test_bench.py#test_02_plan_schedule_alternates_arms_and_flips_per_task"}
+   ],
+   "remaining": ["Llegar a 10 tareas emparejadas; hay 3"]
+  },
+  {
+   "id": "gates",
+   "layer": "rules",
+   "name": "Controles",
+   "tech": "Python y Bash",
+   "role": "Frenan errores antes de publicar",
+   "state": "progress",
+   "purpose": "Comprueban formato, frases y datos privados en cada cambio.",
+   "does": ["Buscan claves, correos y rutas personales", "Buscan frases que activen dos skills"],
+   "does_not": ["No reemplazan la revisión de una persona"],
+   "evidence": [
+    {"claim": "Rechaza siete tipos de claves en archivos y en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
+   ],
+   "remaining": ["Una prueba con errores de formato en las habilidades"],
+   "deploy": {"layer": "GitHub", "kind": "GitHub Actions", "network": "Sale a GitHub", "if_it_fails": "Hay que correr los controles a mano."}
+  },
+  {"id": "agents", "layer": "outside", "kind": "external", "name": "Agentes", "tech": "Claude, Codex y otros", "role": "Leen las skills y hacen el trabajo", "purpose": "Ejecutan lo pedido en el equipo de la persona."},
+  {"id": "pstack", "layer": "outside", "kind": "external", "name": "pstack", "tech": "Proyecto de @poteto", "role": "Recetas de origen de los comandos", "purpose": "Aporta las recetas que el Playbook adapta, en una versión fija."}
+ ],
+ "edges": [
+  {"from": "person", "to": "home", "label": "lee", "purpose": "conoce el método"},
+  {"from": "person", "to": "demo", "label": "practica", "purpose": "prueba Restablecer"},
+  {"from": "person", "to": "installer", "label": "install.sh", "purpose": "instala o retira"},
+  {"from": "home", "to": "lab", "label": "enlaza", "purpose": "lleva al simulador"},
+  {"from": "installer", "to": "skills", "label": "copia", "purpose": "las deja disponibles"},
+  {"from": "installer", "to": "aliases", "label": "genera comandos", "purpose": "crea un archivo por comando"},
+  {"from": "installer", "to": "pstack", "label": "git, versión fija", "purpose": "descarga las recetas de origen"},
+  {"from": "agents", "to": "skills", "label": "leen", "purpose": "siguen la receta pedida"},
+  {"from": "agents", "to": "router", "label": "JSON", "purpose": "consultan antes de repartir"},
+  {"from": "skills", "to": "atlas", "label": "usa", "purpose": "valida y arma la página"},
+  {"from": "home", "to": "aliases", "label": "lee el índice", "purpose": "muestra los comandos"},
+  {"from": "lab", "to": "bench", "label": "lee rangos", "purpose": "muestra las mediciones"},
+  {"from": "bench", "to": "router", "label": "reutiliza", "purpose": "valida las tareas de cada comparación"},
+  {"from": "gates", "to": "skills", "label": "revisa", "purpose": "formato, tamaño y frases"},
+  {"from": "gates", "to": "aliases", "label": "revisa", "purpose": "índice y comandos generados"}
+ ],
+ "flows": [
+  {
+   "name": "Instalar",
+   "summary": "De la terminal a un comando que el agente entiende.",
+   "steps": [
+    {"node": "person", "text": "Ejecuta install.sh con --dry-run y revisa qué hará."},
+    {"node": "installer", "text": "Copia las skills y conserva lo ajeno."},
+    {"node": "skills", "text": "Quedan en una sola carpeta."},
+    {"node": "agents", "text": "Las leen en la próxima sesión."}
+   ]
+  },
+  {
+   "name": "Decidir un reparto",
+   "summary": "Qué pasa antes de sumar un segundo agente.",
+   "steps": [
+    {"node": "agents", "text": "Describe tareas, rutas y recursos."},
+    {"node": "router", "text": "Busca choques y arma las olas."},
+    {"node": "bench", "text": "Compara después el tiempo, el costo y las pruebas."},
+    {"node": "lab", "text": "Muestra los rangos."}
+   ]
+  }
+ ],
+ "capabilities": [
+  {
+   "name": "Instalar sin pisar nada",
+   "area": "Instalar",
+   "state": "done",
+   "detail": "Conserva reglas propias y skills ajenas.",
+   "nodes": ["installer"],
+   "evidence": [
+    {"claim": "Reinstala y conserva", "code": "install.sh#is_owned_skill", "test": "scripts/test_install.sh#custom foreign skill"}
+   ]
+  },
+  {
+   "name": "Retirar solo lo propio",
+   "area": "Instalar",
+   "state": "done",
+   "detail": "Desinstala y deja intacto lo demás.",
+   "nodes": ["installer"],
+   "evidence": [
+    {"claim": "Desinstala sin tocar skills ajenas", "code": "install.sh#MODE=\"uninstall\"", "test": "scripts/test_install.sh#--uninstall removes owned skills"}
+   ]
+  },
+  {
+   "name": "Mostrar un producto en una página",
+   "area": "Pedir trabajo",
+   "state": "done",
+   "detail": "Arquitectura, capacidades y evidencia, con esta misma vista.",
+   "nodes": ["skills", "atlas"],
+   "evidence": [
+    {"claim": "Arma una página sin conexión", "code": "skills/atlas/scripts/atlas.py#def build", "test": "scripts/test_atlas.py#test_valid_atlas_builds_one_offline_page"}
+   ]
+  },
+  {
+   "name": "Comandos en español e inglés",
+   "area": "Pedir trabajo",
+   "state": "done",
+   "detail": "36 comandos desde una sola tabla.",
+   "nodes": ["aliases", "skills"],
+   "evidence": [
+    {"claim": "Rechaza un comando desconocido", "code": "pstack/gen.py#def load_local_aliases", "test": "pstack/test_gen.py#test_02_unknown_slug_raises_value_error"}
+   ]
+  },
+  {
+   "name": "Saber si una skill ayuda",
+   "area": "Pedir trabajo",
+   "state": "pending",
+   "detail": "Comparar el mismo pedido con y sin la skill.",
+   "nodes": ["skills", "bench"],
+   "remaining": ["Elegir tareas repetibles", "Correr varias veces cada una"]
+  },
+  {
+   "name": "Detectar choques antes de repartir",
+   "area": "Repartir",
+   "state": "done",
+   "detail": "Rutas, puertos, base de datos y navegador.",
+   "nodes": ["router"],
+   "evidence": [
+    {"claim": "Un puerto compartido choca aunque haya copias aisladas", "code": "pstack/dag-router.py#def tasks_collide", "test": "pstack/test_dag_router.py#test_08_exclusive_resources_collide_even_in_isolated_worktrees"}
+   ]
+  },
+  {
+   "name": "Quedarse con un agente si conviene",
+   "area": "Repartir",
+   "state": "done",
+   "detail": "Las tareas que dependen entre sí no se reparten.",
+   "nodes": ["router"],
+   "evidence": [
+    {"claim": "Mantiene un solo agente en trabajo acoplado", "code": "pstack/dag-router.py#def route_plan", "test": "pstack/test_dag_router.py#test_09_coupled_tasks_stay_single_agent"}
+   ]
+  },
+  {
+   "name": "Comparar tiempo, costo y pruebas",
+   "area": "Medir",
+   "state": "progress",
+   "detail": "Hay 3 de 10 tareas emparejadas.",
+   "nodes": ["bench", "lab"],
+   "evidence": [
+    {"claim": "Declara cuándo faltan datos", "code": "benchmarks/bench.py#def generate_report", "test": "benchmarks/test_bench.py#test_05_sign_test_and_powered_status"}
+   ],
+   "remaining": ["Siete tareas emparejadas más"]
+  },
+  {
+   "name": "Demostrar que una prueba detecta fallos",
+   "area": "Medir",
+   "state": "done",
+   "detail": "16 copias con un fallo a propósito cada una.",
+   "nodes": ["demo"],
+   "evidence": [
+    {"claim": "Detecta los 16 fallos inducidos", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def compare"}
+   ]
+  },
+  {
+   "name": "Frenar datos privados",
+   "area": "Medir",
+   "state": "done",
+   "detail": "Busca claves, correos, rutas y nombres reservados.",
+   "nodes": ["gates"],
+   "evidence": [
+    {"claim": "Rechaza siete tipos de claves en archivos y en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "title": "Dónde decide una persona",
+   "intro": "El agente prepara y se detiene aquí.",
+   "columns": ["Acción", "Qué se necesita"],
+   "rows": [
+    ["Leer, editar en una rama y probar", "Nada: se puede deshacer"],
+    ["Abrir o integrar un PR, publicar, enviar mensajes", "Borrador, evidencia y aprobación"],
+    ["Borrar, cambiar permisos o credenciales, migrar producción", "Confirmación explícita"]
+   ]
+  }
+ ]
+}
