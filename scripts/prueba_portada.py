@@ -23,6 +23,10 @@ def check(browser, base, lang, width, scheme):
         page.locator("[data-theme-toggle]").click()
         page.reload()
         expect(page.locator("html")).to_have_css("color-scheme", "dark")
+    page.locator('.hero-actions a[href="#instalar"]').click()
+    expect(page.locator("#instalar h2")).to_be_in_viewport()
+    page.locator("#instalar .copy-request").click()
+    assert page.evaluate("navigator.clipboard.readText()") == page.locator("#instalar pre").text_content()
     rows = page.locator("#results li")
     expect(rows).to_have_count(36)
     for selector in ("summary", "details p:first-of-type"):

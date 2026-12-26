@@ -33,11 +33,10 @@ if (en) {
   for (const a of document.querySelectorAll('a[href="demo/index.html"]')) a.href = instrument.dataset.src;
 }
 
-function copyButton(source) {
+function copyButton(source, label = en ? 'Copy request' : 'Copiar pedido') {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'copy-request';
-  const label = en ? 'Copy request' : 'Copiar pedido';
   button.textContent = label;
   button.setAttribute('aria-live', 'polite');
   button.addEventListener('click', async () => {
@@ -56,6 +55,9 @@ function copyButton(source) {
   return button;
 }
 for (const p of document.querySelectorAll('.request')) p.after(copyButton(p));
+
+const install = document.querySelector('#instalar pre');
+install.after(copyButton(install, en ? 'Copy commands' : 'Copiar comandos'));
 
 const targets = {
   '/ketchup-video': ['#ritmo', en ? 'Watch video' : 'Ver el video'],
