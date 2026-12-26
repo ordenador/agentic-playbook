@@ -1,0 +1,37 @@
+slug	upstream	implicit	category	summary	triggers	extra
+poteto-mode	poteto-mode	y	Core	Main orchestrator (22 playbooks).	'/poteto-mode', 'modo autónomo', 'autopilot-stack'	Run `dag-router.py` before parallel tasks or roadmap queues; read `upstream/skills/poteto-mode/SKILL.md` and matching playbook.
+pstack-swarm	swarm	y	Core	Parallel swarm & DAG waves.	'/pstack-swarm', 'lanza swarm', 'arma el dag'	Read `models.md`. Give every writing task a `verify`, run `dag-router.py --briefs` before dispatching >=2 writers or dependent waves, and start each worker with its brief; isolate writers in worktrees; return one `PASS/ISSUES/BLOCKED` report.
+arena	arena	y	Core	Multi-model bakeoff + cross-judge.	'/arena', 'modo arena', 'compitan modelos'	Read `models.md`; use distinct vendors via Orca `orchestration` when available and verify integrated output.
+interrogate	interrogate	y	Core	Adversarial audit (proven failures).	'/interrogate', 'interrógalo', 'revisión adversarial'	Read `models.md`; report only bugs proven by executed commands or tests.
+figure-it-out	figure-it-out	y	Core	Staged plan with phase checks.	'/figure-it-out', 'resuélvelo tú', 'hazlo por fases'	Coordinate seam parallelism or cross-review cleanly; enforce `adapter.md` gates before external actions.
+ketchup	ketchup	y	Core	Read-only status & diff table.	'/ketchup', 'dame el status', 'ponme al día'	Resolve `/bro` from upstream if simplifying prose; keep strictly read-only with compact tables.
+recall	recall	y	Core	Rebuild context from logs/repo.	'/recall', 'en qué estábamos ayer', 'reconstruye el contexto'	-
+poteto-help	poteto-help	y	Core	Command table & skill routing.	'/poteto-help', 'ayuda de comandos', 'muéstrame todos los comandos'	Read `~/.agents/pstack/CHEATSHEET.md` and print matching rows (or the full compact table if asked); read `~/.agents/skills/<cmd>/SKILL.md` for explicit `/cmd` requests.
+show-me-your-work	show-me-your-work	n	Core	Decision flight log + cross-audit.	'/show-me-your-work', 'deja evidencia', 'decisions.tsv'	Resolve `references/decision-log-template.tsv` and `scripts/log.sh` from upstream; dispatch cross-vendor audit via Orca when available.
+how	how	n	Understand	Explain how a module works.	'/how', 'cómo funciona esto', 'explícame este módulo'	-
+why	why	n	Understand	Mine git history for why code exists.	'/why', 'por qué está así', 'de dónde salió esto'	-
+teach	teach	n	Understand	Teach system design and trade-offs.	'/teach', 'explícame cómo funciona', 'enséñame esta arquitectura'	-
+bro	bro	n	Understand	Rewrite plainly (no jargon).	'/bro', 'dímelo en simple', 'sin jerga'	Reply plainly in the user's language without regional slang.
+in-your-own-words	in-your-own-words	n	Understand	Restate goals & voice notes.	'/in-your-own-words', 'dilo en tus palabras', 'confirma si me entendiste'	Separate fixed requirements from mutable hypotheses when given rough notes or voice dictation.
+sharpen	sharpen	n	Understand	Tighten a prompt before execution.	'/sharpen', 'mejora este prompt', 'refina este prompt'	-
+reframe	reframe	n	Understand	Teach CS terms for your build.	'/reframe', 'qué nombres técnicos tiene', 'cómo se llama en la industria'	-
+ketchup-video	ketchup-video	n	Understand	MP4 slide status recap video.	'/ketchup-video', 'dame el video', 'resumen en video', 'video de estatus'	Build reproducible 1920x1080 PNG/SVG slides under /tmp/ketchup-video/ with a single-line bottom subtitle strip and assemble via ffmpeg. Lead with plain human outcomes (problem solved, capabilities delivered, and how the platform will work end-to-end): never recite PR numbers, issue IDs, SHAs, or version strings in narration or headlines (keep IDs only as subtle small metadata if needed). When narration is requested, use an available system voice or deliver a silent MP4 with subtitles. Use a custom voice only if the user supplies and requests it; inspect midpoint frames and listen to any audio before delivering. Fall back to /ketchup table if render fails.
+architect	architect	n	Design	Design types, signatures, boundaries.	'/architect', 'actúa como arquitecto', 'define tipos y módulos'	-
+tdd	tdd	n	Design	Failing test first, then fix.	'/tdd', 'hazlo con TDD', 'test primero'	-
+typescript-best-practices	typescript-best-practices	n	Design	Strict idiomatic TypeScript practices.	'/typescript-best-practices', 'revisa este TypeScript', 'reglas de TypeScript'	-
+no-comments	no-comments	n	Design	Remove redundant comments.	'/no-comments', 'sin comentarios', 'limpia comentarios'	When invoking `comment-sicko`, pass `~/.agents/pstack/upstream/agents/comment-sicko.md`.
+unslop	unslop	n	Design	Strip AI prose filler.	'/unslop', 'sin humo', 'pule este texto'	-
+technical-writing	technical-writing	n	Design	Draft READMEs, RFCs, PRs.	'/technical-writing', 'redacta el README', 'escribe la documentación'	-
+make-bot-ui	make-bot-ui	n	Design	Local webhook button panel.	'/make-bot-ui', 'botonera para webhooks', 'panel web para bot'	Keep webhook secrets server-side (never in client JS) and test with a benign payload.
+blast-radius	blast-radius	n	Verify	Trace callers/tests outside diff.	'/blast-radius', 'qué puede romper esto', 'radio de impacto'	-
+benchmark-checklist	benchmark-checklist	n	Verify	Audit benchmark methodology.	'/benchmark-checklist', 'valida este benchmark', 'audita estos números'	-
+create-verification-skill	create-verification-skill	n	Verify	Create .agents/skills/verify-*.	'/create-verification-skill', 'crea skill verify', 'crea pruebas e2e'	Write generated skill under `.agents/skills/verify-<app>/` so all harnesses share it.
+maintain-verification-skill	maintain-verification-skill	n	Verify	Update verify-* after changes.	'/maintain-verification-skill', 'actualiza skill verify', 'mantiene skill verify'	Update the skill under `.agents/skills/verify-*/` (or `.cursor/skills/verify-*/` if present).
+create-formal-verification-skill	create-formal-verification-skill	n	Verify	Create TLA+/Lean invariant checks.	'/create-formal-verification-skill', 'crea verificación formal', 'prueba formalmente concurrencia'	Save generated formal verification skill under `.agents/skills/`.
+maintain-formal-verification-skill	maintain-formal-verification-skill	n	Verify	Sync formal verification models.	'/maintain-formal-verification-skill', 'actualiza verificación formal', 'revisa el modelo formal'	Update the formal verification skill under `.agents/skills/` (or `.cursor/skills/` if present).
+statechart	statechart	n	Verify	State checks + Mermaid diagram.	'/statechart', 'diagrama de estados', 'dibuja el statechart'	-
+correct	correct	n	Improve	Fix repeat errors in code/tests.	'/correct', 'corrige de raíz', 'no repitas este error'	-
+reflect	reflect	n	Improve	Capture learnings into rules.	'/reflect', 'aprende de esta sesión', 'reflexiona esta sesión'	Write personal style updates to `~/.agents/pstack/overrides.md` before patching upstream.
+no-prose	no-prose	n	Improve	Move AGENTS.md rules to checks.	'/no-prose', 'poda reglas', 'convierte reglas en checks'	-
+automate-me	automate-me	n	Improve	Mine history -> overrides.md.	'/automate-me', 'captura mi estilo', 'actualiza mis preferencias'	Write resulting preferences to `~/.agents/pstack/overrides.md`.
+setup-pstack	setup-pstack	n	Improve	Configure model tiers & overrides.	'/setup-pstack', 'configura pstack', 'configura modelos'	Target `~/.agents/pstack/models.md` and `~/.agents/pstack/overrides.md`, never `~/.cursor/rules/`.

@@ -1,0 +1,114 @@
+{
+  "suite": "suite-a",
+  "description": "Example anonymized Suite A task manifest comparing single-agent vs. dag-router workflows.",
+  "tasks": [
+    {
+      "id": "proj-alpha-sep-01",
+      "project_alias": "proj-alpha",
+      "stack": "go-ts",
+      "category": "separable",
+      "base_sha": "a1b2c3d",
+      "verify_cmd": "go test ./pkg/billing/... && npm test -- --run",
+      "tests_expected": 24,
+      "dag_plan": {
+        "goal": "Implement independent billing adapter and client formatter",
+        "profile": "efficient",
+        "tasks": [
+          {
+            "id": "backend_adapter",
+            "depends_on": [],
+            "writes": ["services/billing/adapter.go", "services/billing/adapter_test.go"],
+            "exclusive_resources": [],
+            "size": "medium",
+            "coupled": false,
+            "worktree_isolated": true
+          },
+          {
+            "id": "frontend_formatter",
+            "depends_on": [],
+            "writes": ["web/src/billing/format.ts", "web/src/billing/format.test.ts"],
+            "exclusive_resources": [],
+            "size": "medium",
+            "coupled": false,
+            "worktree_isolated": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "proj-beta-dag-02",
+      "project_alias": "proj-beta",
+      "stack": "python",
+      "category": "dag-staged",
+      "base_sha": "d4e5f6a",
+      "verify_cmd": "python3 -m unittest discover -s tests -v",
+      "tests_expected": 16,
+      "dag_plan": {
+        "goal": "Build schema validator first, then two independent exporters",
+        "profile": "efficient",
+        "tasks": [
+          {
+            "id": "schema_core",
+            "depends_on": [],
+            "writes": ["src/schema.py", "tests/test_schema.py"],
+            "exclusive_resources": [],
+            "size": "medium",
+            "coupled": false,
+            "worktree_isolated": true
+          },
+          {
+            "id": "csv_exporter",
+            "depends_on": ["schema_core"],
+            "writes": ["src/export_csv.py", "tests/test_csv.py"],
+            "exclusive_resources": [],
+            "size": "medium",
+            "coupled": false,
+            "worktree_isolated": true
+          },
+          {
+            "id": "json_exporter",
+            "depends_on": ["schema_core"],
+            "writes": ["src/export_json.py", "tests/test_json.py"],
+            "exclusive_resources": [],
+            "size": "medium",
+            "coupled": false,
+            "worktree_isolated": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "proj-gamma-coupled-03",
+      "project_alias": "proj-gamma",
+      "stack": "go",
+      "category": "coupled-short",
+      "base_sha": "7f8e9a0",
+      "verify_cmd": "go test ./internal/cache/...",
+      "tests_expected": 9,
+      "dag_plan": {
+        "goal": "Fix shared lock inversion inside cache eviction loop",
+        "profile": "efficient",
+        "tasks": [
+          {
+            "id": "lock_fix",
+            "depends_on": [],
+            "writes": ["internal/cache/evict.go"],
+            "exclusive_resources": [],
+            "size": "small",
+            "coupled": true,
+            "worktree_isolated": false
+          },
+          {
+            "id": "evict_test",
+            "depends_on": [],
+            "writes": ["internal/cache/evict_test.go"],
+            "exclusive_resources": [],
+            "size": "small",
+            "coupled": true,
+            "worktree_isolated": false
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When Two AI Agents Are Slower Than One · Ritmo 8</title>
+  <link rel="icon" href="../assets/icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="When Two AI Agents Are Slower Than One · Ritmo 8">
+  <meta property="og:description" content="How I compared time and cost with one and two agents while building a drum machine.">
+  <meta property="og:url" content="https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html">
+  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/choque.webp">
+  <link rel="stylesheet" href="ritmo-8.css">
+</head>
+<body>
+<nav><a href="../index.html?lang=en">← Agentic Playbook</a><a hreflang="es" lang="es" href="ritmo-8.es.html">Leer en español</a></nav>
+<main>
+<article>
+  <h1>When Two AI Agents Are Slower Than One</h1>
+  <p>I wanted to hear what one extra snare hit would do at the end of a beat. I used two agents to build the drum machine and the page that explains it. To change the beat, all I need is one finger.</p>
+  <p><a href="../demo/index.html?lang=en">Try Ritmo 8</a>. Press <strong>Play</strong>. The kick lands on 1 and 5, the snare on 3 and 7. Tap step 8 in the <strong>Snare</strong> row. Now you hear two snare hits in a row just before the kick comes back in.</p>
+  <figure>
+    <img src="../assets/media/paso-8.webp" alt="The kick is active on 1 and 5. The snare is active on 3, 7 and 8.">
+    <figcaption>The last green square is the hit you just added.</figcaption>
+  </figure>
+  <h2>A test I could run myself</h2>
+  <p>What should happen when you press <strong>Reset</strong>? Playback should stop, the extra hit should disappear, and the original four hits should light up. That gave me a concrete way to check the agents’ work.</p>
+  <p>I usually start with one agent. Here I found two independent tasks. One agent could build the sequencer in <code>demo/index.html</code> while the other built the page around it. They needed to agree on where to load the instrument and how much room to give it.</p>
+  <p>The video had to wait. I wanted to show the test on the working instrument. My <a href="../dag-lab.html#simulador">DAG router</a> checks which files and resources each task needs and figures out which tasks can start together. That calculation runs in Python and uses zero model tokens.</p>
+  <p>I adapted <code>pstack</code> so I can say “ponme al día” (catch me up) instead of remembering <code>/ketchup</code>. When I want to see what changed, I type <code>/ketchup-video</code>. Here’s the <a href="../assets/media/ritmo.en.mp4">17.5-second recap</a>.</p>
+  <h2>What if the first kick went missing?</h2>
+  <p>Turn off the kick on step 1 and press <strong>Reset</strong>. Did it come back? In the video, that kick was on all along. The video would have looked exactly the same if Reset had skipped it.</p>
+  <p>I made 16 copies, each with a different pad deliberately skipped on reset. The video walkthrough caught <strong>1 of the 16 faults</strong>, the snare on step 8. Then I toggled each pad separately and checked the entire pattern after pressing Reset once and again after pressing it twice. That caught <strong>all 16</strong>. The original demo passed both checks. You can <a href="../index.html?lang=en#casos" hreflang="en">explore each case</a>.</p>
+  <h2>Would one agent have finished sooner?</h2>
+  <p>I didn’t time two versions of Ritmo 8. For a separate pilot, I took three tasks from other projects and ran each twice, once with one agent and once with two.</p>
+  <p>On a small fix with tightly coupled parts, two agents took <strong>less than 5% longer</strong>, including coordination and verification. Estimated cost rose by <strong>90–95%</strong>.</p>
+  <p>On the two tasks I could split cleanly, using two agents cut elapsed time by 30–50%. Estimated cost rose by 30–50%. Both setups passed the same tests. I rounded the ranges to protect project details.</p>
+  <p>Three comparisons can’t tell me how much time I’ll save next time. They did give me two questions to ask before adding another agent.</p>
+  <aside><strong>What can the second agent finish while the first is still working? How will I check that the two pieces work together?</strong></aside>
+  <p>For Ritmo 8, the page could take shape while the instrument was being built. If the reset button breaks tomorrow, I’ll start with one agent and a single instruction.</p>
+  <p>“Check that Reset stops playback. Toggle each pad separately and verify that the original four hits return on the first reset and stay put on the second.”</p>
+</article>
+</main>
+<footer><a href="../dag-lab.html#metricas">See the three comparisons</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md">Pilot methods and limitations</a><a href="../carousel.html">Ten slides in Spanish</a></footer>
+</body>
+</html>

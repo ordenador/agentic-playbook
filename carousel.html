@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritmo 8 · Cómo construí una caja de ritmos con agentes · Agentic Playbook</title>
+<link rel="icon" href="assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ritmo 8 · Cómo construí una caja de ritmos con agentes · Agentic Playbook">
+<meta property="og:description" content="Diez láminas sobre cómo construí y probé Ritmo 8 con agentes.">
+<meta property="og:url" content="https://ordenador.cl/agentic-playbook/carousel.html">
+<meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/taller.webp">
+<link rel="stylesheet" href="assets/ritmo.css">
+<style>
+:root {
+  --font-display: Georgia, serif;
+  --accent: #a03821;
+  --sky: #245f5e;
+  --surface-raised: #efe8da;
+  --rule-strong: #a18e76;
+  --bg: #fcf8f1;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #dedad1; color: #332b24; font-family: Arial, sans-serif }
+nav { display: flex; flex-wrap: wrap; gap: .75em 1.5em; justify-content: center; padding: 1.25em; align-items: center; font-size: .9rem }
+a { color: #215655 }
+button { font: inherit; background: #96371f; border: none; color: white; padding: .6em 1em; border-radius: 5px; cursor: pointer }
+main { width: min(100%, 640px); margin: auto; container-type: inline-size }
+article {
+  aspect-ratio: 4/5; width: 100%; padding: 7cqw 8cqw; background: #fcf8f1;
+  margin-bottom: 24px; display: flex; flex-direction: column; justify-content: space-between;
+  break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+header, footer { font: bold 2.35cqw/1.35 monospace; letter-spacing: .04em; color: #245f5e }
+header { border-top: .18cqw solid #977e65; padding-top: 2cqw; text-transform: uppercase }
+h2 { font: 700 7.3cqw/1.04 Georgia,serif; letter-spacing: -.035em; text-wrap: balance; margin: 0 }
+img { width: 100%; height: 38cqw; object-fit: contain; mix-blend-mode: multiply }
+p { font: 3.95cqw/1.34 Arial,sans-serif; margin: 0; text-wrap: pretty }
+strong, code { color: #a03821 }
+code { font-size: .92em; white-space: nowrap }
+footer { display: flex; justify-content: space-between; align-items: baseline }
+footer::before { content: 'Agentic Playbook'; color: #65594b }
+dialog { max-width: 94vw; border: 1px solid #977e65; background: #fcf8f1 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+video { display: block; width: 100%; aspect-ratio: 16/9 }
+.paper { display: none }
+.pattern { mix-blend-mode: normal; height: auto }
+.comparison { display: grid; gap: 3.5cqw; margin: 0 }
+.comparison > div { display: grid; grid-template-columns: 1fr 1.55fr; align-items: center; gap: 2cqw }
+.comparison > div + div { border-top: 1px solid #cfc2b0; padding-top: 3.5cqw }
+.comparison dt { font: 600 3.16cqw/1.25 Arial,sans-serif }
+.comparison b { display: block; font: bold 8cqw/1.1 Georgia,serif; color: #245f5e }
+.comparison > div:first-child b { color: #a03821 }
+.pads { gap: .85cqw; color: var(--sky) }
+.comparison > div:first-child .pads { color: var(--accent) }
+.comparison .pads i { border-radius: .8cqw; border-bottom-width: .4cqw }
+.comparison .pads i.hit { border-color: transparent }
+article:first-child h2 { font-size: 12cqw; line-height: .99; letter-spacing: -.055em }
+h2 em { display: block; font-weight: 400; color: var(--accent) }
+.workshop img { display: block; height: auto }
+.workshop figcaption { font-size: 4.6cqw }
+.route { font: bold 4.3cqw/1.25 Georgia,serif; color: var(--sky) }
+.route span { color: var(--accent); padding: 0 .4em }
+.measure img { height: 28cqw }
+.measure dl { display: flex; margin: 0; gap: 5cqw; border-block: .18cqw solid #cfc2b0; padding-block: 4cqw }
+.measure dl div { flex: 1 }
+.measure dt { font: bold 3.4cqw/1.3 Arial,sans-serif }
+.measure dd { margin: 1cqw 0 0; font: 3.7cqw/1.3 Arial,sans-serif; color: var(--accent) }
+.measure b { display: block; font: bold 7.2cqw/1.2 Georgia,serif; letter-spacing: -.025em }
+.measure .saving { color: var(--sky) }
+@page { size: 10in 12.5in; margin: 0 }
+@media print {
+  nav, dialog, video { display: none }
+  .paper { display: block }
+  main { width: 100% }
+  article { margin: 0; break-after: page }
+  article:last-child { break-after: auto }
+}
+</style>
+</head>
+<body>
+<nav><a href="index.html">Inicio</a><a href="demo/index.html">Tocar Ritmo 8</a><a href="index.html#prueba">Explorar los 16 casos</a><a href="dag-lab.html#simulador">Simular el plan</a><button onclick="window.print()">Guardar PDF</button><button onclick="document.querySelector('dialog').showModal()">Cómo exportar PNG</button></nav>
+<dialog aria-label="Exportar PNG">
+  <div>Desde el proyecto, con Python y Playwright instalados, ejecuta</div>
+  <pre>python3 -m playwright install chromium
+python3 scripts/export.py ../playbook-export</pre>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<main>
+<article>
+  <header>01/10 · Ritmo 8</header>
+  <h2>¿Un agente <em>o dos?</em></h2>
+  <figure class="workshop">
+    <img class="art" width="1122" height="512" src="assets/img/taller.webp" alt="Un agente construye el instrumento y el otro prepara la portada.">
+    <figcaption>
+      <span class="build">Instrumento
+        <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M74 2Q28 4 16 51M12 37l4 15 13-9"/></svg>
+      </span>
+      <span class="cover">Portada
+        <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M4 3Q59 1 72 49M59 42l14 9 3-15"/></svg>
+      </span>
+    </figcaption>
+  </figure>
+  <p>Empiezo con uno. Para construir mi caja de ritmos usé dos. ¿Qué podía hacer cada uno por su cuenta?</p>
+  <footer>Pedir → Repartir → Probar</footer>
+</article>
+<article>
+  <header>02/10 · Ritmo 8</header>
+  <h2>Empiezo con cuatro golpes.</h2>
+  <img class="pattern" src="assets/media/inicio.webp" alt="Patrón inicial. Bombo en 1 y 5, caja en 3 y 7.">
+  <p>El bombo marca el <strong>1 y el 5</strong>. La caja responde en el <strong>3 y el 7</strong>.</p>
+  <footer>100 BPM</footer>
+</article>
+<article>
+  <header>03/10 · Pido un plan</header>
+  <h2>«Hazlo por fases»</h2>
+  <img src="assets/img/voz.webp" alt="">
+  <p>Así pido un plan. Adapté <strong>36 comandos de pstack</strong>. Ocho admiten frases en español. Los otros 28 se escriben con <code>/</code>.</p>
+  <div class="route">Patrón <span>→</span> Sonido <span>→</span> Prueba</div>
+  <footer>/figure-it-out</footer>
+</article>
+<article>
+  <header>04/10 · Reparto el trabajo</header>
+  <h2>Dos agentes, rutas separadas.</h2>
+  <img src="assets/img/rutas.webp" alt="Dos cables siguen rutas independientes.">
+  <p>El router comprueba dependencias y archivos compartidos. El video espera a que ambas partes funcionen juntas. El cálculo usa <strong>0 tokens</strong> del modelo.</p>
+  <div class="route">Instrumento + portada <span>→</span> Video</div>
+  <footer>dag-router.py</footer>
+</article>
+<article>
+  <header>05/10 · Compruebo el resultado</header>
+  <h2>¿Y si añado un golpe?</h2>
+  <img class="pattern" src="assets/media/paso-8.webp" alt="La caja tiene ahora un golpe adicional en la última casilla.">
+  <p>Activo la última casilla de la caja. Ahora suenan <strong>dos golpes seguidos</strong> antes de volver al bombo.</p>
+  <footer>Paso 8</footer>
+</article>
+<article>
+  <header>06/10 · El resumen</header>
+  <h2>«Ponme al día»</h2>
+  <video controls playsinline preload="metadata" poster="assets/media/ritmo.webp" src="assets/media/ritmo.mp4" aria-label="Resumen silencioso con subtítulos de la prueba de Ritmo 8"></video>
+  <img class="paper pattern" src="assets/media/inicio.webp" alt="Tras restablecer, el golpe de caja del paso 8 vuelve a estar apagado.">
+  <p><code>/ketchup</code> resume el cambio. Con <code>/ketchup-video</code> veo la prueba. Al pulsar <strong>Restablecer</strong>, la reproducción se detiene y vuelven los cuatro golpes originales.</p>
+  <footer>Video · 17,5 s</footer>
+</article>
+<article id="prueba">
+  <header>07/10 · La prueba</header>
+  <h2>¿Qué se le escapó al video?</h2>
+  <p>En 16 copias hice que <strong>Restablecer</strong> olvidara un botón distinto. La demo original pasó ambas pruebas.</p>
+  <dl class="comparison">
+    <div>
+      <dt>Video · solo caja 8<b>1/16</b></dt>
+      <dd class="pads" role="img" aria-label="Solo detectó la omisión de la caja del paso 8.">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hit"></i>
+      </dd>
+    </div>
+    <div>
+      <dt>Botón por botón<b>16/16</b></dt>
+      <dd class="pads" role="img" aria-label="Detectó todas las omisiones del bombo y la caja.">
+        <i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i>
+        <i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i>
+      </dd>
+    </div>
+  </dl>
+  <footer>Fallos inducidos</footer>
+</article>
+<article class="measure">
+  <header>08/10 · Suite A · Piloto</header>
+  <h2>Dos tareas que pude separar.</h2>
+  <img src="assets/img/medida.webp" alt="">
+  <p>En otros proyectos comparé dos agentes frente a uno. En ambos casos gané tiempo.</p>
+  <dl>
+    <div><dt>Tiempo</dt><dd class="saving"><b>30–50 %</b> menos</dd></div>
+    <div><dt>Costo estimado</dt><dd><b>30–50 %</b> más</dd></div>
+  </dl>
+  <footer>n=2 · Rangos redondeados</footer>
+</article>
+<article class="measure">
+  <header>09/10 · Suite A · Piloto</header>
+  <h2>Un arreglo corto y acoplado.</h2>
+  <img src="assets/img/choque.webp" alt="Los cables se enredan al competir por una entrada.">
+  <p>Aquí dos agentes tardaron algo más que uno. El costo estimado casi se duplicó.</p>
+  <dl>
+    <div><dt>Tiempo</dt><dd><b>&lt;5 %</b> más</dd></div>
+    <div><dt>Costo estimado</dt><dd><b>90–95 %</b> más</dd></div>
+  </dl>
+  <footer>n=1 · Rangos redondeados</footer>
+</article>
+<article>
+  <header>10/10 · Ritmo 8</header>
+  <h2>¿Volvió el primer golpe?</h2>
+  <img src="assets/img/solo.webp" alt="">
+  <p>En Ritmo 8, apaga el primer bombo. Pulsa <strong>Restablecer</strong> dos veces. ¿Sigue ahí? Para instalar los comandos, ejecuta <code>./install.sh --pstack</code> y abre <code>/poteto-help</code> en otra sesión.</p>
+  <footer><a href="https://github.com/ordenador/agentic-playbook">ordenador/agentic-playbook</a></footer>
+</article>
+</main>
+</body>
+</html>

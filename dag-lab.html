@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
+  <title>Laboratorio DAG: Agentic Playbook</title>
+  <link rel="icon" href="assets/icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Laboratorio DAG: Agentic Playbook">
+  <meta property="og:description" content="Prueba qué tareas se pueden repartir y qué ocurre cuando dos agentes editan el mismo archivo.">
+  <meta property="og:url" content="https://ordenador.cl/agentic-playbook/dag-lab.html">
+  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/rutas.webp">
+  <meta name="description" content="Comparativa clara entre pstack upstream y la capa propia de agentic-playbook: simulador DAG determinista y tablero de métricas Suite A.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2"/>
+          <path d="M8 9h12M8 14h8M8 19h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="20" cy="14" r="2.2" fill="currentColor"/>
+        </svg>
+        <span>Agentic Playbook</span>
+      </a>
+      <nav aria-label="Secciones de DAG y métricas">
+        <ul class="nav-links">
+          <li><a href="#comparativa">pstack vs. Propio</a></li>
+          <li><a href="#simulador">Simulador DAG</a></li>
+          <li><a href="#metricas">Métricas Suite A</a></li>
+          <li><a href="#correr-benchmark">Correr benchmark</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost" href="index.html">Playbook</a>
+        <a class="btn btn-ghost" href="dag-lab.html" aria-current="page">Laboratorio</a>
+        <a class="btn btn-ghost" href="carousel.html">Láminas</a>
+        <a class="btn btn-ghost" href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md">Evidencia</a>
+        <button class="btn btn-ghost theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-option-to-light">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="visually-hidden">Cambiar a modo claro</span>
+          </span>
+          <span class="theme-option-to-dark">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="visually-hidden">Cambiar a modo oscuro</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="folio">Laboratorio DAG</p>
+          <h1>¿Pueden trabajar a la vez?</h1>
+          <p class="hero-lead">Prueba qué pasa cuando dos agentes editan la misma ruta o usan el mismo puerto. El simulador reproduce en tu navegador las decisiones del router. No lanza agentes.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#simulador">Probar simulador DAG</a>
+            <a class="btn btn-secondary" href="#metricas">Ver métricas Suite A</a>
+          </div>
+        </div>
+
+        <img class="art" src="assets/img/rutas.webp" alt="Dos perillas llevan cables por rutas separadas hasta dos entradas distintas.">
+      </div>
+    </section>
+
+    <!-- COMPARATIVA PSTACK VS CAPA PROPIA -->
+    <section id="comparativa" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Qué viene de <code>pstack</code> y qué personalizamos nosotros</h2>
+          <p>
+            No modificamos el upstream a mano: todo nuestro control vive en la capa de adaptación y se regenera de forma determinista sobre el SHA fijado en <code>pstack/upstream.lock</code>.
+          </p>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="compare-caption">
+          <table class="data-table compare-table">
+            <caption id="compare-caption">Comparativa funcional entre upstream pstack y la personalización de agentic-playbook</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capa</th>
+                <th scope="col">Upstream <code>pstack</code> (@poteto)</th>
+                <th scope="col">Tu personalización en <code>agentic-playbook</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Paralelismo / DAG</th>
+                <td data-label="Upstream pstack"><code>/swarm</code> lanza <em>N</em> workers planos en una sola ola; reparte archivos a ojo.</td>
+                <td data-label="agentic-playbook"><code>dag-router.py</code>: olas topológicas (Kahn), bloqueo de rutas/recursos exclusivos y regla <strong>1 agente primero</strong>.</td>
+              </tr>
+              <tr>
+                <th scope="row">Multi-herramienta</th>
+                <td data-label="Upstream pstack">Pensado para Cursor (<code>~/.cursor/rules/</code>, <code>environment: "cloud"</code>).</td>
+                <td data-label="agentic-playbook"><code>adapter.md</code> + <code>models.md</code> + <code>install.sh</code> para Claude, Codex, Antigravity, OpenCode, Copilot y Orca.</td>
+              </tr>
+              <tr>
+                <th scope="row">Catálogo y alias</th>
+                <td data-label="Upstream pstack">Comandos en inglés sin presupuesto fijo ni alias locales personales.</td>
+                <td data-label="agentic-playbook"><code>aliases.tsv</code> → <code>gen.py</code>: 8 auto-disparo (&lt;2.5 KB) + 28 solo-slash, triggers bilingües y <code>aliases.local.tsv</code> fuera de Git.</td>
+              </tr>
+              <tr>
+                <th scope="row">Skills propias</th>
+                <td data-label="Upstream pstack">Menciona <code>/deslop</code> pero no lo incluye; sin QA narrado ni presets de arte.</td>
+                <td data-label="agentic-playbook">4 skills originales: <code>atlas</code> (mapa del producto), <code>deslop</code> (resguardo <code>git log -S</code>), <code>narrate-qa</code> (Roll-Call) y <code>visual-art-direction</code> (<code>--art</code>).</td>
+              </tr>
+              <tr>
+                <th scope="row">Gates en CI</th>
+                <td data-label="Upstream pstack">Sin tests de colisión entre triggers ni suite de instalador en <code>$HOME</code> aislado.</td>
+                <td data-label="agentic-playbook"><code>lint-skills.py</code> (0 colisiones + prompts negativos), <code>test_install.sh</code> (8/8), <code>unittest</code> y <code>check-public-safe.sh</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULADOR DAG INTERACTIVO -->
+    <section id="simulador" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Simulador vivo del Router DAG (0 tokens LLM)</h2>
+          <p>
+            Elige un caso típico, cambia entre perfiles (<code>efficient</code>, <code>frugal</code>, <code>speed</code>) o activa worktrees aislados para ver cómo decide el grafo antes de lanzar un solo agente.
+          </p>
+        </div>
+
+        <div class="dag-lab-shell">
+          <div class="workbench-bar">
+            <div class="workbench-title">
+              <span class="workbench-dot" aria-hidden="true"></span>
+              <code>dag-router.py</code>
+              <span class="workbench-meta">· 0 tokens LLM</span>
+            </div>
+            <div class="workbench-tools">
+              <div id="sim-worktree-wrap" class="worktree-toggle-box">
+                <label class="toggle-label" for="sim-worktree">
+                  <input type="checkbox" id="sim-worktree">
+                  <span>Aislar en <code>git worktree</code></span>
+                </label>
+              </div>
+              <button class="copy-btn" type="button" data-copy-target="#sim-cli-code">Copiar CLI</button>
+            </div>
+          </div>
+
+          <div class="lab-controls">
+            <div>
+              <h3 class="control-title">1. Escenario</h3>
+              <div class="scenario-bar" role="group" aria-label="Escenarios del router DAG">
+                <button class="filter-btn" type="button" data-scenario="ritmo" aria-pressed="true">Ritmo 8</button>
+                <button class="filter-btn" type="button" data-scenario="images-4-to-3" aria-pressed="false">7 imágenes (4 → 3)</button>
+                <button class="filter-btn" type="button" data-scenario="file-collision" aria-pressed="false">Choque en src/api/</button>
+                <button class="filter-btn" type="button" data-scenario="shared-resource" aria-pressed="false">Puerto y DB compartidos</button>
+                <button class="filter-btn" type="button" data-scenario="coupled-fix" aria-pressed="false">Fix corto acoplado</button>
+                <button class="filter-btn" type="button" data-scenario="missing-check" aria-pressed="false">Falta la prueba</button>
+                <button class="filter-btn" type="button" data-scenario="cycle-error" aria-pressed="false">Ciclo imposible (A ↔ B)</button>
+              </div>
+            </div>
+
+            <div class="lab-row-split">
+              <div>
+                <h3 class="control-title">2. Perfil de ejecución</h3>
+                <div class="profile-bar" role="group" aria-label="Perfiles de concurrencia">
+                  <button class="filter-btn" type="button" data-profile="efficient" aria-pressed="true">efficient (3W / 4R)</button>
+                  <button class="filter-btn" type="button" data-profile="frugal" aria-pressed="false">frugal (1W / 2R)</button>
+                  <button class="filter-btn" type="button" data-profile="speed" aria-pressed="false">speed (6W / 6R)</button>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="control-title">Por qué importa</h3>
+                <p id="sim-hint" class="sim-hint"></p>
+              </div>
+            </div>
+          </div>
+
+          <p id="sim-status" class="visually-hidden" aria-live="polite"></p>
+
+          <div class="lab-stage">
+            <div id="sim-output" class="sim-output"></div>
+          </div>
+
+          <details class="cli-drawer">
+            <summary>Ver entrada JSON y comando CLI equivalente</summary>
+            <div class="cli-drawer-body">
+              <pre id="sim-cli-code" class="prompt-text"></pre>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABLERO DE METRICAS SUITE A -->
+    <section id="metricas" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="bench-head-row">
+            <h2>Suite A · Uno frente a dos agentes</h2>
+            <span id="bench-status-badge" class="bench-status-note">Estado: Piloto inicial</span>
+          </div>
+          <p>
+            Comparé dos agentes con uno. Medí el tiempo y estimé el costo. Para proteger los proyectos, redondeé los límites hacia afuera en múltiplos de cinco puntos porcentuales. Cada tarea se ejecutó una vez por configuración. <a href="https://github.com/ordenador/agentic-playbook/blob/main/data/benchmarks.json">Consultar datos</a>.
+          </p>
+        </div>
+
+        <div class="bench-progress-card">
+          <div class="bench-progress-top">
+            <div class="bench-progress-head">
+              <strong id="bench-progress-label">3 / 10 tareas emparejadas</strong>
+            </div>
+            <div id="bench-progress-track" class="bench-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="3" aria-label="Progreso hacia meta de 10 tareas emparejadas">
+              <div id="bench-progress-fill" class="bench-progress-fill" style="width: 30%"></div>
+            </div>
+          </div>
+          <div id="bench-category-summary" class="bench-category-summary"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- COMO CORRER EL BENCHMARK EN TUS PROYECTOS -->
+    <section id="correr-benchmark" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Corre Suite A en tus proyectos sin filtrar código privado</h2>
+          <p>
+            El kit en <a href="https://github.com/ordenador/agentic-playbook/blob/main/benchmarks/README.md"><code>benchmarks/README.md</code></a> valida tus grafos, alterna el orden de ejecución (<code>A/B/A/B</code>) para reducir el sesgo de orden y exporta solo los resultados agrupados a <code>data/benchmarks.json</code>.
+          </p>
+        </div>
+
+        <div class="traps-grid">
+          <article class="trap-card">
+            <h3>1. Valida tareas y orden A/B</h3>
+            <p>Comprueba tu manifiesto privado con <code>dag-router.py</code> y genera el calendario alternado de 3 repeticiones.</p>
+            <div class="prompt-box">
+              <div class="prompt-top">
+                <span>Validar + calendario</span>
+                <button class="copy-btn" type="button" data-copy-target="#cmd-bench-1">Copiar</button>
+              </div>
+              <pre id="cmd-bench-1" class="prompt-text">python3 -B benchmarks/bench.py validate-spec /tmp/my-suite-a.json
+python3 -B benchmarks/bench.py plan-schedule /tmp/my-suite-a.json --repeats 3</pre>
+            </div>
+          </article>
+
+          <article class="trap-card">
+            <h3>2. Registra cada corrida</h3>
+            <p>Guarda duración, tokens/coste, tests aprobados y limitante real en JSONL sin rutas ni datos personales.</p>
+            <div class="prompt-box">
+              <div class="prompt-top">
+                <span>Registrar JSONL</span>
+                <button class="copy-btn" type="button" data-copy-target="#cmd-bench-2">Copiar</button>
+              </div>
+              <pre id="cmd-bench-2" class="prompt-text">python3 -B benchmarks/bench.py record \
+  --out /tmp/runs.jsonl --task-id proj-alpha-sep-01 \
+  --project-alias proj-alpha --stack go-ts --category separable \
+  --arm dag-efficient --repeat 1 --wall-seconds 52 \
+  --tests-passed 24 --tests-total 24 --limiter llm_latency</pre>
+            </div>
+          </article>
+
+          <article class="trap-card">
+            <h3>3. Actualiza esta web</h3>
+            <p>Registra ambos casos (<code>single</code> y <code>dag-efficient</code>) y actualiza los rangos en el JSON y la copia sin conexión.</p>
+            <div class="prompt-box">
+              <div class="prompt-top">
+                <span>Exportar JSON público</span>
+                <button class="copy-btn" type="button" data-copy-target="#cmd-bench-3">Copiar</button>
+              </div>
+              <pre id="cmd-bench-3" class="prompt-text">python3 -B benchmarks/bench.py dashboard --input /tmp/runs.jsonl</pre>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span>Agentic Playbook · <a href="https://github.com/ordenador/agentic-playbook/blob/main/LICENSE">Licencia MIT</a> · <a href="https://github.com/ordenador/agentic-playbook/blob/main/THIRD_PARTY_NOTICES.md">Third-Party Notices</a></span>
+      <span><a href="index.html">Playbook</a> · <a href="carousel.html">Láminas</a> · <a href="https://github.com/ordenador/agentic-playbook/blob/main/benchmarks/README.md">Kit Benchmark</a> · <a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md">Evidencia</a></span>
+    </div>
+  </footer>
+
+  <script id="benchmark-fallback" type="application/json">
+{
+  "schema_version": 2,
+  "suite": "suite-a",
+  "summary": {
+    "paired_tasks_total": 3,
+    "target_paired_tasks": 10,
+    "progress_pct": 30,
+    "status": "pilot"
+  },
+  "categories": {
+    "separable": {
+      "task_count": 2,
+      "time_band_pct": [
+        -50,
+        -30
+      ],
+      "cost_band_pct": [
+        30,
+        50
+      ]
+    },
+    "dag-staged": {
+      "task_count": 0,
+      "time_band_pct": null,
+      "cost_band_pct": null
+    },
+    "coupled-short": {
+      "task_count": 1,
+      "time_band_pct": [
+        0,
+        5
+      ],
+      "cost_band_pct": [
+        90,
+        95
+      ]
+    }
+  }
+}
+  </script>
+  <script src="theme.js"></script>
+  <script src="dag-lab.js"></script>
+</body>
+</html>

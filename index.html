@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
+  <title>Agentic Playbook · Cómo trabajo con agentes</title>
+  <link rel="icon" href="assets/icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Agentic Playbook · Cómo trabajo con agentes">
+  <meta property="og:description" content="Busca comandos, simula conflictos y compara el tiempo y el costo de trabajar con uno o dos agentes.">
+  <meta property="og:url" content="https://ordenador.cl/agentic-playbook/">
+  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/taller.webp">
+  <meta name="description" content="Explora 36 comandos con ejemplos en español e inglés. Mira un video, prueba una caja de ritmos y compara resultados.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/ritmo.css">
+</head>
+<body class="playbook">
+  <a href="#main-content" class="skip-link visually-hidden" data-en="Skip to content">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#main-content">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2"/>
+          <path d="M8 9h12M8 14h8M8 19h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="20" cy="14" r="2.2" fill="currentColor"/>
+        </svg>
+        <span>Agentic Playbook</span>
+      </a>
+      <nav class="nav-actions" aria-label="Navegación principal">
+        <a class="btn btn-ghost" href="#ejemplos" data-en="Examples">Ejemplos</a>
+        <a class="btn btn-ghost" href="#comandos" data-en="Commands">Comandos</a>
+        <a class="btn btn-ghost" href="#instalar" data-en="Install">Instalar</a>
+        <a class="btn btn-ghost" id="language" href="?lang=en" lang="en" hreflang="en">English</a>
+        <button class="btn btn-ghost theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-option-to-light">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="visually-hidden" data-en="Switch to light mode">Cambiar a modo claro</span>
+          </span>
+          <span class="theme-option-to-dark">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="visually-hidden" data-en="Switch to dark mode">Cambiar a modo oscuro</span>
+          </span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container intro">
+        <div>
+          <h1><span data-en="Commands">Comandos</span> <em data-en="in action.">en acción.</em></h1>
+          <p class="hero-lead" data-en="See how I work with coding agents. Try my commands on Ritmo 8, a drum machine built just for these examples.">Así trabajo con agentes de programación. Prueba mis comandos con Ritmo 8, una caja de ritmos creada para estos ejemplos.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#ejemplos" data-en="See examples">Ver ejemplos</a>
+            <a class="text-link" href="demo/index.html" data-en="Play Ritmo 8 →">Tocar Ritmo 8 →</a>
+          </div>
+        </div>
+        <figure class="workshop">
+          <img class="art" width="1122" height="512" src="assets/img/taller.webp" data-en-alt="One agent builds the instrument while the other makes the cover." alt="Un agente construye el instrumento y el otro prepara la portada.">
+          <figcaption>
+            <span class="build"><b data-en="Instrument">Instrumento</b>
+              <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M74 2Q28 4 16 51M12 37l4 15 13-9"/></svg>
+            </span>
+            <span class="cover"><b data-en="Cover">Portada</b>
+              <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M4 3Q59 1 72 49M59 42l14 9 3-15"/></svg>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="container" id="ejemplos" aria-label="Ejemplos">
+      <nav class="examples" aria-label="Elige un ejemplo">
+        <a href="#ritmo" data-en="Video">Video</a>
+        <a href="#reparto" data-en="Work plan">Plan</a>
+        <a href="#prueba" data-en="Tests">Pruebas</a>
+        <a href="#variantes" data-en="Design">Diseño</a>
+      </nav>
+      <section id="ritmo">
+        <div class="hero-grid">
+          <div>
+            <h2 data-en="Show me what changed">Muéstrame qué cambió</h2>
+            <p class="request"><code>/ketchup-video</code> <span data-en="Record demo/index.html without audio. Add a snare hit on step 8, play the beat and show what Reset does.">Graba demo/index.html sin voz. Añade un golpe de caja en el paso 8, reproduce el ritmo y muestra qué hace Restablecer.</span></p>
+            <a download href="assets/media/ritmo.mp4" data-en="Download MP4 · 17.5 s">Descargar MP4 · 17,5 s</a>
+          </div>
+          <video controls playsinline preload="metadata" width="1280" height="720" poster="assets/media/ritmo.webp" aria-label="Resumen de Ritmo 8 con subtítulos" src="assets/media/ritmo.mp4"></video>
+        </div>
+        <details id="tocar">
+          <summary data-en="Try Ritmo 8 with sound">Probar Ritmo 8 con sonido</summary>
+          <p data-en="Turn on snare step 8, press Play, then Reset. Did the original four hits return?">Activa el paso 8 de la caja, pulsa Reproducir y después Restablecer. ¿Volvieron los cuatro golpes?</p>
+          <iframe title="Ritmo 8 · Caja de ritmos interactiva" data-src="demo/index.html"></iframe>
+          <a href="demo/index.html" data-en="Open the instrument in a new page →">Abrir el instrumento en su propia página →</a>
+        </details>
+      </section>
+      <section id="reparto">
+        <div class="hero-grid">
+          <div>
+            <h2 data-en="Split the work">Reparte el trabajo</h2>
+            <p class="request"><code>/pstack-swarm</code> <span data-en="Plan the instrument, cover and video. What can two agents do at the same time?">Planifica el instrumento, la portada y el video. ¿Qué pueden hacer dos agentes a la vez?</span></p>
+            <a href="dag-lab.html#simulador" data-en="Try the simulator (Spanish) →">Probar el simulador →</a>
+          </div>
+          <figure class="routing">
+            <img class="art" src="assets/img/rutas.webp" alt="">
+            <figcaption><strong data-en="First, in parallel">Primero, en paralelo</strong>
+              <span data-en="One agent builds the instrument. The other draws the cover.">Un agente arma el instrumento. El otro dibuja la portada.</span>
+              <strong data-en="Then, together">Después, con las dos partes</strong>
+              <span data-en="Test the assembled demo before recording the video.">Prueba la demo integrada antes de grabar el video.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="prueba">
+        <div class="hero-grid">
+          <div>
+            <h2 data-en="What did the video miss?">¿Qué se le escapó al video?</h2>
+            <p class="request"><code>/show-me-your-work</code> <span data-en="Compare the video walkthrough with a test that changes and resets each pad separately.">Compara la prueba del video con una que cambie y restablezca cada botón por separado.</span></p>
+            <p data-en="In each of 16 copies, Reset skipped a different pad. The video only changed one pad, so it caught just one bug.">En cada una de las 16 copias, Restablecer omitía un botón distinto. El video solo cambió un botón y detectó un fallo.</p>
+          </div>
+          <figure class="coverage">
+            <figcaption data-en="Bugs found across 16 copies">Fallos detectados en las 16 copias</figcaption>
+            <dl>
+              <div>
+                <dt><span data-en="Video walkthrough">Recorrido del video</span> <b>1/16</b></dt>
+                <dd class="pads" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hit"></i></dd>
+              </div>
+              <div>
+                <dt><span data-en="One pad at a time">Botón por botón</span> <b>16/16</b></dt>
+                <dd class="pads" aria-hidden="true"><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i></dd>
+              </div>
+            </dl>
+          </figure>
+        </div>
+        <details id="casos" hidden>
+          <summary data-en="Explore all 16 bugs">Explorar los 16 fallos, uno por uno</summary>
+          <fieldset id="omisiones">
+            <legend data-en="Choose the pad skipped by Reset">Elige el botón que omitió Restablecer</legend>
+            <div class="pasos"></div>
+            <output aria-live="polite"></output>
+          </fieldset>
+        </details>
+      </section>
+      <section id="variantes">
+        <div class="hero-grid">
+          <div>
+            <h2 data-en="Compare three designs">Compara tres diseños</h2>
+            <p class="request"><code>/narrate-qa</code> <span data-en="Show three ways to mark the active beats in an eight-step kick track.">Muéstrame tres formas de marcar los golpes activos en una pista de bombo de ocho pasos.</span></p>
+            <p data-en="Try toggling any step. All three designs show the same beat.">Toca cualquier paso. Las tres versiones muestran el mismo ritmo.</p>
+          </div>
+          <div id="patterns"></div>
+        </div>
+      </section>
+    </section>
+    <section class="section container" id="comandos">
+      <h2 data-en="Find a command">¿Cómo se lo pido?</h2>
+      <p><span data-en="I adapted 36 commands from Lauren Tan’s">Adapté 36 comandos de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=". Open a command to see a sample request and response.">, de Lauren Tan. Abre un comando para ver un pedido y una respuesta de ejemplo.</span></p>
+      <div class="finder">
+        <input id="query" type="search" aria-label="Buscar por frase o comando" placeholder="Instalar los comandos o /tdd">
+        <select id="mode" aria-label="Forma de activación">
+          <option value="" data-en="All">Todos</option><option value="auto" data-en="Phrase or command">Frase o comando</option><option value="slash" data-en="Slash only">Solo /</option>
+        </select>
+        <output id="count" for="query mode"></output>
+      </div>
+      <ul id="results" tabindex="0" aria-label="Comandos y frases"></ul>
+      <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/aliases.tsv" data-en="View the command list on GitHub">Ver el catálogo en GitHub</a>
+    </section>
+    <section class="section section-alt" id="instalar">
+      <div class="container hero-grid">
+        <img class="art" src="assets/img/solo.webp" alt="">
+        <div>
+          <h2 data-en="Install the commands">Instalar los comandos</h2>
+          <p data-en="With Bash, Git and Python 3 installed, run these commands in a terminal.">Con Bash, Git y Python 3, abre una terminal y ejecuta estos comandos. La primera línea descarga el proyecto.</p>
+          <pre class="code-block">git clone https://github.com/ordenador/agentic-playbook.git
+cd agentic-playbook
+./install.sh --pstack --dry-run
+./install.sh --pstack</pre>
+          <p data-en="Open a new session in your coding agent and type /poteto-help to find a command.">Abre una nueva sesión en tu agente y escribe /poteto-help para buscar un comando.</p>
+          <details><summary data-en="More installation options">Otras opciones de instalación</summary>
+            <p data-en="Use ./install.sh for atlas, deslop and narrate-qa. Add --art for visual direction. Use --uninstall to remove skills and keep downloads and settings.">Usa ./install.sh para atlas, deslop y narrate-qa. Añade --art para dirección visual. Usa --uninstall para retirar las habilidades y conservar las descargas y tus ajustes.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+    <div class="container more">
+      <a href="docs/ritmo-8.es.html" id="article" data-en="Read the case study · When two agents are slower than one">Leer el caso · Cuándo dos agentes tardan más que uno</a>
+      <details id="method">
+        <summary data-en="Full walkthrough and measurements">Ver el proceso completo y las mediciones</summary>
+        <nav class="container" aria-label="Mi flujo en tres pasos">
+          <ol class="story">
+            <li><a href="#plan"><span>1</span><strong data-en="Ask for a plan">Pido un plan</strong><small data-en="Plan it in stages">«Hazlo por fases»</small></a></li>
+            <li><a href="#flujo"><span>2</span><strong data-en="Split the work">Reparto el trabajo</strong><small data-en="Two tasks in parallel">Dos tareas en paralelo</small></a></li>
+            <li><a href="#ritmo"><span>3</span><strong data-en="Check the result">Compruebo el resultado</strong><small data-en="Did all four hits return?">¿Volvieron los cuatro golpes?</small></a></li>
+          </ol>
+        </nav>
+        <section class="section section-alt" id="plan">
+          <div class="container hero-grid">
+            <div>
+              <p class="folio" data-en="01 / Ask for a plan">01 / Pido un plan</p>
+              <h2 data-en="“Plan it in stages”">«Hazlo por fases»</h2>
+              <p data-en="I want to play a beat, add a hit and return to the original. I use /figure-it-out to get a plan I can check at each step.">Quiero tocar un ritmo, añadir un golpe y volver al original. Con esta frase activo <code>/figure-it-out</code> y pido un plan que pueda probar paso a paso.</p>
+              <p data-en="First the eight steps, then sound, then the Reset check.">Primero, los ocho pasos. Después, el sonido. Al final, la prueba de <strong>Restablecer</strong>.</p>
+              <a href="#comandos" data-en="Search 36 commands →">Buscar entre los 36 comandos →</a>
+            </div>
+            <img class="art" src="assets/img/voz.webp" alt="">
+          </div>
+        </section>
+        <section class="section container" id="flujo" aria-labelledby="flujo-titulo">
+          <p class="folio" data-en="02 / Split the work">02 / Reparto el trabajo</p>
+          <h2 id="flujo-titulo" data-en="What can run in parallel?">¿Qué puede avanzar a la vez?</h2>
+          <div class="choices" role="group" aria-label="Elige un caso de reparto" hidden>
+            <button type="button" aria-pressed="true" aria-controls="separar" data-en="Two tasks">Dos tareas</button>
+            <button type="button" aria-pressed="false" aria-controls="arreglar" data-en="One fix">Un arreglo</button>
+            <button type="button" aria-pressed="false" aria-controls="esperar" data-en="Same file">Mismo archivo</button>
+          </div>
+          <div class="hero-grid" id="separar">
+            <div>
+              <h3 data-en="Two agents, one file each.">Dos agentes, cada uno en su archivo.</h3>
+              <p data-en="One built the instrument in demo/index.html. The other built the home page in index.html. I tested both together before recording.">Uno construyó el instrumento en <code>demo/index.html</code>. Otro preparó la portada en <code>index.html</code>. Para grabar el video esperé a integrar y probar las dos partes.</p>
+            </div>
+            <img class="art" src="assets/img/rutas.webp" alt="Dos cables recorren caminos independientes." data-en-alt="Two cables follow separate paths.">
+          </div>
+          <div class="hero-grid" id="arreglar">
+            <div>
+              <h3 data-en="One agent to fix Reset.">Un agente para el reinicio.</h3>
+              <p data-en="If the first kick fails, I ask one agent to reproduce the bug, fix Reset and test every pad. All the work stays in the instrument.">Si falla el primer bombo, le pido al mismo agente que reproduzca el fallo, arregle <strong>Restablecer</strong> y pruebe cada botón. Todo ocurre en el instrumento.</p>
+            </div>
+            <img class="art" src="assets/img/solo.webp" alt="Una perilla lleva su cable a una entrada libre." data-en-alt="One knob connects to a free input.">
+          </div>
+          <div class="hero-grid" id="esperar">
+            <div>
+              <h3 data-en="Two changes, one at a time.">Dos cambios, uno después del otro.</h3>
+              <p data-en="If both a tempo change and a reset fix touch demo/index.html, I check the first change before starting the second.">Si cambiar el tempo y corregir el reinicio requieren editar <code>demo/index.html</code>, programo los cambios en rondas distintas. Compruebo el primero antes de empezar el segundo.</p>
+            </div>
+            <img class="art" src="assets/img/choque.webp" alt="Varios cables compiten por una sola entrada." data-en-alt="Several cables share one input.">
+          </div>
+          <p data-en="Before I split the work, dag-router.py checks dependencies, files and shared resources without calling a model.">Antes de repartir, <code>dag-router.py</code> detecta dependencias, archivos y recursos compartidos. Ese cálculo usa <strong>0 tokens</strong> del modelo.</p>
+          <a href="dag-lab.html#simulador" data-en="Simulate the plan (Spanish) →">Simular el plan de Ritmo 8 →</a>
+        </section>
+        <section class="section section-alt" id="mediciones" aria-labelledby="piloto">
+          <div class="container hero-grid">
+            <div>
+              <p class="folio" data-en="Suite A · Pilot">Suite A · Piloto</p>
+              <h2 id="piloto" data-en="Was a second agent worth it?">¿Valió la pena sumar a otro?</h2>
+              <p data-en="Two independent tasks took less time at higher cost. A small coupled fix took slightly longer and cost almost twice as much.">En dos tareas que pude dividir, gané tiempo a cambio de un costo mayor. En un arreglo corto y acoplado, los dos agentes tardaron un poco más y el costo estimado casi se duplicó.</p>
+              <p data-en="These are three rounded comparisons from separate tasks. I did not time two versions of Ritmo 8.">Son tres comparaciones de otros proyectos, con cifras redondeadas. No cronometré dos versiones de Ritmo 8.</p>
+              <a href="dag-lab.html#metricas" data-en="View measurements (Spanish) →">Ver las mediciones →</a>
+            </div>
+            <table class="pilot">
+              <caption data-en="Two agents vs. one">Dos agentes frente a uno</caption>
+              <thead><tr><th scope="col" data-en="Task">Tarea</th><th scope="col" data-en="Time">Tiempo</th><th scope="col" data-en="Estimated cost">Costo estimado</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><span data-en="Independent">Separable</span><br><small data-en="2 cases">2 casos</small></th><td><strong data-en="30–50% less">30–50 % menos</strong></td><td data-en="30–50% more">30–50 % más</td></tr>
+                <tr><th scope="row"><span data-en="Coupled">Acoplada</span><br><small data-en="1 case">1 caso</small></th><td data-en="&lt;5% more">&lt;5 % más</td><td data-en="90–95% more">90–95 % más</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <a href="carousel.html" data-en="View the slides (Spanish)">Ver las diez láminas</a>
+      </details>
+    </div>
+  </main>
+  <footer class="container site-footer footer-row">
+    <a href="https://github.com/ordenador/agentic-playbook/blob/main/GUIDE.md" data-en="Guide (ES)">Guía</a><a href="docs/atlas.html" data-en="Atlas (ES)">Atlas</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md" data-en="Evidence (ES)">Evidencia</a>
+    <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/README.md" data-en="pstack adapter (ES)">Adaptador pstack</a>
+    <a href="https://github.com/ordenador/agentic-playbook/blob/main/THIRD_PARTY_NOTICES.md" data-en="Credits">Créditos</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/LICENSE" data-en="MIT license">Licencia MIT</a>
+    <a href="https://mfaundez.com/">Mario Faúndez</a>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="data/commands.js"></script>
+  <script src="data/examples.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

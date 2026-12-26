@@ -1,0 +1,76 @@
+{
+  "title": "Greenhouse",
+  "goal": "Tells the gardener when to water, based on soil readings.",
+  "lang": "en",
+  "page_url": "https://example.org/atlas.html",
+  "image_url": "https://example.org/greenhouse.webp",
+  "revision": "4f2a9c1",
+  "reviewed": "2026-01-15",
+  "note": "First version with one greenhouse. The valve is still opened by hand.",
+  "layers": [
+    {"id": "people", "name": "People"},
+    {"id": "core", "name": "Application"},
+    {"id": "data", "name": "Data"}
+  ],
+  "nodes": [
+    {
+      "id": "gardener", "layer": "people", "kind": "actor", "name": "Gardener",
+      "role": "Reads the advice and waters", "purpose": "Decides whether to follow the advice."
+    },
+    {
+      "id": "api", "layer": "core", "name": "Advice API", "tech": "Python",
+      "role": "Turns readings into advice", "state": "done",
+      "purpose": "Keeps the watering rules in one place.",
+      "does": ["Compares the last reading with the limit of each plant"],
+      "does_not": ["Does not open the valve"],
+      "evidence": [
+        {"claim": "Dry soil produces a warning", "code": "src/advice.py#def advise", "test": "tests/test_advice.py#test_dry_soil"},
+        {"claim": "The warning reaches the phone", "code": "src/notify.py", "checked": "2026-01-14: sent to a test phone, arrived in 3 s"}
+      ],
+      "deploy": {"layer": "Server", "kind": "Container", "network": "HTTPS 443", "if_it_fails": "No new advice; the last one stays on the phone."}
+    },
+    {
+      "id": "readings", "layer": "data", "name": "Readings", "tech": "SQLite",
+      "role": "Stores soil moisture", "state": "progress",
+      "purpose": "Keeps the history of each sensor.",
+      "evidence": [{"claim": "Saves one reading per minute", "code": "src/store.py"}],
+      "remaining": ["Test a restore from backup"],
+      "deploy": {"layer": "Disk", "kind": "File", "network": "Local only", "if_it_fails": "The API answers with an error."}
+    },
+    {
+      "id": "sensor", "layer": "data", "kind": "external", "name": "Soil sensor", "tech": "Bought device",
+      "role": "Measures soil moisture", "purpose": "Sends one reading per minute."
+    }
+  ],
+  "edges": [
+    {"from": "gardener", "to": "api", "label": "HTTPS", "purpose": "asks for today's advice"},
+    {"from": "api", "to": "readings", "label": "SQL", "purpose": "reads the last value"},
+    {"from": "sensor", "to": "api", "label": "HTTP every minute", "purpose": "sends the reading"}
+  ],
+  "flows": [
+    {
+      "name": "Ask for advice", "summary": "From the question to the stored reading.",
+      "steps": [
+        {"node": "gardener", "text": "Opens the page."},
+        {"node": "api", "text": "Compares the last reading with the limit."},
+        {"node": "readings", "text": "Returns the last value."}
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "Dry soil warning", "area": "Watering", "state": "done", "detail": "Says which plant needs water.", "nodes": ["api"],
+      "evidence": [{"claim": "Warns below the limit", "code": "src/advice.py#def advise", "test": "tests/test_advice.py#test_dry_soil"}]
+    },
+    {
+      "name": "Automatic watering", "area": "Watering", "state": "pending", "detail": "Opens the valve without a person.", "nodes": ["api"],
+      "remaining": ["Choose a valve", "Limit how long it stays open"]
+    }
+  ],
+  "sections": [
+    {
+      "title": "Decisions a person makes", "intro": "The product stops here and waits.", "columns": ["Decision", "Who", "State"],
+      "rows": [["Raise a plant's limit", "Gardener", "@done"], ["Open the valve", "Gardener", "@pending"]]
+    }
+  ]
+}

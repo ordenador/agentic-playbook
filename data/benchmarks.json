@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "suite": "suite-a",
+  "summary": {
+    "paired_tasks_total": 3,
+    "target_paired_tasks": 10,
+    "progress_pct": 30,
+    "status": "pilot"
+  },
+  "categories": {
+    "separable": {
+      "task_count": 2,
+      "time_band_pct": [
+        -50,
+        -30
+      ],
+      "cost_band_pct": [
+        30,
+        50
+      ]
+    },
+    "dag-staged": {
+      "task_count": 0,
+      "time_band_pct": null,
+      "cost_band_pct": null
+    },
+    "coupled-short": {
+      "task_count": 1,
+      "time_band_pct": [
+        0,
+        5
+      ],
+      "cost_band_pct": [
+        90,
+        95
+      ]
+    }
+  }
+}

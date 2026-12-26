@@ -1,0 +1,65 @@
+# Agentic Playbook
+
+[English](README.md) · [Mario Faúndez](https://mfaundez.com/)
+
+Agentic Playbook es mi guía para quienes programan con agentes. Incluye cuatro habilidades propias y **36 comandos adaptados de [pstack](https://github.com/cursor/plugins/tree/main/pstack), de Lauren Tan**.
+
+Empiezo con un agente. Antes de sumar otro verifico dependencias, rutas de escritura y recursos compartidos. Después comparo tiempo, costo estimado y pruebas.
+
+[Ver un video de ejemplo](https://ordenador.cl/agentic-playbook/index.html?lang=es#ritmo) · [Repetir el experimento](GUIDE.md#probar-restablecer) · [Buscar comandos](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) · [Simular un conflicto](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) · [Exportar](GUIDE.md#exportar)
+
+[Cuándo dos agentes de IA tardan más que uno](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [When Two AI Agents Are Slower Than One](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html)
+
+## Instalación
+
+Necesitas Git, Bash y Python 3.
+
+```bash
+git clone https://github.com/ordenador/agentic-playbook.git
+cd agentic-playbook
+./install.sh --dry-run
+./install.sh --pstack
+```
+
+Esto instala tres habilidades (`atlas`, `deslop`, `narrate-qa`), el planificador y los 36 comandos. Reinicia tu agente y prueba `/poteto-help`. Por ejemplo, pregunta «¿Qué comando me sirve para revisar cambios antes de abrir un PR?».
+
+Ejecuta `./install.sh` para instalar solo las tres habilidades. Agrega `--art` para incluir dirección visual. El instalador copia a `~/.agents/skills/` y enlaza las herramientas compatibles que encuentra. Para desinstalar las habilidades, usa `./install.sh --uninstall`. Las descargas y tus ajustes quedan en `~/.agents/pstack/`.
+
+## Prueba el router DAG en 5 segundos (sin instalar nada)
+
+Valida dependencias, detecta rutas superpuestas y genera olas de ejecución con **0 tokens LLM**:
+
+```bash
+python3 -B pstack/dag-router.py <<'JSON'
+{
+  "goal": "Generate 7 images (4 -> 3)",
+  "tasks": [
+    {"id": "img1", "writes": ["out/1.webp"]},
+    {"id": "img2", "writes": ["out/2.webp"]},
+    {"id": "img3", "writes": ["out/3.webp"]},
+    {"id": "img4", "writes": ["out/4.webp"]},
+    {"id": "img5", "depends_on": ["img1", "img2", "img3", "img4"], "writes": ["out/5.webp"]},
+    {"id": "img6", "depends_on": ["img1", "img2", "img3", "img4"], "writes": ["out/6.webp"]},
+    {"id": "img7", "depends_on": ["img1", "img2", "img3", "img4"], "writes": ["out/7.webp"]}
+  ]
+}
+JSON
+```
+
+Salida esperada: `2 waves` (`Wave 1: [img1, img2, img3] -> [img4]`, `Wave 2: [img5, img6, img7]`) bajo el perfil `efficient` por defecto. También verás un aviso: ninguna tarea dice cómo se comprueba. Añade `verify` a cada una y usa `--briefs` para generar el encargo de seis líneas que recibe cada agente.
+
+---
+
+## Qué incluye este repositorio
+
+- **[`skills/`](skills/)** — Skills originales propias (`< 2.5 KB`, inglés operativo + triggers bilingües):
+  - **`atlas`** *(default)* — Arma una página con la arquitectura, las capacidades y la evidencia de un producto. Rechaza citas a archivos que ya no existen. [Ver el atlas de este Playbook](https://ordenador.cl/agentic-playbook/docs/atlas.html).
+  - **`deslop`** *(default)* — Higiene de código pre-PR con resguardo `git log -S` antes de tocar `IMPORTANT`/`HACK`/`FIXME`.
+  - **`narrate-qa`** *(default)* — Walkthroughs narrados → tickets con causa raíz, o variantes numeradas *Roll-Call*.
+  - **`visual-art-direction`** *(opt-in `--art`)* — Sunlit Patchwork, acuarela con perillas de madera y cables de sintetizador.
+- **[`pstack/`](pstack/README.md)** *(opt-in `--pstack`)* — Fuente única `aliases.tsv` → `gen.py` (`8` auto-disparo + `28` solo-slash), adaptador [`adapter.md`](pstack/adapter.md), SHA fijado en [`upstream.lock`](pstack/upstream.lock) y [`dag-router.py`](pstack/dag-router.py).
+- **[`GUIDE.md`](GUIDE.md)** · **[`index.html`](https://ordenador.cl/agentic-playbook/index.html)** · **[`dag-lab.html`](https://ordenador.cl/agentic-playbook/dag-lab.html)** · **[`carousel.html`](https://ordenador.cl/agentic-playbook/carousel.html)** — Guía didáctica, laboratorio interactivo DAG + tablero de métricas y presentación 4:5 exportable a PDF y PNG.
+- **[`benchmarks/`](benchmarks/README.md)** · **[`data/benchmarks.json`](data/benchmarks.json)** — Kit estándar Suite A (validador de manifiestos, calendario alternado `A/B/A/B`, registro JSONL local y rangos públicos por categoría).
+- **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** · **[`adr/ADR-001-controlled-dag-parallelism.md`](adr/ADR-001-controlled-dag-parallelism.md)** — Mediciones empíricas reales, límites de muestra (`n=2`) y decisiones de arquitectura.
+- **[`docs/INDICE.md`](docs/INDICE.md)** · **[`docs/referentes.md`](docs/referentes.md)** — Índice cronológico y mapa de referentes.
+- **[`LICENSE`](LICENSE)** · **[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)** — Licencia MIT y atribución upstream de `pstack` (`@poteto`).

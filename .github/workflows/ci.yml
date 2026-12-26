@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run DAG router unit tests
+        run: python3 -B -m unittest discover -s pstack -p 'test_*.py' -v
+      - name: Test Suite A and verify public ranges and offline copy
+        run: python3 -B -m unittest discover -s benchmarks -p 'test_*.py' -v
+      - name: Test the atlas generator and check the Playbook's own atlas
+        run: python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Check aliases.tsv and generated cheatsheet budget
+        run: python3 -B pstack/gen.py --check
+      - name: Check public command index
+        run: python3 -B scripts/catalog.py --check
+      - name: Lint skills, catalog budget, collisions, and negative triggers
+        run: python3 -B scripts/lint-skills.py
+      - name: Run shellcheck on shell scripts
+        run: shellcheck install.sh scripts/check-public-safe.sh scripts/test_install.sh
+      - name: Run disposable-HOME installer suite
+        run: ./scripts/test_install.sh
+      - name: Run public-safety gate
+        run: ./scripts/check-public-safe.sh

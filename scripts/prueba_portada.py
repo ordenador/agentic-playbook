@@ -1,0 +1,77 @@
+"""Check the bilingual examples in Chrome with the same Playwright used for Ritmo 8."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check(browser, base, lang, width, scheme):
+    context = browser.new_context(viewport={"width": width, "height": 844}, color_scheme=scheme,
+                                  locale=lang, reduced_motion="reduce")
+    context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.on("request", lambda r: errors.append(r.url) if not r.url.startswith(base + "/") else None)
+    page.goto(base + "/index.html")
+    expect(page.locator("html")).to_have_attribute("lang", lang)
+    rows = page.locator("#results li")
+    expect(rows).to_have_count(36)
+    for selector in ("summary", "details p:first-of-type"):
+        texts = rows.locator(selector).all_text_contents()
+        assert len(texts) == 36 and all(text.strip() for text in texts)
+    page.locator("#query").fill("video")
+    expect(rows.first.locator("code")).to_have_text("/ketchup-video")
+    page.locator("#query").fill("/ketchup-video")
+    expect(rows).to_have_count(1)
+    rows.locator("summary").click()
+    rows.locator("button").click()
+    assert page.evaluate("navigator.clipboard.readText()") == "/ketchup-video " + rows.locator("summary").inner_text()
+    page.locator("#query").fill("")
+    for mode, count in [("auto", 8), ("slash", 28)]:
+        page.locator("#mode").select_option(mode)
+        expect(rows).to_have_count(count)
+
+    for panel in ("reparto", "prueba", "ritmo", "variantes"):
+        page.locator(f'.examples a[href="#{panel}"]').click()
+        expect(page.locator("#" + panel)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if panel == "prueba":
+            page.locator("#casos summary").click()
+            expect(page.locator("#omisiones input")).to_have_count(16)
+        if panel == "ritmo":
+            page.locator("video").evaluate("v => v.play()")
+            page.wait_for_function("document.querySelector('video').currentTime > 0")
+            assert ('.en.mp4' in page.locator("video").get_attribute("src")) == (lang == "en")
+            page.locator("#tocar summary").click()
+            expect(page.frame_locator("#tocar iframe").locator("html")).to_have_attribute("lang", lang)
+            assert page.locator("video").evaluate("v => v.paused")
+    page.locator('#patterns [data-step="2"]').first.click()
+    expect(page.locator('#patterns [data-step="2"][aria-pressed=true]')).to_have_count(3)
+    page.locator("#language").click()
+    expect(page.locator("html")).to_have_attribute("lang", "es" if lang == "en" else "en")
+    expect(page.locator("#variantes")).to_be_visible()
+    context.close()
+    assert not errors, errors
+    print(f"OK {lang} {width} {scheme}")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without -O to enable all checks.")
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as api:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = api.chromium.launch(channel="chrome")
+        try:
+            for lang in ("es", "en"):
+                for width in (390, 1280):
+                    for scheme in ("light", "dark"):
+                        check(browser, f"http://127.0.0.1:{server.server_port}", lang, width, scheme)
+        finally:
+            browser.close()
+            server.shutdown()

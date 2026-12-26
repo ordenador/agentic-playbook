@@ -1,0 +1,5 @@
+interface:
+  display_name: "Atlas"
+  short_description: "Offline page with a product's architecture, capabilities and checked evidence."
+policy:
+  allow_implicit_invocation: true

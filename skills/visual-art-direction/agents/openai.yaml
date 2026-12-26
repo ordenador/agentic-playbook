@@ -1,0 +1,5 @@
+interface:
+  display_name: "Visual Art Direction"
+  short_description: "Sunlit Patchwork watercolor illustrations and visual explanations."
+policy:
+  allow_implicit_invocation: true

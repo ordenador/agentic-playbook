@@ -1,0 +1,5 @@
+interface:
+  display_name: "Narrate QA"
+  short_description: "Turn voice/video walkthroughs into root-cause tickets and compare numbered Roll-Call variants."
+policy:
+  allow_implicit_invocation: true

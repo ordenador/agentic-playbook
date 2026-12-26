@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuándo dos agentes de IA tardan más que uno · Ritmo 8</title>
+  <link rel="icon" href="../assets/icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cuándo dos agentes de IA tardan más que uno · Ritmo 8">
+  <meta property="og:description" content="Cómo comparé el tiempo y el costo de uno y dos agentes al construir una caja de ritmos.">
+  <meta property="og:url" content="https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html">
+  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/choque.webp">
+  <link rel="stylesheet" href="ritmo-8.css">
+</head>
+<body>
+<nav><a href="../index.html?lang=es">← Agentic Playbook</a><a hreflang="en" lang="en" href="ritmo-8.en.html">Read in English</a></nav>
+<main>
+<article>
+  <h1>Cuándo dos agentes de IA tardan más que uno</h1>
+  <p>Quería escuchar qué pasaba si le agregaba un golpe de caja al final de un ritmo. Para construir el instrumento y la página que lo explica usé dos agentes. Para cambiar ese último golpe me basta un dedo.</p>
+  <p><a href="../demo/index.html">Prueba Ritmo 8</a>. Pulsa <strong>Reproducir</strong>. El bombo suena en el 1 y el 5, la caja en el 3 y el 7. Activa el 8 en la fila de la caja. Ahora hay dos golpes seguidos justo antes de que vuelva el bombo.</p>
+  <figure>
+    <img src="../assets/media/paso-8.webp" alt="El bombo está activo en 1 y 5. La caja, en 3, 7 y 8.">
+    <figcaption>El último cuadro verde es el golpe que acabas de añadir.</figcaption>
+  </figure>
+  <h2>Una prueba para saber si funciona</h2>
+  <p>¿Qué debería pasar al pulsar <strong>Restablecer</strong>? Tenía que parar el sonido, desaparecer el golpe extra y quedar activos los cuatro originales. Esa prueba me dio una forma concreta de revisar lo que entregaran los agentes.</p>
+  <p>Normalmente empiezo con uno. Aquí encontré dos tareas independientes. Un agente podía construir el secuenciador en <code>demo/index.html</code> mientras el otro preparaba la portada. Solo tenían que acordar dónde abrir el instrumento y cuánto espacio dejarle.</p>
+  <p>El video sí tenía que esperar. Quería mostrar la prueba sobre el instrumento funcionando. Mi <a href="../dag-lab.html#simulador">router DAG</a> revisa qué archivos y recursos necesita cada tarea y en qué orden pueden empezar. Ese cálculo se hace en Python y consume cero tokens del modelo.</p>
+  <p>Adapté <code>pstack</code> para poder decir «ponme al día» en lugar de recordar <code>/ketchup</code>. Si quiero ver qué cambió, escribo <code>/ketchup-video</code>. Este es <a href="../assets/media/ritmo.mp4">el resumen de 17,5 segundos</a>.</p>
+  <h2>¿Y si faltara el primer bombo?</h2>
+  <p>Apaga el bombo del paso 1 y pulsa <strong>Restablecer</strong>. ¿Volvió? En el video ese golpe estaba activo desde el principio. Si el botón de reinicio lo hubiera ignorado, el video se habría visto igual.</p>
+  <p>Para comprobarlo hice 16 copias. En cada una, Restablecer omitía un botón distinto. El recorrido del video detectó <strong>1 de los 16 fallos</strong>, el de la caja del paso 8. Luego cambié cada botón por separado y comprobé todo el patrón tras pulsar Restablecer una vez y otra más. Así detecté <strong>los 16</strong>. La demo original pasó ambas pruebas. Puedes <a href="../index.html?lang=es#prueba">explorar cada caso</a>.</p>
+  <h2>¿Habría terminado antes con un solo agente?</h2>
+  <p>No cronometré dos versiones de Ritmo 8. Para comparar tiempos hice un piloto aparte con tres tareas de otros proyectos. Ejecuté cada una una vez con un agente y otra con dos.</p>
+  <p>En un arreglo corto con partes que dependían entre sí, dos agentes tardaron <strong>menos de un 5 % más</strong>, contando coordinación y verificación. El costo estimado subió <strong>entre un 90 y un 95 %</strong>.</p>
+  <p>En las dos tareas que pude separar, ahorré entre un 30 y un 50 % de tiempo. El costo estimado subió entre un 30 y un 50 %. Ambas configuraciones pasaron las mismas pruebas. Redondeé los rangos para proteger los proyectos.</p>
+  <p>Tres comparaciones son pocas para predecir cuánto ahorraré la próxima vez. Me sirven para decidir qué preguntar antes de sumar otro agente.</p>
+  <aside><strong>¿Qué puede terminar el segundo agente mientras el primero sigue trabajando? ¿Cómo voy a comprobar que ambas partes funcionan juntas?</strong></aside>
+  <p>En Ritmo 8, la portada podía avanzar mientras se construía el instrumento. Si mañana falla el botón de reinicio, empezaría con un agente y una instrucción de una línea.</p>
+  <p>«Comprueba que Restablecer detiene el ritmo. Cambia cada botón por separado y verifica que los cuatro golpes originales vuelven al primer reinicio y siguen ahí tras el segundo».</p>
+</article>
+</main>
+<footer><a href="../dag-lab.html#metricas">Ver las tres comparaciones</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md">Método y límites del piloto</a><a href="../carousel.html">Ver las diez láminas</a></footer>
+</body>
+</html>

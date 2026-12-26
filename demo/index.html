@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritmo 8 · Secuenciador</title>
+<link rel="icon" href="../assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ritmo 8 · Secuenciador">
+<meta property="og:description" content="Arma un ritmo de ocho pasos y escucha el resultado en el navegador.">
+<meta property="og:url" content="https://ordenador.cl/agentic-playbook/demo/">
+<meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/taller.webp">
+<style>
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #fcf8f1;
+  color: #332b24;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+main { max-width: 850px; margin: auto; padding: clamp(12px, 4vw, 32px) }
+header, footer { display: flex; justify-content: space-between; align-items: center }
+h1 { font: bold clamp(28px, 5vw, 40px)/1 Georgia, serif; margin: 0 }
+small { font: bold 14px monospace; color: #245f5e }
+p { margin: 12px 0; font-size: 14px }
+button {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #8a7966;
+  border-radius: 7px;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 12px;
+}
+button:focus-visible { outline: 3px solid #24201b; outline-offset: 2px }
+button:hover { border-color: #332b24 }
+#play { color: #fff; background: #332b24; border: 0; min-width: 9em }
+#play::before { content: "▶"; margin-right: .6em; font-size: .85em }
+#play.running::before { content: "■" }
+#grid {
+  display: grid;
+  grid-template-columns: 4em repeat(8, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 9px);
+  margin-bottom: 22px;
+  align-items: center;
+  font-size: 14px;
+}
+#grid span { text-align: center; border-radius: 3px; font: bold 14px/24px monospace }
+#grid .current { background: #332b24; color: white }
+#grid button {
+  background: #f1eadc;
+  height: clamp(42px, 7vw, 58px);
+  padding: 0;
+  border-bottom-width: 3px;
+}
+#grid button[aria-pressed=true] { background: var(--tone); border-color: #473a31 }
+#grid button[aria-pressed=true]::after { content: ""; display: block; margin: auto; width: 9px; height: 9px; border-radius: 50%; background: white }
+@media (max-width: 470px) {
+  #grid { grid-template-columns: repeat(8, minmax(0, 1fr)); margin-bottom: 14px }
+  #grid strong { grid-column: 1/-1 }
+  #grid i { display: none }
+  footer button { font-size: 14px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Ritmo 8</h1><small>100 BPM</small></header>
+  <p id="hint" role="status">Toca las casillas para cambiar los golpes.</p>
+  <div id="grid"><i></i></div>
+  <footer>
+    <button id="play">Reproducir</button>
+    <button id="reset">Restablecer</button>
+  </footer>
+</main>
+<script>
+const grid = document.querySelector('#grid');
+const play = document.querySelector('#play');
+const hint = document.querySelector('#hint');
+const english = new URLSearchParams(location.search).get('lang') === 'en';
+if (english) {
+  document.documentElement.lang = 'en';
+  document.title = 'Ritmo 8 · Drum machine';
+  hint.textContent = 'Tap a pad to change the beat.';
+  play.textContent = 'Play';
+  document.querySelector('#reset').textContent = 'Reset';
+}
+const numbers = Array.from({length: 8}, (_, index) => {
+  const label = document.createElement('span');
+  label.textContent = index + 1;
+  grid.append(label);
+  return label;
+});
+
+function track(name, color, initial) {
+  const label = document.createElement('strong');
+  label.textContent = name;
+  grid.append(label);
+  return numbers.map((_, index) => {
+    const button = document.createElement('button');
+    const step = index + 1;
+    button.style.setProperty('--tone', color);
+    button.dataset.step = step;
+    button.setAttribute('aria-label', name + (english ? ', step ' : ', paso ') + step);
+    button.ariaPressed = initial.includes(step);
+    button.addEventListener('click', () => {
+      button.ariaPressed = button.ariaPressed !== 'true';
+    });
+    grid.append(button);
+    return button;
+  });
+}
+
+const kick = track(english ? 'Kick' : 'Bombo', '#bb4828', [1, 5]);
+const snare = track(english ? 'Snare' : 'Caja', '#286864', [3, 7]);
+const pattern = [...kick, ...snare].map(button => button.ariaPressed);
+let audio, noise, timer, frame;
+let start, next;
+
+function hit(time, drum) {
+  let source;
+  const envelope = audio.createGain();
+  if (drum === kick) {
+    source = audio.createOscillator();
+    source.frequency.setValueAtTime(155, time);
+    source.frequency.exponentialRampToValueAtTime(48, time + .09);
+    source.connect(envelope);
+  } else {
+    source = audio.createBufferSource();
+    source.buffer = noise;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 1200;
+    source.connect(filter).connect(envelope);
+  }
+  envelope.gain.setValueAtTime(drum === kick ? .42 : .19, time);
+  envelope.gain.exponentialRampToValueAtTime(.0001, time + .22);
+  envelope.connect(audio.destination);
+  source.start(time);
+  source.stop(time + .23);
+}
+
+// Eight eighth notes per bar. The audio clock drives both scheduling and display.
+const duration = 60 / 100 / 2;
+function schedule() {
+  const now = audio.currentTime;
+  next = Math.max(next, Math.ceil((now - start) / duration));
+  while (start + next * duration < now + .08) {
+    for (const drum of [kick, snare]) {
+      if (drum[next % 8].ariaPressed === 'true') hit(start + next * duration, drum);
+    }
+    next++;
+  }
+}
+
+function draw() {
+  const current = Math.floor((audio.currentTime - start) / duration) % 8;
+  numbers.forEach((label, index) => label.classList.toggle('current', index === current));
+  frame = requestAnimationFrame(draw);
+}
+
+function stop() {
+  clearInterval(timer);
+  cancelAnimationFrame(frame);
+  audio?.close();
+  audio = null;
+  numbers.forEach(label => label.classList.remove('current'));
+  play.classList.remove('running');
+  play.textContent = english ? 'Play' : 'Reproducir';
+}
+
+play.addEventListener('click', async () => {
+  if (audio) return stop();
+  try {
+    const context = new AudioContext();
+    audio = context;
+    await context.resume();
+    if (audio !== context) return;
+    noise = context.createBuffer(1, Math.ceil(context.sampleRate * .24), context.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    next = 0;
+    start = context.currentTime + .035;
+    schedule();
+    timer = setInterval(schedule, 25);
+    draw();
+    play.classList.add('running');
+    play.textContent = english ? 'Stop' : 'Detener';
+  } catch {
+    stop();
+    hint.textContent = english ? 'Audio could not start. Check sound permissions.' : 'No se pudo iniciar el audio. Revisa los permisos de sonido.';
+  }
+});
+document.querySelector('#reset').addEventListener('click', () => {
+  stop();
+  [...kick, ...snare].forEach((button, index) => button.ariaPressed = pattern[index]);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+</script>
+</body>
+</html>

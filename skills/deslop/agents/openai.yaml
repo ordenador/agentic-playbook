@@ -1,0 +1,5 @@
+interface:
+  display_name: "Deslop"
+  short_description: "Code-only pre-PR cleanup removing AI slop and dead wrappers without altering behavior."
+policy:
+  allow_implicit_invocation: true
