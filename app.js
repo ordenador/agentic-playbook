@@ -18,12 +18,12 @@ if (en) {
   language.textContent = 'Español';
   document.querySelector('#article').href = 'docs/ritmo-8.en.html';
   for (const img of document.querySelectorAll('[data-en-alt]')) img.alt = img.dataset.enAlt;
-  query.placeholder = 'Try “video” or /tdd';
+  query.placeholder = 'Try “make a video” or “catch me up”';
   for (const [selector, label] of Object.entries({
     '#method nav': 'My workflow in three steps', '#flujo .choices': 'Choose a scenario',
     '.nav-actions': 'Main navigation', '#ejemplos': 'Examples', '.examples': 'Choose an example',
     '#query': 'Search by phrase or command', '#mode': 'Activation method', '#results': 'Commands and phrases',
-    '#ritmo video': 'Captioned Ritmo 8 recap'
+    '#ritmo video': 'Narrated Ritmo 8 recap with captions'
   })) document.querySelector(selector).setAttribute('aria-label', label);
   video.poster = 'assets/media/ritmo.en.webp';
   video.src = 'assets/media/ritmo.en.mp4';
@@ -33,7 +33,7 @@ if (en) {
   for (const a of document.querySelectorAll('a[href="demo/index.html"]')) a.href = instrument.dataset.src;
 }
 
-function copyButton(source, prefix = '') {
+function copyButton(source) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'copy-request';
@@ -42,14 +42,10 @@ function copyButton(source, prefix = '') {
   button.setAttribute('aria-live', 'polite');
   button.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(prefix + source.textContent);
+      await navigator.clipboard.writeText(source.textContent);
       button.textContent = en ? 'Copied' : 'Copiado';
     } catch {
       const range = document.createRange();
-      if (prefix) {
-        source.prepend(prefix);
-        prefix = '';
-      }
       range.selectNodeContents(source);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
@@ -68,15 +64,23 @@ const targets = {
   '/pstack-swarm': ['#reparto', en ? 'See the plan' : 'Ver el plan']
 };
 
+// Match everyday requests as well as exact command names and trigger phrases.
+const searchWords = value => normalize(value).split(/[^a-z0-9/-]+/).filter(Boolean);
+const filler = new Set('quiero necesito como puedo un una el la los las de del con para que i want to a an the how can'.split(' '));
+
 function search() {
-  const words = normalize(query.value).trim().split(/\s+/);
+  const tokens = searchWords(query.value);
+  const keywords = tokens.filter(word => !filler.has(word));
+  const words = keywords.length ? keywords : tokens;
   results.replaceChildren();
   const byName = [];
   const byExample = [];
   for (const {command, phrases, auto} of commands) {
     if (mode.value && mode.value !== (auto ? 'auto' : 'slash')) continue;
-    const [prompt, reply] = examples[command.slice(1)][lang];
-    const text = normalize([command, ...phrases, prompt].join(' '));
+    const example = examples[command.slice(1)];
+    const [prompt, reply] = example[lang];
+    const task = example.task[lang];
+    const text = normalize([command, ...phrases, task, prompt].join(' '));
     if (!words.every(word => text.includes(word))) continue;
     const row = document.createElement('li');
     const name = document.createElement('code');
@@ -85,22 +89,31 @@ function search() {
     const result = document.createElement('p');
     const badge = document.createElement('small');
     name.textContent = command;
-    title.textContent = prompt;
+    const label = document.createElement('strong');
+    label.textContent = task;
+    badge.textContent = auto ? (en ? 'Phrase or command' : 'Frase o comando') : (en ? 'Command only' : 'Solo comando');
+    title.append(label, name, badge);
+    const request = document.createElement('p');
+    request.className = 'sample-request';
+    request.textContent = command + ' ' + prompt;
     result.textContent = (en ? 'Sample result — ' : 'Resultado de ejemplo — ') + reply;
-    detail.append(title, copyButton(title, command + ' '), result);
+    detail.append(title, request, copyButton(request), result);
     if (targets[command]) {
       const link = document.createElement('a');
       [link.href, link.textContent] = targets[command];
       detail.append(link);
     }
-    badge.textContent = auto ? (en ? 'Phrase or command' : 'Frase o comando') : (en ? 'Slash only' : 'Solo /');
-    if (auto && phrases.length) {
-      const triggers = document.createElement('p');
-      triggers.textContent = (en ? 'Trigger phrases in Spanish — ' : 'Frases de activación — ') + phrases.join(' · ');
-      detail.append(triggers);
+    if (phrases.length) {
+      const aliases = document.createElement('p');
+      aliases.className = 'aliases';
+      const hint = auto
+        ? (en ? 'Spanish phrases you can use if your agent supports them' : 'También puedes decir, si tu agente lo admite')
+        : (en ? 'Spanish search terms only' : 'Otras formas de buscarlo');
+      aliases.textContent = hint + ' · ' + phrases.join(' · ');
+      detail.append(aliases);
     }
-    row.append(name, detail, badge);
-    const matchesName = words.every(word => command.includes(word));
+    row.append(detail);
+    const matchesName = words.every(word => normalize(command + ' ' + task).includes(word));
     (matchesName ? byName : byExample).push(row);
   }
   results.append(...byName, ...byExample);

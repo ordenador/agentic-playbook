@@ -9,11 +9,11 @@
 
 ### Un ejemplo completo · Ritmo 8
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos) puedes copiar pedidos, ver el [MP4 silencioso de /ketchup-video](assets/media/ritmo.mp4) y probar el cambio en el [instrumento](demo/index.html). Pulsa **Reproducir**, activa la caja en el paso 8 y pulsa **Restablecer**. Deben quedar activos el bombo en 1 y 5 y la caja en 3 y 7, con la reproducción detenida.
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos) puedes copiar pedidos, ver el [MP4 narrado de /ketchup-video](assets/media/ritmo.mp4) y probar el cambio en el [instrumento](demo/index.html). Pulsa **Reproducir**, activa la caja en el paso 8 y pulsa **Restablecer**. Deben quedar activos el bombo en 1 y 5 y la caja en 3 y 7, con la reproducción detenida.
 
 El [simulador](dag-lab.html#simulador) muestra el plan simplificado de este trabajo. En la primera ronda se pueden editar el instrumento y la portada por separado. La segunda prepara el video tras verificar el resultado integrado. El catálogo propone cómo pedir otras tareas sobre este ejemplo. Las cifras de Suite A corresponden a experimentos independientes.
 
-Para regenerar el video necesitas Python 3, Pillow, Playwright, Chromium y FFmpeg. Ejecuta `python3 scripts/ritmo.py` desde la raíz o añade `--chrome` si usas Chrome. El script comprueba cuatro estados de la demo y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video y la portada en inglés.
+Para regenerar el video necesitas Python 3, Pillow, Playwright, Chromium y FFmpeg. Ejecuta `python3 scripts/ritmo.py` desde la raíz o añade `--chrome` si usas Chrome. El script comprueba cuatro estados de la demo y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video y la portada en inglés. Por defecto conserva la narración del MP4 existente. Para grabar los subtítulos con una voz instalada en macOS añade `--voice Paulina` en español o `--en --voice Samantha` en inglés.
 
 [Cuándo dos agentes de IA tardan más que uno](docs/ritmo-8.es.html) · [When Two AI Agents Are Slower Than One](docs/ritmo-8.en.html)
 

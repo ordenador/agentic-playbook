@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: light-dark(#fcf8f1, #242522);
   --surface: light-dark(#fffdf8, #30312c);
   --surface-raised: light-dark(#efe9dc, #414139);
@@ -316,18 +316,6 @@ h2 code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-option-to-light {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-option-to-dark {
-    display: none;
-  }
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-option-to-light {
@@ -1350,19 +1338,37 @@ section[id], #tocar, #casos { scroll-margin-top: 100px; }
   overflow-y: auto;
   border-bottom: 1px solid var(--rule-strong);
 }
-#results li {
-  border-top: 1px solid var(--rule-strong);
+#results li { border-top: 1px solid var(--rule-strong); }
+#results summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1.6fr 9rem;
+  grid-template-columns: 1rem 1.5fr minmax(0, 1fr) 9rem;
   align-items: center;
   padding: 15px 0;
   gap: 10px;
+  cursor: pointer;
 }
-#results li > code { justify-self: start; }
+#results summary::-webkit-details-marker { display: none; }
+#results summary::before {
+  content: "";
+  width: .48rem;
+  height: .48rem;
+  border-right: 2px solid var(--sky);
+  border-bottom: 2px solid var(--sky);
+  transform: rotate(-45deg);
+}
+#results details[open] summary::before { transform: rotate(45deg); }
+#results summary:hover strong, #results details[open] strong { color: var(--accent); }
+#results summary code { justify-self: start; }
 #results small { color: var(--sky); }
+#results details[open] { padding-bottom: 1rem; }
+#results details > :not(summary) { margin-left: 26px; }
+#results p { max-width: 68ch; margin-block: .5rem; }
+#results .aliases { color: var(--muted); font-size: .9rem; }
 code, #results li { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
-  #results li { grid-template-columns: 1fr; gap: 3px; }
+  #results summary { grid-template-columns: 1rem 1fr auto; gap: 6px 10px; }
+  #results summary strong { grid-column: 2 / -1; }
+  #results summary code { grid-column: 2; }
   .site-header { position: static; }
   section[id], #tocar, #casos { scroll-margin-top: 12px; }
   .hero-grid { gap: 20px; }
@@ -1423,9 +1429,6 @@ code, #results li { overflow-wrap: anywhere; }
   .pasos { grid-template-columns: repeat(8, 1fr); gap: 4px; }
   .pasos strong { grid-column: 1 / -1; }
 }
-#results details { margin-block: .3rem; font-size: .94rem; }
-#results summary { cursor: pointer; color: var(--sky); }
-#results p { margin: .35rem 0; }
 
 /* Ritmo 8 · cover and reading path */
 .playbook .nav-actions .btn { border-color: transparent; }

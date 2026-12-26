@@ -1,6 +1,6 @@
-"""Build the silent Ritmo 8 recap from checked instrument states."""
+"""Build the narrated Ritmo 8 recap from checked instrument states."""
+import argparse
 import subprocess
-import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -48,6 +48,7 @@ def capture(page, folder, *, english=False, instrument=ROOT / "demo/index.html")
         page.mouse.move(1, 1)
         page.screenshot(path=path)
         slides.append(Image.open(path).convert('RGB'))
+        (folder / f'{len(slides)-1}.txt').write_text(caption, encoding='utf-8')
 
     slide('Start with four hits.' if english else 'El patrón empieza con cuatro golpes.')
     save_pattern(page, 'inicio', folder)
@@ -67,7 +68,29 @@ def capture(page, folder, *, english=False, instrument=ROOT / "demo/index.html")
     return slides
 
 
-def render(slides, folder, *, english=False):
+def narrate(folder, count, voice):
+    """Read each caption separately and align it with its slide."""
+    inputs, filters = [], []
+    for index in range(count):
+        audio = folder / f'{index}.aiff'
+        subprocess.run(['say', '-v', voice, '-r', '165', '-o', audio, '-f', folder / f'{index}.txt'], check=True)
+        seconds = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                                                 '-of', 'csv=p=0', audio]))
+        if seconds > HOLD / FPS - .15:
+            raise ValueError(f'Caption {index + 1} is too long for this voice.')
+        inputs.extend(['-i', audio])
+        delay = 150 + round(1000 * index * (HOLD + FADE) / FPS)
+        filters.append(f'[{index}:a]adelay={delay}:all=1[a{index}]')
+    duration = (count * HOLD + (count - 1) * FADE) / FPS
+    mix = ''.join(f'[a{i}]' for i in range(count))
+    filters.append(f'{mix}amix=inputs={count}:normalize=0,loudnorm=I=-16:TP=-2:LRA=7,apad')
+    output = folder / 'voice.m4a'
+    subprocess.run(['ffmpeg', '-v', 'error', *inputs, '-filter_complex', ';'.join(filters),
+                    '-t', str(duration), '-ar', '48000', '-c:a', 'aac', '-b:a', '128k', output], check=True)
+    return output
+
+
+def render(slides, folder, *, english=False, voice=None):
     output = folder / 'ritmo.mp4'
     cmd = ['ffmpeg', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
            '-s', '1280x720', '-r', str(FPS), '-i', '-', '-an', '-c:v', 'libx264',
@@ -84,21 +107,32 @@ def render(slides, folder, *, english=False):
         raise SystemExit(encoder.returncode)
     dest = ROOT / 'assets/media'
     dest.mkdir(exist_ok=True)
+    stem = 'ritmo.en' if english else 'ritmo'
+    previous = dest / f'{stem}.mp4'
+    track = narrate(folder, len(slides), voice) if voice else previous
+    if track.exists():
+        narrated = folder / 'narrated.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', output, '-i', track, '-map', '0:v', '-map', '1:a:0?',
+                        '-c', 'copy', '-movflags', '+faststart', narrated], check=True)
+        output = narrated
     if not english:
         for name in ('inicio.webp', 'paso-8.webp'):
             (dest / name).write_bytes((folder / name).read_bytes())
-    stem = 'ritmo.en' if english else 'ritmo'
     slides[0].save(dest / f'{stem}.webp', quality=92)
     (dest / f'{stem}.mp4').write_bytes(output.read_bytes())
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--chrome', action='store_true')
+    parser.add_argument('--en', action='store_true')
+    parser.add_argument('--voice', help='macOS say voice to replace the existing narration')
+    args = parser.parse_args()
     base = Path('/tmp/ketchup-video')
     base.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=base) as tmp, sync_playwright() as api:
-        browser = api.chromium.launch(channel='chrome' if '--chrome' in sys.argv else None)
+        browser = api.chromium.launch(channel='chrome' if args.chrome else None)
         page = browser.new_page(viewport={'width': 640, 'height': 360}, device_scale_factor=2)
-        english = '--en' in sys.argv
-        slides = capture(page, Path(tmp), english=english)
+        slides = capture(page, Path(tmp), english=args.en)
         browser.close()
-        render(slides, Path(tmp), english=english)
+        render(slides, Path(tmp), english=args.en, voice=args.voice)

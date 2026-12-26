@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
   <title>Agentic Playbook · Cómo trabajo con agentes</title>
   <link rel="icon" href="assets/icon.svg">
@@ -84,10 +84,10 @@
         <div class="hero-grid">
           <div>
             <h2 data-en="Show me what changed">Muéstrame qué cambió</h2>
-            <p class="request"><code>/ketchup-video</code> <span data-en="Record demo/index.html without audio. Add a snare hit on step 8, play the beat and show what Reset does.">Graba demo/index.html sin voz. Añade un golpe de caja en el paso 8, reproduce el ritmo y muestra qué hace Restablecer.</span></p>
+            <p class="request"><code>/ketchup-video</code> <span data-en="Record demo/index.html with narration. Add a snare hit on step 8, play the beat and show what Reset does.">Graba demo/index.html con voz. Añade un golpe de caja en el paso 8, reproduce el ritmo y muestra qué hace Restablecer.</span></p>
             <a download href="assets/media/ritmo.mp4" data-en="Download MP4 · 17.5 s">Descargar MP4 · 17,5 s</a>
           </div>
-          <video controls playsinline preload="metadata" width="1280" height="720" poster="assets/media/ritmo.webp" aria-label="Resumen de Ritmo 8 con subtítulos" src="assets/media/ritmo.mp4"></video>
+          <video controls playsinline preload="metadata" width="1280" height="720" poster="assets/media/ritmo.webp" aria-label="Resumen narrado de Ritmo 8 con subtítulos" src="assets/media/ritmo.mp4"></video>
         </div>
         <details id="tocar">
           <summary data-en="Try Ritmo 8 with sound">Probar Ritmo 8 con sonido</summary>
@@ -155,17 +155,18 @@
       </section>
     </section>
     <section class="section container" id="comandos">
-      <h2 data-en="Find a command">¿Cómo se lo pido?</h2>
-      <p><span data-en="I adapted 36 commands from Lauren Tan’s">Adapté 36 comandos de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=". Open a command to see a sample request and response.">, de Lauren Tan. Abre un comando para ver un pedido y una respuesta de ejemplo.</span></p>
+      <h2 data-en="What do you want to do?">¿Qué quieres hacer?</h2>
+      <p data-en="Search by task or command. Open a result to see what to ask, copy the request and read a sample answer.">Busca por tarea o comando. Abre un resultado para ver qué pedir, copiar el pedido y leer una respuesta de ejemplo.</p>
       <div class="finder">
-        <input id="query" type="search" aria-label="Buscar por frase o comando" placeholder="Instalar los comandos o /tdd">
+        <input id="query" type="search" aria-label="Buscar por frase o comando" placeholder="Prueba «hacer un video» o «ponme al día»">
         <select id="mode" aria-label="Forma de activación">
           <option value="" data-en="All">Todos</option><option value="auto" data-en="Phrase or command">Frase o comando</option><option value="slash" data-en="Slash only">Solo /</option>
         </select>
         <output id="count" for="query mode"></output>
       </div>
       <ul id="results" tabindex="0" aria-label="Comandos y frases"></ul>
-      <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/aliases.tsv" data-en="View the command list on GitHub">Ver el catálogo en GitHub</a>
+      <p><span data-en="36 commands adapted from">36 comandos adaptados de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=" by Lauren Tan.">, de Lauren Tan.</span>
+      <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/aliases.tsv" data-en="View the command list on GitHub">Ver el catálogo en GitHub</a></p>
     </section>
     <section class="section section-alt" id="instalar">
       <div class="container hero-grid">

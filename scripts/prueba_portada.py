@@ -18,18 +18,30 @@ def check(browser, base, lang, width, scheme):
     page.on("request", lambda r: errors.append(r.url) if not r.url.startswith(base + "/") else None)
     page.goto(base + "/index.html")
     expect(page.locator("html")).to_have_attribute("lang", lang)
+    expect(page.locator("html")).to_have_css("color-scheme", "light")
+    if scheme == "dark":
+        page.locator("[data-theme-toggle]").click()
+        page.reload()
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
     rows = page.locator("#results li")
     expect(rows).to_have_count(36)
     for selector in ("summary", "details p:first-of-type"):
         texts = rows.locator(selector).all_text_contents()
         assert len(texts) == 36 and all(text.strip() for text in texts)
+    for term, command in [
+        ("quiero hacer un video" if lang == "es" else "I want to make a video", "/ketchup-video"),
+        ("ponme al día" if lang == "es" else "catch me up", "/ketchup"),
+        ("sin jerga", "/bro"),
+    ]:
+        page.locator("#query").fill(term)
+        expect(rows.first.locator("code")).to_have_text(command)
     page.locator("#query").fill("video")
     expect(rows.first.locator("code")).to_have_text("/ketchup-video")
     page.locator("#query").fill("/ketchup-video")
     expect(rows).to_have_count(1)
     rows.locator("summary").click()
     rows.locator("button").click()
-    assert page.evaluate("navigator.clipboard.readText()") == "/ketchup-video " + rows.locator("summary").inner_text()
+    assert page.evaluate("navigator.clipboard.readText()") == rows.locator(".sample-request").inner_text()
     page.locator("#query").fill("")
     for mode, count in [("auto", 8), ("slash", 28)]:
         page.locator("#mode").select_option(mode)
@@ -45,6 +57,7 @@ def check(browser, base, lang, width, scheme):
         if panel == "ritmo":
             page.locator("video").evaluate("v => v.play()")
             page.wait_for_function("document.querySelector('video').currentTime > 0")
+            page.wait_for_function("document.querySelector('video').webkitAudioDecodedByteCount > 0", timeout=5000)
             assert ('.en.mp4' in page.locator("video").get_attribute("src")) == (lang == "en")
             page.locator("#tocar summary").click()
             expect(page.frame_locator("#tocar iframe").locator("html")).to_have_attribute("lang", lang)

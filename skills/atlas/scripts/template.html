@@ -11,7 +11,6 @@
 <meta property="og:description" content="{{goal}}">
 {{share}}<style>
 :root{color-scheme:light;--bg:#f6f5f1;--panel:#fff;--ink:#1c211f;--soft:#5a635f;--rule:#d9d8d0;--band:#eceae2;--line:#8b938f;--accent:#0b5c57;--done:#1d6b3c;--progress:#8a5200;--pending:#56606b}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141817;--panel:#1d2321;--ink:#e8ebe7;--soft:#a3ada8;--rule:#343c39;--band:#191e1c;--line:#75807b;--accent:#74cdc4;--done:#7fd19b;--progress:#eab566;--pending:#aab4bf}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#141817;--panel:#1d2321;--ink:#e8ebe7;--soft:#a3ada8;--rule:#343c39;--band:#191e1c;--line:#75807b;--accent:#74cdc4;--done:#7fd19b;--progress:#eab566;--pending:#aab4bf}
 *{box-sizing:border-box}
 [hidden],html:not(.on) .js{display:none!important}
@@ -121,7 +120,7 @@ footer{padding:22px 0 60px}
   const store = (v) => { try { return v ? localStorage.setItem('atlas-theme', v) : localStorage.getItem('atlas-theme'); } catch { return null; } };
   if (store()) root.dataset.theme = store();
   $('#theme').onclick = () => {
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+    const dark = root.dataset.theme === 'dark';
     store(root.dataset.theme = dark ? 'light' : 'dark');
   };
 
