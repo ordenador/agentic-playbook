@@ -13,7 +13,7 @@ I replayed three tasks in isolated worktrees, two that I could split and one sho
 | Separable | 2 | 30–50% lower | 30–50% higher |
 | Short coupled fix | 1 | Up to 5% higher | 90–95% higher |
 
-Each comparison used one run per configuration. To protect project details, I rounded the observed bounds outward to multiples of five percentage points. The bands describe these runs only. They are not confidence intervals. The [public dashboard](../dag-lab.html#metricas) omits individual timings, token counts and test counts.
+Each comparison used one run per configuration. To protect project details, I rounded the observed bounds outward to multiples of five percentage points. The bands describe these runs only. They are not confidence intervals. The [public dashboard](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) omits individual timings, token counts and test counts.
 
 ---
 
@@ -50,7 +50,7 @@ Across 20 symbol/file location queries over four codebases (measuring whether th
 
 ## 5. Ritmo 8 reset experiment · December 18, 2026
 
-How could a broken reset pass the video check? I ran both checks on the [original instrument](../demo/index.html), then on 16 temporary copies. Each copy deliberately skipped a different pad during reset. Both checks passed on the original.
+How could a broken reset pass the video check? I ran both checks on the [original instrument](https://ordenador.cl/agentic-playbook/demo/index.html), then on 16 temporary copies. Each copy deliberately skipped a different pad during reset. Both checks passed on the original.
 
 | Check | Injected faults detected |
 |---|---|
@@ -60,3 +60,16 @@ How could a broken reset pass the video check? I ran both checks on the [origina
 The other 15 pads already matched the initial pattern in the video. Skipping any of them gave the expected final state. These counts describe only the 16 single-pad omissions. They say nothing about audio quality, combined edits or agent speed.
 
 [Reproduce the experiment](../GUIDE.md#probar-restablecer) with `python3 -B scripts/prueba_ritmo.py`. The [script](../scripts/prueba_ritmo.py) checks the identity of each detected omission and stops on an unexpected result.
+
+---
+
+## 6. Shopping list walkthrough · December 27, 2026
+
+The recap video of the [shopping list](https://ordenador.cl/agentic-playbook/demo/compras.html) checks and unchecks bread. I repeated its steps on six temporary copies. In each one, the counter ignored one action on one item. Both checks passed on the original list.
+
+| Check | Injected faults detected |
+|---|---|
+| Repeat the steps of the video, which only touches bread | 2/6, both actions on bread |
+| Check and uncheck each item separately | 6/6 |
+
+[Reproduce the experiment](../GUIDE.md#basta-con-probar-lo-que-sale-en-el-video) with `python3 -B scripts/prueba_compras.py`. The [script](../scripts/prueba_compras.py) stops on an unexpected result.

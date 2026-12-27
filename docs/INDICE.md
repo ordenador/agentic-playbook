@@ -4,7 +4,7 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza públ
 
 ## 2026-12-23
 
-- **2026-12-23** · [Agentic Playbook por dentro](atlas.html) — Mapa, capacidades y evidencia del Playbook, armado con la skill [`atlas`](../skills/atlas/SKILL.md).
+- **2026-12-23** · [Agentic Playbook por dentro](https://ordenador.cl/agentic-playbook/docs/atlas.html) — Mapa, capacidades y evidencia del Playbook, armado con la skill [`atlas`](../skills/atlas/SKILL.md).
 
 ## 2026-12-19
 
@@ -12,7 +12,7 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza públ
 
 ## 2026-12-18
 
-- **2026-12-18** · [¿Un agente de IA o dos? Lo que medí en tres tareas (ES)](ritmo-8.es.html) · [English version](ritmo-8.en.html) — Historia visual y demostración reproducible de Ritmo 8.
+- **2026-12-18** · [¿Un agente de IA o dos? Lo que medí en tres tareas (ES)](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [English version](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) — Historia visual y demostración reproducible de Ritmo 8.
 - **2026-12-18** · [Evidencia y límites del piloto Suite A (EN)](EVIDENCE.md) — Rangos del piloto, límites de muestra y el experimento de Restablecer, que sí puedes repetir.
 
 ## Base del Playbook
@@ -20,7 +20,8 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza públ
 - **Base** · [Guía práctica](../GUIDE.md) — Cómo instalar, repetir el experimento y exportar las láminas.
 - **Base** · [ADR-001: Paralelismo controlado por DAG](../adr/ADR-001-controlled-dag-parallelism.md) — Decisión de arquitectura para `dag-router.py`.
 - **Base** · [Adaptador de pstack (EN)](../pstack/README.md) — Catálogo de alias, adaptador y router DAG sin tokens LLM.
-- **Base** · [Laboratorio](../dag-lab.html) — Simulador del router y rangos publicados de Suite A.
-- **Base** · [Ritmo 8](../demo/index.html) — Caja de ritmos para practicar un arreglo y su prueba.
-- **Base** · [Diez láminas](../carousel.html) — La historia de Ritmo 8, exportable a PDF y PNG.
+- **Base** · [Laboratorio](https://ordenador.cl/agentic-playbook/dag-lab.html) — Simulador del router y rangos publicados de Suite A.
+- **Base** · [Lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html) — La lista que usan los 40 ejemplos de la portada.
+- **Base** · [Ritmo 8](https://ordenador.cl/agentic-playbook/demo/index.html) — Caja de ritmos para practicar un arreglo y su prueba.
+- **Base** · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) — La historia de Ritmo 8, exportable a PDF y PNG.
 - **Base** · [Kit de Suite A](../benchmarks/README.md) — Cómo comparar uno y dos agentes en tus proyectos.

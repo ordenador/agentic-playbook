@@ -6,11 +6,11 @@ Agentic Playbook is my guide for developers who use coding agents. It includes f
 
 I start with one agent. Before adding another, I check which tasks depend on each other, which files they edit and which resources they share. Then I compare time, estimated cost and test results.
 
-[Try the shopping list](https://ordenador.cl/agentic-playbook/index.html?lang=en#ejemplos) · [Watch a sample video](https://ordenador.cl/agentic-playbook/index.html?lang=en#ritmo) · [Repeat the experiment](GUIDE.md#probar-restablecer) · [Find a command](https://ordenador.cl/agentic-playbook/index.html?lang=en#comandos) · [Simulate a conflict](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Ten slides](https://ordenador.cl/agentic-playbook/carousel.html) · [Export](GUIDE.md#exportar)
+[Try the shopping list](https://ordenador.cl/agentic-playbook/index.html?lang=en#ejemplos) · [Watch a sample video](https://ordenador.cl/agentic-playbook/index.html?lang=en&example=ketchup-video#ejemplos) · [Repeat the experiment](GUIDE.md#basta-con-probar-lo-que-sale-en-el-video) · [Find a command](https://ordenador.cl/agentic-playbook/index.html?lang=en#comandos) · [Simulate a conflict](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Ten slides](https://ordenador.cl/agentic-playbook/carousel.html) · [Export](GUIDE.md#exportar)
 
 [One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) · [Leer en español](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html)
 
-The examples, command finder, drum machine and case study are available in English and Spanish. The simulator, slides, guide, architecture map, benchmark kit, design decisions, documentation index and references are in Spanish. So are the phrases that trigger commands. You can [add your own](pstack/README.md).
+The examples, command finder, demos and case study are available in English and Spanish. The simulator, slides, guide, architecture map, benchmark kit, design decisions, documentation index and references are in Spanish. So are the phrases that trigger commands. You can [add your own](pstack/README.md).
 
 ## Install
 

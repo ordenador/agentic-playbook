@@ -4,28 +4,51 @@
 
 1. Digo «ponme al día» o escribo `/ketchup` para revisar el estado sin editar. Para retomar contexto uso «en qué estábamos ayer» o `/recall`.
 2. Defino qué prueba tiene que pasar. Para un arreglo corto mantengo un único ejecutor. Con `/tdd` pido empezar por una prueba que falle.
-3. Si dos tareas tienen rutas distintas, reviso dependencias y recursos exclusivos antes de repartirlas. En el [laboratorio](dag-lab.html#simulador), prueba el puerto compartido incluso con copias de trabajo aisladas.
+3. Si dos tareas tienen rutas distintas, reviso dependencias y recursos exclusivos antes de repartirlas. En el [laboratorio](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador), prueba el puerto compartido incluso con copias de trabajo aisladas.
 4. Verifico el resultado integrado y comparo el tiempo y el costo estimado con un solo agente.
 
 ### Para empezar · Lista de compras
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar), elige qué quieres hacer. Cada categoría reúne tareas relacionadas. Pulsa `/` para buscar entre los 40 ejemplos o usa las flechas junto a la maqueta para cambiar de categoría.
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Debajo está el pedido, listo para copiar. Pulsa `/` para buscar entre los 40 ejemplos.
 
-Abre la [lista de compras](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos). Marca el pan y verás que quedan dos productos. Desmárcalo y vuelven a quedar tres. En «Explorar los 40 ejemplos» puedes elegir otra tarea y comparar el pedido con su resultado.
+Todos usan la misma [lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html). Marca el pan y faltan dos productos. Desmárcalo y vuelven a faltar tres.
 
-### Un ejemplo completo · Ritmo 8
+El [simulador](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) parte con esa lista. En la primera ronda van juntas la lista y su guía, porque usan archivos distintos. El video espera a que las dos estén probadas.
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos) puedes copiar pedidos, ver el [MP4 narrado de /ketchup-video](assets/media/ritmo.mp4) y probar el cambio en el [instrumento](demo/index.html). Pulsa **Reproducir**, activa la caja en el paso 8 y pulsa **Restablecer**. Deben quedar activos el bombo en 1 y 5 y la caja en 3 y 7, con la reproducción detenida.
+### ¿Basta con probar lo que sale en el video?
 
-El [simulador](dag-lab.html#simulador) muestra el plan simplificado de este trabajo. En la primera ronda se pueden editar el instrumento y la portada por separado. La segunda prepara el video tras verificar el resultado integrado. El catálogo propone cómo pedir otras tareas sobre este ejemplo. Las cifras de Suite A corresponden a experimentos independientes.
+El [video de /ketchup-video](assets/media/compras.mp4) marca y desmarca el pan. Para saber qué fallos se le escapan hice seis copias de la lista. En cada una, el contador ignora una acción sobre un producto.
 
-Para regenerar el video necesitas Python 3, Pillow, Playwright, Chromium y FFmpeg. Ejecuta `python3 scripts/ritmo.py` desde la raíz o añade `--chrome` si usas Chrome. El script comprueba cuatro estados de la demo y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video y la portada en inglés. Este MP4 mide 1280 × 720. Los videos que pides con `/ketchup-video` usan láminas de 1920 × 1080. Por defecto conserva la narración del MP4 existente. Para grabar los subtítulos con una voz instalada en macOS añade `--voice Paulina` en español o `--en --voice Samantha` en inglés.
+| Prueba | Lista original | Fallos que detectó |
+|---|---|---|
+| Repetir los pasos del video, que solo toca el pan | Pasa | 2 de 6 |
+| Marcar y desmarcar cada producto por separado | Pasa | 6 de 6 |
 
-[¿Un agente de IA o dos? Lo que medí en tres tareas](docs/ritmo-8.es.html) · [One AI Agent or Two? What I Measured in Three Tasks](docs/ritmo-8.en.html)
+Para repetirla, ejecuta desde la raíz con Python 3 en un entorno virtual.
+
+```sh
+python3 -m pip install playwright pillow
+python3 -m playwright install chromium
+python3 -B scripts/prueba_compras.py
+```
+
+Si ya tienes Chrome, omite el segundo comando y añade `--chrome` al último.
+
+Para regenerar el video necesitas además FFmpeg. Ejecuta `python3 scripts/compras.py`. El script comprueba el contador antes de mostrar cada paso y reemplaza el MP4 y su portada en los dos idiomas. Con `--lang es` o `--lang en` graba uno solo. Conserva la narración que ya tiene el video. Para cambiarla usa `--voice` con una carpeta que tenga cuatro audios por idioma, de `es-1.wav` a `es-4.wav` y de `en-1.wav` a `en-4.wav`.
+
+### Un caso completo · Ritmo 8
+
+Ritmo 8 es una caja de ritmos. La construí con dos agentes y es el caso del artículo y de las [diez láminas](https://ordenador.cl/agentic-playbook/carousel.html). En el [instrumento](https://ordenador.cl/agentic-playbook/demo/index.html) pulsa **Reproducir**, activa la caja en el paso 8 y pulsa **Restablecer**. Deben quedar activos el bombo en 1 y 5 y la caja en 3 y 7, con la reproducción detenida.
+
+Para regenerar su [video](assets/media/ritmo.mp4) ejecuta `python3 scripts/ritmo.py`, con los mismos programas. El script comprueba cuatro estados y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video en inglés. Conserva la narración del MP4. Para grabar los subtítulos con una voz instalada en macOS añade `--voice Paulina` en español o `--en --voice Samantha` en inglés.
+
+Los dos videos miden 1280 × 720. Los que pides con `/ketchup-video` usan láminas de 1920 × 1080.
+
+[¿Un agente de IA o dos? Lo que medí en tres tareas](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html)
 
 ### Probar Restablecer
 
-En [Ritmo 8](demo/index.html), apaga el bombo del paso 1. Pulsa **Restablecer**. ¿Volvió el golpe? Pulsa otra vez. El patrón debe seguir igual. Prueba ahora con cualquier otro botón, uno por vez.
+En [Ritmo 8](https://ordenador.cl/agentic-playbook/demo/index.html), apaga el bombo del paso 1. Pulsa **Restablecer**. ¿Volvió el golpe? Pulsa otra vez. El patrón debe seguir igual. Prueba ahora con cualquier otro botón, uno por vez.
 
 ¿Cómo sé que la prueba descubriría un fallo? Hice 16 copias temporales. En cada una, **Restablecer** omitía un botón distinto.
 
@@ -34,7 +57,7 @@ En [Ritmo 8](demo/index.html), apaga el bombo del paso 1. Pulsa **Restablecer**.
 | Seguir el recorrido del video, que cambia la caja del paso 8 | Pasa | 1 de 16 |
 | Cambiar cada botón por separado y comparar todo el patrón tras el primer y el segundo reinicio | Pasa | 16 de 16 |
 
-El video comprueba los 16 botones al final, pero 15 ya estaban en su estado inicial. [Elige cuál omitir](index.html#prueba) para ver por qué importa cambiarlo antes. El ejercicio solo cubre omisiones individuales. La calidad del audio y las combinaciones de golpes quedan fuera.
+El video comprueba los 16 botones al final, pero 15 ya estaban en su estado inicial. Por eso hay que cambiar cada uno antes de restablecer. El ejercicio solo cubre omisiones individuales. La calidad del audio y las combinaciones de golpes quedan fuera.
 
 Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Ambos requieren escribir el comando.
 
@@ -48,17 +71,17 @@ python3 -B scripts/prueba_ritmo.py
 
 Si ya tienes Chrome, omite el segundo comando y añade `--chrome` al último. El [experimento](scripts/prueba_ritmo.py) reutiliza la prueba que genera el video y guarda las copias y capturas en una carpeta temporal. Deja intactos el instrumento y el MP4.
 
-Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa los dos idiomas, el buscador y los ejemplos en dos anchos de pantalla y dos temas.
+Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas.
 
 ### Mis comandos
 
-Instala con `./install.sh --pstack` y abre el [buscador](index.html#comandos). De las 36 entradas de [aliases.tsv](pstack/aliases.tsv), 8 permiten activación por frase cuando la herramienta lo admite. Las otras 28 requieren el comando explícito. Por ejemplo, «hazlo con TDD» ayuda a encontrar `/tdd`.
+Instala con `./install.sh --pstack` y abre el [buscador](https://ordenador.cl/agentic-playbook/index.html#comandos). De las 36 entradas de [aliases.tsv](pstack/aliases.tsv), 8 permiten activación por frase cuando la herramienta lo admite. Las otras 28 requieren el comando explícito. Por ejemplo, «hazlo con TDD» ayuda a encontrar `/tdd`.
 
-El adaptador usa `pstack/gen.py` para generar los comandos. Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El sitio solo lee el índice público. Si editas el TSV público, ejecuta `python3 scripts/catalog.py` para actualizarlo.
+El adaptador usa `pstack/gen.py` para generar los comandos. Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El adaptador pide leerlas una vez por sesión. Pueden cambiar el estilo y la forma de trabajar, pero no las aprobaciones. El sitio solo lee el índice público. Si editas el TSV público, ejecuta `python3 scripts/catalog.py` para actualizarlo.
 
 ### Verificar el tablero de Suite A
 
-El [tablero](dag-lab.html#metricas) muestra rangos redondeados de tres comparaciones. El comando comprueba los datos públicos y la copia sin conexión. Para recalcular los rangos necesitas tus propios registros de ejecución.
+El [tablero](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) muestra rangos redondeados de tres comparaciones. El comando comprueba los datos públicos y la copia sin conexión. Para recalcular los rangos necesitas tus propios registros de ejecución.
 
 ```sh
 python3 -B -m unittest discover -s benchmarks -p 'test_*.py'
@@ -94,7 +117,7 @@ Cuando un error se repite, sube el nivel de defensa en este orden:
 - **Compuerta previa (`pstack/dag-router.py`):** usa ordenamiento topológico de Kahn (falla con código `2` ante ciclos o dependencias desconocidas) y detecta colisiones léxicas de escritura más `exclusive_resources` compartidos (`ports`, `db`, `browser`) incluso con worktrees aislados.
 - **1 agente por defecto.** En dos tareas separables, dos agentes ahorraron entre un 30 y un 50 % de tiempo y elevaron el costo estimado entre un 30 y un 50 %. En el único arreglo acoplado, el tiempo subió menos de un 5 % y el costo estimado entre un 90 y un 95 %. Son rangos redondeados. Las tareas acopladas y las cadenas en las que cada paso espera al anterior se quedan en un agente con cualquier perfil.
 - **Prueba de cierre por tarea:** añade `verify` con un comando o un resultado observable. Si falta en una tarea que escribe, el router avisa y deja continuar.
-- **Encargo de seis líneas (`--briefs`):** objetivo, entradas, rutas, skill, prueba de cierre y siguiente paso. Sale del plan, sin gastar tokens del modelo. [Pruébalo en el simulador](dag-lab.html#simulador) con «Falta la prueba».
+- **Encargo de seis líneas (`--briefs`):** objetivo, entradas, rutas, skill, prueba de cierre y siguiente paso. Sale del plan, sin gastar tokens del modelo. [Pruébalo en el simulador](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) con «Falta la prueba».
 - **Verificador independiente:** quien construye no auto-aprueba; ninguna tarea arranca hasta verificar las que necesita. Con `speed` no espera al resto de la ola.
 
 ### Pilar 4 — Autonomía por costo de deshacer
@@ -108,7 +131,7 @@ Cuando un error se repite, sube el nivel de defensa en este orden:
 ## 4. Arquitectura modular del paquete
 
 - **Núcleo instalado por defecto (`./install.sh`):**
-  1. **`atlas`** — Arma una página sin conexión con la arquitectura, las capacidades y la evidencia de un producto. Un script revisa cada cita y dibuja el mapa. [Mira el de este Playbook](docs/atlas.html).
+  1. **`atlas`** — Arma una página sin conexión con la arquitectura, las capacidades y la evidencia de un producto. Un script revisa cada cita y dibuja el mapa. [Mira el de este Playbook](https://ordenador.cl/agentic-playbook/docs/atlas.html).
   2. **`deslop`** — Limpieza de código pre-PR (wrappers sobrantes, `try/catch` mudos, helpers muertos) con chequeo `git log -S` antes de borrar comentarios `IMPORTANT`/`HACK`/`FIXME`.
   3. **`narrate-qa`** — Convierte walkthroughs (voz/video/capturas) en tickets con causa raíz o genera 3–4 variantes numeradas *Roll-Call*.
 - **Opcional arte (`--art`):**
@@ -125,7 +148,7 @@ Cuando un error se repite, sube el nivel de defensa en este orden:
 
 ## Exportar
 
-Abre [Ritmo 8 en diez láminas](carousel.html). La sexta reproduce el resumen en video. En PDF y PNG aparece una ilustración con el resultado de la prueba. La [séptima](carousel.html#prueba) compara las dos pruebas y la última te invita a repetir el ejercicio. Usa **Guardar PDF** con márgenes y encabezados desactivados. Para generar también los PNG de 1080 × 1350 desde la raíz del proyecto, con Python 3 y Playwright, ejecuta lo siguiente.
+Abre [Ritmo 8 en diez láminas](https://ordenador.cl/agentic-playbook/carousel.html). La sexta reproduce el resumen en video. En PDF y PNG aparece una ilustración con el resultado de la prueba. La [séptima](https://ordenador.cl/agentic-playbook/carousel.html#prueba) compara las dos pruebas y la última te invita a repetir el ejercicio. Usa **Guardar PDF** con márgenes y encabezados desactivados. Para generar también los PNG de 1080 × 1350 desde la raíz del proyecto, con Python 3 y Playwright, ejecuta lo siguiente.
 
 ```sh
 python3 -m playwright install chromium

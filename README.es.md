@@ -6,7 +6,7 @@ Agentic Playbook es mi guía para quienes programan con agentes. Incluye cuatro 
 
 Empiezo con un agente. Antes de sumar otro verifico dependencias, rutas de escritura y recursos compartidos. Después comparo tiempo, costo estimado y pruebas.
 
-[Probar la lista de compras](https://ordenador.cl/agentic-playbook/index.html?lang=es#ejemplos) · [Ver un video de ejemplo](https://ordenador.cl/agentic-playbook/index.html?lang=es#ritmo) · [Repetir el experimento](GUIDE.md#probar-restablecer) · [Buscar comandos](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) · [Simular un conflicto](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) · [Exportar](GUIDE.md#exportar)
+[Probar la lista de compras](https://ordenador.cl/agentic-playbook/index.html?lang=es#ejemplos) · [Ver un video de ejemplo](https://ordenador.cl/agentic-playbook/index.html?lang=es&example=ketchup-video#ejemplos) · [Repetir el experimento](GUIDE.md#basta-con-probar-lo-que-sale-en-el-video) · [Buscar comandos](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) · [Simular un conflicto](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) · [Exportar](GUIDE.md#exportar)
 
 [¿Un agente de IA o dos? Lo que medí en tres tareas](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html)
 
