@@ -124,6 +124,11 @@ def check_explorer(page, lang):
     page.keyboard.press("/")
     search = page.locator("#quick-search")
     expect(search).to_be_focused()
+    # The field stays under the hands of whoever is typing, however long the list gets.
+    place = search.evaluate("field => field.offsetTop")
+    search.fill("v")
+    assert tasks.count() > 20 and search.evaluate("field => field.offsetTop") == place, (tasks.count(), place)
+    expect(stage).to_be_in_viewport(ratio=.5)
     search.fill("xxxxzz")
     expect(tasks).to_have_count(0)
     expect(page.locator("#tasks")).to_contain_text("Sin resultados" if lang == "es" else "No results")
@@ -148,6 +153,35 @@ def story_faults(page, stage):
     if not watched.evaluate("(node, stage) => node.isEqualNode(document.querySelector(stage + ' .layer'))", stage):
         faults.append("termina distinto si se salta")
     return faults
+
+
+def check_opening(browser, base, width):
+    """Nothing jumps when the scripts arrive. The parts they fill already have their place."""
+    places = []
+    for scripts in (False, True):
+        page = browser.new_page(viewport={"width": width, "height": 844}, locale="es", java_script_enabled=scripts)
+        page.goto(base + "/index.html")
+        if scripts:
+            expect(page.locator("#stage")).to_have_attribute("data-scene", "poteto-mode")
+        places.append([page.locator(part).bounding_box()["y"] for part in ("#mission", "#quick-search", "#stage")])
+        page.close()
+    assert all(abs(before - after) < 2 for before, after in zip(*places)), places
+
+
+def check_widths(page):
+    """From a small phone to a desktop, nothing sticks out and the goals never touch each other."""
+    for width in (320, 375, 768, 900, 1024, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        no_sideways_scroll(page)
+        room = page.evaluate("""() => {
+          const spans = [...document.querySelectorAll('#goals button')].map(goal => {
+            const range = document.createRange();
+            range.selectNodeContents(goal);
+            return range.getBoundingClientRect();
+          });
+          return Math.min(...spans.slice(1).map((span, i) => span.left - spans[i].right));
+        }""")
+        assert room >= 4, (width, room)
 
 
 def check_scenes(page, lang):
@@ -404,12 +438,16 @@ def check(browser, base, lang, width, scheme):
     assert copied == page.locator("#ask .request").inner_text(), copied
     page.locator("#instalar .copy-request").click()
     assert page.evaluate("navigator.clipboard.readText()") == page.locator("#instalar pre").text_content()
+    if width == 1280 and not quiet:
+        check_widths(page)
     page.locator("#language").click()
     expect(page.locator("html")).to_have_attribute("lang", "es" if lang == "en" else "en")
     if width == 1280 and not quiet:
         check_old_links(page, base, lang)
     context.close()
     assert not errors, errors
+    if lang == "es" and not quiet:
+        check_opening(browser, base, width)
     return f"OK {lang} {width} {scheme}"
 
 

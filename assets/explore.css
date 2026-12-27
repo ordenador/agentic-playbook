@@ -4,9 +4,11 @@
 .playbook .theme-toggle { color: var(--sky); }
 .playbook p { text-wrap: pretty; }
 
+/* Scripts fill the goals and the tasks. Their minimum height holds the place, so nothing jumps. */
 #goals {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-height: 57px;
   border-bottom: 1px solid var(--rule-strong);
 }
 #goals button {
@@ -14,7 +16,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 56px;
   padding: 0;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -57,11 +58,12 @@
 #quick-search { min-width: 0; flex: 1; height: 42px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; }
 #quick-search::placeholder { color: var(--muted); opacity: 1; }
 .pick kbd { padding: 0 7px; border: 1px solid var(--rule-strong); border-radius: 4px; font: .85rem var(--font-mono); }
-#tasks { display: grid; gap: 2px; margin-inline: -12px; }
+#tasks { display: grid; gap: 2px; max-height: 34rem; margin: -4px -16px; padding: 4px; overflow: auto; }
 #tasks p { margin: 8px 12px; color: var(--muted); }
 #tasks a { display: grid; padding: 7px 12px; border-radius: 9px; color: var(--ink); font-size: .96rem; font-weight: 550; line-height: 1.35; text-decoration: none; }
 #tasks code { padding: 0; background: none; font-size: .79rem; }
 #tasks a:hover { background: var(--sky-soft); }
+#tasks a:focus-visible { outline-offset: 1px; }
 #tasks [aria-current] { background: var(--sky); color: var(--bg); }
 #tasks [aria-current] code { color: inherit; opacity: .85; }
 
@@ -159,12 +161,14 @@
   .hover { display: none; }
 }
 @media (max-width: 900px) {
+  #goals { grid-template-columns: repeat(6, auto); min-height: 61px; }
+  #goals button { flex-direction: column; gap: 0; font-size: clamp(.72rem, 1.9vw, .9rem); }
+  #goals img { width: 48px; height: 32px; margin: 0; }
   #ejemplos { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'mission' 'pick' 'play'; grid-template-rows: none; gap: 12px; padding-block: 16px 32px; }
   .mission p { display: none; }
   .mission h1 { font-size: 1.9rem; }
-  .pick label { order: -1; }
   .pick kbd { display: none; }
-  #tasks { display: flex; gap: 8px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  #tasks { display: flex; gap: 8px; min-height: 59px; padding-inline: 16px; scrollbar-width: none; }
   #tasks a { flex: none; max-width: 78%; align-content: center; border: 1px solid var(--rule-strong); font-size: .9rem; }
   #tasks a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #tasks code { font-size: .74rem; }
@@ -181,8 +185,6 @@
   .more { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  #goals button { flex-direction: column; gap: 0; min-height: 60px; font-size: .72rem; }
-  #goals img { width: 48px; height: 32px; margin: 0; }
   #steps { grid-auto-flow: row; gap: 0; }
   #steps button { min-height: 36px; padding: 6px 0 6px 12px; border-top: 0; border-left: 3px solid var(--rule-strong); font-size: .95rem; }
   #ask { grid-template-columns: 1fr; gap: 8px; }
@@ -194,5 +196,6 @@
   .playbook .nav-actions { justify-content: space-between; gap: 0; }
   .playbook .nav-actions .btn { padding-inline: 2px; }
   #goals img { display: none; }
-  #goals button { min-height: 44px; font-size: .66rem; }
+  #goals { min-height: 45px; }
+  #goals button { font-size: .66rem; }
 }
