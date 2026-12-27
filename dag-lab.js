@@ -310,6 +310,12 @@
     if (nTasks === 1) {
       selectedMode = "single-agent";
       reason = "Una sola tarea. Un agente evita el costo de coordinar a varios.";
+    } else if (hasCoupled) {
+      selectedMode = "single-agent";
+      reason = "Tareas acopladas. Un agente evita rehacer trabajo y sincronizar cambios.";
+    } else if (rawWaves.length === nTasks) {
+      selectedMode = "single-agent";
+      reason = "Cada tarea espera a la anterior. Más agentes sumarían traspasos sin ahorrar tiempo.";
     } else if (profileName === "frugal") {
       if (allReadOnly && anyReadHeavy) {
         selectedMode = hasEdges ? "workflow-dag" : "subagent-fanout";
@@ -327,13 +333,10 @@
         reason = "Hay dependencias o conflictos. Cada tarea empieza cuando terminan las que necesita.";
       } else {
         selectedMode = "subagent-fanout";
-        reason = "Tareas independientes. Van en paralelo hasta el tope, cada una en su copia de trabajo.";
+        reason = "Tareas independientes. Van en paralelo hasta el tope.";
       }
     } else {
-      if (hasCoupled) {
-        selectedMode = "single-agent";
-        reason = "Tareas acopladas. Un agente evita rehacer trabajo y sincronizar cambios.";
-      } else if (allSmallNoRead && nTasks <= 3) {
+      if (allSmallNoRead && nTasks <= 3) {
         selectedMode = "single-agent";
         reason = "Tres tareas pequeñas o menos, sin lecturas pesadas. El router recomienda un agente.";
       } else if (hasEdges || effectiveWaves.length > 1) {
@@ -462,7 +465,7 @@
     },
     "coupled-fix": {
       label: "Fix corto acoplado",
-      hint: "En arreglos cortos acoplados (coupled: true), efficient baja a 1 agente para evitar trabajo de coordinación. En el único caso medido, el costo estimado casi se duplicó con dos agentes.",
+      hint: "En arreglos cortos acoplados (coupled: true), cualquier perfil deja 1 agente para evitar trabajo de coordinación. En el único caso medido, el costo estimado casi se duplicó con dos agentes.",
       worktreeToggleEnabled: false,
       plan: {
         goal: "Keep coupled small fixes in a single agent",
@@ -673,6 +676,7 @@
           outputEl.appendChild(missingBox);
         }
 
+        var eventDriven = result.selected_mode === "workflow-dag" && result.dispatch_mode === "event-driven-dag";
         var wavesWrap = el("div", "wave-list");
         result.waves.forEach(function (w, idx) {
           var waveCard = el("div", "wave-row");
@@ -714,7 +718,13 @@
 
           if (idx < result.waves.length - 1) {
             wavesWrap.appendChild(
-              el("div", "wave-gate", "Compuerta central: verificar Ola " + w.wave + " en verde antes de abrir Ola " + (w.wave + 1))
+              el(
+                "div",
+                "wave-gate",
+                eventDriven
+                  ? "Ola " + (w.wave + 1) + ": cada tarea empieza cuando se verifican las que necesita o con las que choca, sin esperar al resto"
+                  : "Compuerta central: verificar Ola " + w.wave + " en verde antes de abrir Ola " + (w.wave + 1)
+              )
             );
           }
         });

@@ -254,6 +254,12 @@ def route_plan(
     if n_tasks == 1:
         selected_mode = "single-agent"
         reason = "Single atomic task; one agent avoids multi-agent coordination tax."
+    elif has_coupled:
+        selected_mode = "single-agent"
+        reason = "Coupled tasks kept in 1 agent to avoid rework and sync overhead."
+    elif len(raw_waves) == n_tasks:
+        selected_mode = "single-agent"
+        reason = "Each task waits for the previous one; more agents would add handoffs and save no time."
     elif profile_name == "frugal":
         if all_read_only and any_read_heavy:
             selected_mode = "workflow-dag" if has_edges else "subagent-fanout"
@@ -270,12 +276,9 @@ def route_plan(
             reason = "DAG dependencies or serialized conflicts under event-driven wave dispatch."
         else:
             selected_mode = "subagent-fanout"
-            reason = "Independent tasks parallelized up to operator cap in isolated worktrees."
+            reason = "Independent tasks parallelized up to operator cap."
     else:  # efficient default
-        if has_coupled:
-            selected_mode = "single-agent"
-            reason = "Coupled tasks kept in 1 agent to avoid rework and sync overhead."
-        elif all_small_no_read and n_tasks <= 3:
+        if all_small_no_read and n_tasks <= 3:
             selected_mode = "single-agent"
             reason = "<= 3 small non-read-heavy tasks; 1 agent is faster and cheaper."
         elif has_edges or len(effective_waves) > 1:
@@ -389,7 +392,9 @@ def format_markdown(result: dict[str, Any]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Deterministic DAG validator and collision planner.")
     parser.add_argument("--input", type=pathlib.Path, help="Path to JSON task plan (default: read stdin)")
-    parser.add_argument("--profile", choices=tuple(PROFILES), default="efficient")
+    parser.add_argument(
+        "--profile", choices=tuple(PROFILES), help="Override the plan's 'profile' (default: the plan's, or efficient)"
+    )
     parser.add_argument("--max-writers", type=int, help="Operator ceiling on concurrent writers across profiles")
     parser.add_argument("--max-readers", type=int, help="Operator ceiling on concurrent readers across profiles")
     parser.add_argument("--briefs", action="store_true", help="Add a six-line worker brief per task")

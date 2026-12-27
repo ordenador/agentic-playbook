@@ -68,6 +68,18 @@ def api_web_join_plan() -> dict:
     }
 
 
+def chain_plan() -> dict:
+    return {
+        "goal": "Four steps, each waiting for the previous one",
+        "tasks": [
+            {"id": "schema", "writes": ["db/schema.sql"]},
+            {"id": "api", "depends_on": ["schema"], "writes": ["api/"]},
+            {"id": "web", "depends_on": ["api"], "writes": ["web/"]},
+            {"id": "docs", "depends_on": ["web"], "writes": ["docs/"]},
+        ],
+    }
+
+
 def run_cli(plan: dict, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-B", str(DAG_ROUTER_PATH), *args],
@@ -197,8 +209,11 @@ class DagRouterTests(unittest.TestCase):
                 {"id": "t2", "writes": ["pkg/b.go"], "size": "small", "coupled": True},
             ],
         }
-        res = dag_router.route_plan(plan, cli_profile="efficient")
-        self.assertEqual(res["selected_mode"], "single-agent")
+        for profile in ("efficient", "frugal", "speed"):
+            with self.subTest(profile=profile):
+                res = dag_router.route_plan(plan, cli_profile=profile)
+                self.assertEqual(res["selected_mode"], "single-agent")
+                self.assertEqual(res["max_write_workers"], 1)
 
     def test_10_operator_max_writers_ceiling_and_english_markdown(self) -> None:
         res = dag_router.route_plan(independent_images_plan(7), cli_profile="speed", max_writers=2)
@@ -304,7 +319,7 @@ Next: central verifier
         script = """
 const { PROFILES, SCENARIOS, routePlan } = require(process.argv[1]);
 const extra = JSON.parse(process.argv[2]);
-const plans = Object.assign({ extra }, ...Object.entries(SCENARIOS).map(([k, v]) => ({ [k]: v.plan })));
+const plans = Object.assign(extra, ...Object.entries(SCENARIOS).map(([k, v]) => ({ [k]: v.plan })));
 const rows = [];
 for (const [name, plan] of Object.entries(plans)) {
   for (const profile of Object.keys(PROFILES)) {
@@ -316,13 +331,13 @@ for (const [name, plan] of Object.entries(plans)) {
 console.log(JSON.stringify(rows));
 """
         proc = subprocess.run(
-            ["node", "-e", script, str(HERE.parent / "dag-lab.js"), json.dumps(api_web_join_plan())],
+            ["node", "-e", script, str(HERE.parent / "dag-lab.js"), json.dumps({"join": api_web_join_plan(), "chain": chain_plan()})],
             text=True,
             capture_output=True,
             check=True,
         )
         rows = json.loads(proc.stdout)
-        self.assertGreaterEqual(len(rows), 21)
+        self.assertGreaterEqual(len(rows), 27)
         for row in rows:
             with self.subTest(scenario=row["name"], profile=row["profile"]):
                 try:
@@ -331,6 +346,43 @@ console.log(JSON.stringify(rows));
                 except ValueError:
                     expected = None
                 self.assertEqual(row["result"], expected)
+
+    def test_18_chain_stays_single_agent_in_every_profile(self) -> None:
+        for profile in ("efficient", "frugal", "speed"):
+            with self.subTest(profile=profile):
+                res = dag_router.route_plan(chain_plan(), cli_profile=profile)
+                self.assertEqual(res["selected_mode"], "single-agent")
+                self.assertEqual([w["task_ids"] for w in res["waves"]], [["schema"], ["api"], ["web"], ["docs"]])
+
+        # One task that can run alongside the chain is enough to split the work again.
+        plan = chain_plan()
+        plan["tasks"].append({"id": "logo", "writes": ["assets/logo.svg"]})
+        for profile in ("efficient", "speed"):
+            with self.subTest(profile=profile, extra="logo"):
+                self.assertEqual(dag_router.route_plan(plan, cli_profile=profile)["selected_mode"], "workflow-dag")
+
+    def test_19_cli_uses_the_profile_in_the_plan_unless_a_flag_overrides_it(self) -> None:
+        plan = independent_images_plan(2)
+        frugal = {**plan, "profile": "frugal"}
+        for given, args, expected in (
+            (plan, (), "efficient"),
+            (frugal, (), "frugal"),
+            (frugal, ("--profile", "speed"), "speed"),
+        ):
+            with self.subTest(expected=expected):
+                proc = run_cli(given, "--format", "json", *args)
+                self.assertEqual(json.loads(proc.stdout)["profile"], expected)
+
+    def test_20_output_never_promises_isolation_the_plan_does_not_declare(self) -> None:
+        plan = independent_images_plan(2)
+        out = run_cli(plan, "--profile", "speed", "--briefs").stdout
+        self.assertIn("(shared checkout)", out)
+        self.assertNotIn("isolated", out)
+
+        for task in plan["tasks"]:
+            task["worktree_isolated"] = True
+        out = run_cli(plan, "--profile", "speed", "--briefs").stdout
+        self.assertIn("(isolated worktree)", out)
 
 
 if __name__ == "__main__":

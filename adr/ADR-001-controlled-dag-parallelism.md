@@ -38,11 +38,13 @@ Cada decisión técnica de este diseño se apoya en evidencia publicada y medici
 
 > El router implementa `efficient`, `frugal` y `speed`. `quality` y el modo `team-template` quedaron como propuesta y no están disponibles ([addendum del 2026-12-22](#51-addendum-2026-12-22--prueba-de-cierre-y-encargos)).
 
+Con cualquier perfil se queda en **1 agente** una tarea sola, un grupo acoplado (`coupled: true`) o una cadena en la que cada tarea espera a la anterior ([addendum del 2026-12-27](#52-addendum-2026-12-27--cadenas-tareas-acopladas-y-perfil-del-plan)). En el resto de los casos decide el perfil. El router no elige modelos: los niveles están en [`models.md`](../pstack/models.md).
+
 | Perfil | Trigger natural | Objetivo | Topes y comportamiento en `dag-router.py` |
 |---|---|---|---|
-| **`efficient`** *(default)* | *"modo eficiente"*, *"swarm eficiente"* | Mejor relación tokens/tiempo | Mantiene **1 agente** en tareas pequeñas (`<= 3` chicas sin lectura pesada) o acopladas; usa **`subagent-fanout`** (tope **3 escritores / 4 lectores**, tier `small/medium`) solo si son independientes (`pooled`); usa **`workflow-dag`** por olas en dependencias (`4 → 3`); usa **`team-template`** solo en problemas complejos multi-frente. |
-| **`frugal`** | *"modo ahorro"* | Mínimo gasto de tokens | Serializa todas las escrituras (**tope 1 escritor**); solo abre subagentes paralelos (tope 2, tier `small`) para tareas 100% solo-lectura con `read_heavy: true`; nunca dispara `/arena`. |
-| **`speed`** | *"modo rápido"*, *"urgente"* | Mínimo tiempo reloj | Paraleliza toda ola con `>= 2` tareas independientes (tope **6 workers**, worktrees aislados por escritor, tier `medium/high`) con despacho **`event-driven-dag`**: cada nodo hijo arranca apenas aprueban sus dependencias exactas sin esperar ramas ajenas. |
+| **`efficient`** *(default)* | *"modo eficiente"*, *"swarm eficiente"* | Mejor relación tokens/tiempo | Mantiene **1 agente** en `<= 3` tareas pequeñas sin lectura pesada; usa **`subagent-fanout`** (tope **3 escritores / 4 lectores**) solo si son independientes (`pooled`); usa **`workflow-dag`** por olas si hay dependencias con trabajo en paralelo (`4 → 3`) o choques de escritura. |
+| **`frugal`** | *"modo ahorro"* | Mínimo gasto de tokens | Serializa todas las escrituras (**tope 1 escritor**); con más de 3 tareas y dependencias las ordena en olas; solo abre subagentes paralelos (tope 2) si ninguna tarea escribe y alguna declara `read_heavy: true`. |
+| **`speed`** | *"modo rápido"*, *"urgente"* | Mínimo tiempo reloj | Paraleliza toda ola con `>= 2` tareas independientes (tope **6 workers**) con despacho **`event-driven-dag`**: cada nodo hijo arranca apenas aprueban sus dependencias exactas sin esperar ramas ajenas. No aísla por sí solo: cada tarea declara `worktree_isolated: true` si tiene su propia copia. |
 | **`quality`** *(no implementado)* | *"modo máxima calidad"*, *"crítico"* | Máxima confiabilidad y arquitectura | Tier frontera (`large`), `/architect` obligatorio (`require_architect: true`) e `/interrogate` obligatorio (`require_interrogate: true`). Si el diseño es disputado o abierto (`<= 2` frentes), selecciona **`arena-and-interrogate`** (`/arena` + `/interrogate`); en múltiples frentes selecciona **`team-template`** con verificador centralizado. |
 
 ---
@@ -58,7 +60,7 @@ Aplicando el principio de la **Pirámide Invertida** (*no poner en prosa de prom
 2. **Skills livianos:** la compuerta vive directamente en el wrapper generado `pstack-swarm` (solo cuando hay `>= 2` escritores o dependencias); este ADR queda como referencia bajo demanda.
 3. **Instrucciones operativas en inglés conciso + regla de idioma agnóstica:**
    - El texto operativo en `skills/*/SKILL.md`, `pstack/adapter.md` y la salida de `dag-router.py` se redacta en **inglés conciso** para reducir el costo de tokenización BPE respecto al español y alinearse con `upstream/`.
-   - Las `description` conservan triggers multilingües concisos entre comillas, manteniendo agnóstica la regla de respuesta (*responder en el idioma del usuario*).
+   - Las `description` de los comandos conservan frases cortas en español entre comillas, manteniendo agnóstica la regla de respuesta (*responder en el idioma del usuario*).
 
 ---
 
@@ -82,6 +84,20 @@ Tras una auditoría multi-modelo en modo lectura sobre el diseño inicial, se re
 **Límite.** El router comprueba que la prueba de cierre exista. No la ejecuta ni juzga si es buena. Tampoco hay una medición de cuánto mejora el resultado.
 
 **Cuándo revisar.** Pasar de aviso a bloqueo solo si los planes reales siguen llegando sin prueba de cierre.
+
+### 5.2 Addendum (2026-12-27) · Cadenas, tareas acopladas y perfil del plan
+
+**Problema.** La sección 2 pide un agente para el trabajo secuencial o acoplado. El router repartía en olas las cadenas y, con `speed`, también las tareas acopladas. Además ignoraba el `profile` escrito en el plan, y `speed` decía que las copias estaban aisladas aunque ninguna tarea lo declarara.
+
+**Decisión.**
+- Una cadena en la que cada tarea espera a la anterior se queda en un agente con cualquier perfil. Lo mismo pasa si alguna tarea es `coupled`.
+- El comando usa el `profile` del plan. `--profile` tiene prioridad y, si no hay ninguno, usa `efficient`.
+- `speed` ya no promete copias aisladas. Cada tarea las declara con `worktree_isolated`.
+- La tabla de perfiles describe solo lo que hace el router. Salieron de ella `team-template`, `/arena` y los niveles de modelo.
+
+**Límite.** El router decide por la forma del plan. No sabe si una cadena larga ya no cabe en el contexto de un agente.
+
+**Cuándo revisar.** Si una medición con cadenas largas muestra que varios agentes cuestan menos o pasan más pruebas.
 
 ---
 

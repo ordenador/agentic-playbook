@@ -92,10 +92,10 @@ Cuando un error se repite, sube el nivel de defensa en este orden:
 
 ### Pilar 3 — Paralelismo controlado por DAG
 - **Compuerta previa (`pstack/dag-router.py`):** usa ordenamiento topológico de Kahn (falla con código `2` ante ciclos o dependencias desconocidas) y detecta colisiones léxicas de escritura más `exclusive_resources` compartidos (`ports`, `db`, `browser`) incluso con worktrees aislados.
-- **1 agente por defecto.** En dos tareas separables, dos agentes ahorraron entre un 30 y un 50 % de tiempo y elevaron el costo estimado entre un 30 y un 50 %. En el único arreglo acoplado, el tiempo subió menos de un 5 % y el costo estimado entre un 90 y un 95 %. Son rangos redondeados.
+- **1 agente por defecto.** En dos tareas separables, dos agentes ahorraron entre un 30 y un 50 % de tiempo y elevaron el costo estimado entre un 30 y un 50 %. En el único arreglo acoplado, el tiempo subió menos de un 5 % y el costo estimado entre un 90 y un 95 %. Son rangos redondeados. Las tareas acopladas y las cadenas en las que cada paso espera al anterior se quedan en un agente con cualquier perfil.
 - **Prueba de cierre por tarea:** añade `verify` con un comando o un resultado observable. Si falta en una tarea que escribe, el router avisa y deja continuar.
 - **Encargo de seis líneas (`--briefs`):** objetivo, entradas, rutas, skill, prueba de cierre y siguiente paso. Sale del plan, sin gastar tokens del modelo. [Pruébalo en el simulador](dag-lab.html#simulador) con «Falta la prueba».
-- **Verificador independiente:** quien construye no auto-aprueba; las olas dependientes no arrancan hasta cerrar la ola anterior en verde.
+- **Verificador independiente:** quien construye no auto-aprueba; ninguna tarea arranca hasta verificar las que necesita. Con `speed` no espera al resto de la ola.
 
 ### Pilar 4 — Autonomía por costo de deshacer
 1. **Interno reversible:** leer, investigar, editar en rama/worktree y correr tests locales sin pedir permiso en cada paso.
