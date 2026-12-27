@@ -94,6 +94,12 @@
 .finder { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0; }
 .finder :is(input, select) { min-width: 0; padding: 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
 .finder input { flex: 1 1 320px; }
+.finder select {
+  appearance: none;
+  padding-right: 36px;
+  background: linear-gradient(45deg, #0000 50%, currentColor 0) right 18px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, #0000 50%, currentColor 0) right 12px center / 6px 6px no-repeat, var(--surface);
+}
 .finder output { min-width: 7em; color: var(--muted); }
 #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 26px 20px; margin: 0; padding: 0; list-style: none; }
 #results li { position: relative; display: grid; gap: 2px; align-content: start; }
@@ -105,7 +111,7 @@
 #results a:focus-visible { outline: none; }
 #results a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 4px; }
 #results li:hover a { color: var(--accent); }
-#results code { justify-self: start; padding: 0; background: none; font-size: .82rem; }
+#results li > code { justify-self: start; padding: 0; background: none; font-size: .82rem; }
 .credit { margin-top: 32px; }
 
 .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 44px; align-items: start; margin-top: 28px; }

@@ -13,10 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 # Open an example and play it from the start, also when the reader asked for less motion.
 PLAY = "slug => { visit(slug); player.play(); }"
 
-# Watch a scene without waiting for it: the clock advances by hand. Returns the texts that leave before anyone can read them.
+# Watch a scene without waiting for it: the clock advances by hand.
+# Returns the texts that leave before anyone can read them and the cards that stretch in plain sight.
 WATCH = """async stage => {
   const {player} = document.querySelector(stage);
-  const shown = new Map(), hasty = [];
+  const shown = new Map(), widths = new Map(), faults = new Set();
   for (let n = 0; player.state === 'playing'; n++) {
     if (n > 1200) throw Error('La escena no termina');
     player.scene.tick(50);
@@ -25,12 +26,16 @@ WATCH = """async stage => {
       if (Number(el.style.opacity) > .7) shown.set(el, (shown.get(el) || 0) + 50);
       else if (shown.has(el)) {
         const words = el.textContent.trim().split(/\\s+/);
-        if (shown.get(el) < 300 + 200 * words.length) hasty.push(words.join(' ').slice(0, 60) + ' · ' + shown.get(el) + ' ms');
+        if (shown.get(el) < 300 + 200 * words.length) faults.add('no alcanza a leerse: ' + words.join(' ').slice(0, 60) + ' · ' + shown.get(el) + ' ms');
         shown.delete(el);
       }
     }
+    for (const el of player.stage.querySelectorAll('.paper.actor')) {
+      if (Math.abs(el.offsetWidth - (widths.get(el) ?? el.offsetWidth)) > 1) faults.add('se estira: ' + el.className);
+      widths.set(el, el.offsetWidth);
+    }
   }
-  return hasty;
+  return [...faults];
 }"""
 
 # Text that leaves the stage, is cut, is too small, or lands on other text. Nobody stands on the replay button either.
@@ -133,14 +138,14 @@ def check_explorer(page, lang):
 
 def story_faults(page, stage):
     """Watch a scene to its end, then look at every step and compare the ending with the skipped one."""
-    faults = ["no alcanza a leerse: " + text for text in page.evaluate(WATCH, stage)]
+    faults = page.evaluate(WATCH, stage)
     assert page.evaluate("stage => document.querySelector(stage).player.state", stage) == "done"
-    ending = "stage => document.querySelector(stage + ' .layer').innerHTML"
-    watched = page.evaluate(ending, stage)
+    watched = page.evaluate_handle("stage => document.querySelector(stage + ' .layer')", stage)
     for step in range(page.evaluate("stage => document.querySelector(stage).player.scene.beats.length", stage)):
         page.evaluate("([stage, n]) => document.querySelector(stage).player.show(n)", [stage, step])
         faults += [f"paso {step + 1} · {fault}" for fault in page.evaluate(LAYOUT, stage)]
-    if watched != page.evaluate(ending, stage):
+    # Compare nodes, not HTML: the browser may write the same attributes in another order.
+    if not watched.evaluate("(node, stage) => node.isEqualNode(document.querySelector(stage + ' .layer'))", stage):
         faults.append("termina distinto si se salta")
     return faults
 
@@ -176,6 +181,33 @@ def check_motion(page):
       return [...seen];
     }""")
     assert {"walk-a", "walk-b", "build-a", "build-b"} <= set(frames), frames
+
+
+def check_props(page):
+    """Every prop shows its own drawing, with enough room around it that no browser blends in the next one."""
+    crowded = page.evaluate("""async () => {
+      const sheet = new Image();
+      sheet.src = 'assets/stage/props.webp';
+      await sheet.decode();
+      const brush = new OffscreenCanvas(sheet.width, sheet.height).getContext('2d');
+      brush.drawImage(sheet, 0, 0);
+      const drawn = (x, y, w, h) => w > 0 && h > 0 && brush.getImageData(x, y, w, h).data.some((v, i) => i % 4 === 3 && v > 8);
+      return PROPS.filter(name => {
+        const prop = sprite(name);
+        prop.style.width = '100px';
+        document.body.append(prop);
+        const style = getComputedStyle(prop);
+        const [w, h] = style.backgroundSize.split(' ').map(v => 100 * 100 / parseFloat(v));
+        const [x, y] = style.backgroundPosition.split(' ').map((v, i) => parseFloat(v) * (100 - [w, h][i]) / 100);
+        prop.remove();
+        const box = [x * sheet.width / 100, y * sheet.height / 100, w * sheet.width / 100, h * sheet.height / 100].map(Math.round);
+        const [left, top, wide, tall] = box, room = 10;
+        const start = Math.max(0, left - room), above = Math.max(0, top - room);
+        return !drawn(...box) || drawn(start, above, left - start, tall + top - above + room) || drawn(left + wide, above, room, tall + top - above + room)
+          || drawn(start, above, wide + left - start + room, top - above) || drawn(start, top + tall, wide + left - start + room, room);
+      });
+    }""")
+    assert not crowded, crowded
 
 
 def check_player(page, lang):
@@ -257,6 +289,27 @@ def check_finder(page, lang, quiet):
     expect(page.locator("#stage")).to_be_in_viewport()
 
 
+def check_cards(page):
+    """A card is the same scene in miniature. No style from the page around it gets inside."""
+    odd = page.evaluate("""async () => {
+      const big = document.querySelector('#stage'), odd = [];
+      const look = stage => [...stage.querySelectorAll('.layer *')].filter(el => el.firstChild?.nodeType === 3).map(el => {
+        const style = getComputedStyle(el);
+        return {text: [el.textContent, style.color, style.backgroundColor].join(' · '),
+          sizes: [style.fontSize, style.paddingLeft].map(size => 100 * parseFloat(size) / stage.clientWidth)};
+      });
+      const same = (a, b) => a.text === b?.text && a.sizes.every((size, i) => Math.abs(size - b.sizes[i]) < .1);
+      for (const link of document.querySelectorAll('#results a')) {
+        const card = link.closest('li').querySelector('.stage');
+        await Promise.all([player.load(link.dataset.example, {play: false}), card.player.show()]);
+        const small = look(card);
+        odd.push(...look(big).filter((el, i) => !same(el, small[i])).map(el => link.dataset.example + ': ' + el.text));
+      }
+      return odd;
+    }""")
+    assert not odd, "\n".join(odd)
+
+
 def check_cases(page, lang):
     """One agent or two: each case has its own scene and only measured numbers."""
     cases = page.locator("#cases button")
@@ -336,11 +389,13 @@ def check(browser, base, lang, width, scheme):
     check_explorer(page, lang)
     check_scenes(page, lang)
     check_motion(page)
+    check_props(page)
     if not quiet:
         check_player(page, lang)
     check_hands_on(page, lang)
     check_video(page, lang)
     check_finder(page, lang, quiet)
+    check_cards(page)
     check_cases(page, lang)
 
     page.evaluate("visit('sharpen')")

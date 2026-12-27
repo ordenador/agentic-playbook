@@ -132,7 +132,7 @@ function route() {
   params.set('lang', en ? 'es' : 'en');
   params.set('example', slug);
   language.href = `?${params}#${hash}`;
-  const target = document.getElementById(hash);
+  const target = hash ? document.getElementById(hash) : null;
   if (target?.matches('.case')) {
     pickCase(hash);
     return cases;

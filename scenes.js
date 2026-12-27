@@ -665,7 +665,7 @@ const scenes = {
 
   tdd: s => {
     const list = s.list({x: 56, y: 13});
-    const check = s.code([t('Marcar pan    → 2', 'Check bread   → 2'), t('Desmarcar pan → 3', 'Uncheck bread → 3')], {x: 5, y: 9, title: t('Prueba', 'Test')});
+    const check = s.code([t('Marcar pan    → 2', 'Check bread   → 2'), t('Desmarcar pan → 3', 'Uncheck bread → 3')], {x: 5, y: 9, w: 38, title: t('Prueba', 'Test')});
     const green = s.helper('green', {x: 20, y: 66});
     const bug = s.prop('bug', {x: 88, y: 69, w: 14});
     return [
@@ -1038,7 +1038,8 @@ const scenes = {
   correct: s => {
     const green = s.helper('green', {x: 24, y: 67});
     const bug = s.prop('bug', {x: 60, y: 68, w: 16});
-    const again = [1, 2, 3].map(n => s.chip(t(`${n}.ª vez`, ['1st', '2nd', '3rd'][n - 1] + ' time'), {x: 17 + n * 20, y: 11, tone: 'bad'}));
+    const again = t([['1.ª vez', 21], ['2.ª vez', 41], ['3.ª vez', 61]], [['1st time', 19], ['2nd time', 38.7], ['3rd time', 60]])
+      .map(([text, x]) => s.chip(text, {x, y: 11, tone: 'bad'}));
     const code = s.code(['faltan = faltan - 1'], {title: 'compras.html', x: 26, y: 8, w: 48});
     if (en) code.lines[0].textContent = 'left = left - 1';
     const test = s.chip(t('Prueba  3 → 2 → 3', 'Test  3 → 2 → 3'), {x: 35, y: 27, tone: 'ok'});
@@ -1046,7 +1047,7 @@ const scenes = {
       async () => {
         for (const [i, chip] of again.entries()) {
           await Promise.all([bug.show('rise'), chip.show()]);
-          await green.walk([48, 48, 48][i], 67, 16);
+          await green.walk(48, 67, 16);
           await green.work(420);
           if (i < 2) await bug.hide('right');
         }
