@@ -31,10 +31,10 @@ const examples = {
     en: ["Catch me up on the shopping list. What works and what is left to build?", "You can check items. The list still disappears when you close the page.", [["Done", "Check and uncheck items"], ["Done", "Count what remains"], ["To do", "Save the list for tomorrow"]]]
   },
   "statechart": {
-    task: {"es": "Dibujar un diagrama de estados", "en": "Draw a state diagram"},
+    task: {"es": "Comprobar y dibujar un modelo de estados", "en": "Check and draw a state model"},
     view: "state",
-    es: ["Dibuja cómo pasa el pan de pendiente a comprado y cómo se deshace.", "Toca el botón para recorrer los dos estados."],
-    en: ["Draw how bread goes from needed to bought and back again.", "Use the button to move between the two states."]
+    es: ["Modela en TLA+ cómo pasa el pan de pendiente a comprado. Comprueba que siempre pueda volver atrás y dibújalo.", "Toca el botón para recorrer los dos estados."],
+    en: ["Model in TLA+ how bread goes from needed to bought. Check that it can always go back, then draw it.", "Use the button to move between the two states."]
   },
   "tdd": {
     task: {"es": "Escribir pruebas antes de programar", "en": "Write tests before coding"},
@@ -187,10 +187,10 @@ const examples = {
     en: ["Turn “every item has a name” into an automated check.", "The check fails if any name is empty or contains only spaces.", [["Written rule", "Every item needs a name."], ["Python check", "assert all(item.name.strip() for item in items)"]]]
   },
   "automate-me": {
-    task: {"es": "Crear atajos para tareas frecuentes", "en": "Create shortcuts for frequent tasks"},
+    task: {"es": "Guardar mis preferencias de trabajo", "en": "Save my working preferences"},
     view: "change",
-    es: ["Siempre pido la misma revisión de la lista. Propón un atajo que pueda guardar en mi equipo.", "El atajo reúne los pasos que repito. Tú decides si guardarlo.", [["Pedido repetido", "Prueba marcar, desmarcar y contar en teléfono y escritorio."], ["Atajo propuesto", "«Revisa la compra»"]]],
-    en: ["I always ask for the same list checks. Suggest a shortcut to save locally.", "The shortcut bundles repeated steps. You decide whether to save it.", [["Repeated request", "Test checking, unchecking and counting on phone and desktop."], ["Suggested shortcut", "“Check the shopping list”"]]]
+    es: ["Siempre pido la misma revisión de la lista. Guárdala como preferencia para no repetirla.", "El agente busca lo que pido seguido y propone una regla. Tú decides si guardarla en tu archivo local overrides.md.", [["Pedido repetido", "Prueba marcar, desmarcar y contar en teléfono y escritorio."], ["Preferencia propuesta", "Antes de entregar un cambio en la lista, prueba marcar, desmarcar y contar en teléfono y escritorio."]]],
+    en: ["I always ask for the same list checks. Save them as a preference so I don’t have to repeat them.", "The agent looks for requests I repeat and suggests a rule. You decide whether to save it in your local overrides.md file.", [["Repeated request", "Test checking, unchecking and counting on phone and desktop."], ["Suggested preference", "Before handing over a change to the list, test checking, unchecking and counting on phone and desktop."]]]
   },
   "setup-pstack": {
     task: {"es": "Configurar los modelos y preferencias de pstack", "en": "Set up pstack models and preferences"},
@@ -226,13 +226,13 @@ const examples = {
     task: {"es": "Repartir tareas entre varios agentes", "en": "Split work across agents"},
     panel: "reparto",
     es: ["Divide el trabajo entre el instrumento y la portada. Prepara el video después de integrarlos.", "En paralelo, instrumento y portada. Al terminar, integra, prueba y graba."],
-    en: ["Split the instrument and cover work. Record a video after integration.", "Build the instrument and cover in parallel. Then integrate, test and record."]
+    en: ["Split the work between the instrument and the home page. Record a video after integration.", "Build the instrument and the home page in parallel. Then integrate, test and record."]
   },
   "show-me-your-work": {
-    task: {"es": "Ver cómo se comprobó el resultado", "en": "See how the result was verified"},
+    task: {"es": "Registrar cada decisión con su evidencia", "en": "Log each decision with its evidence"},
     panel: "prueba",
-    es: ["Indica qué fallos de Restablecer detectó el recorrido del video y cuáles detectó la prueba de cada botón.", "El video detectó 1 de 16 fallos. La prueba por botón detectó los 16."],
-    en: ["Which Reset bugs did the video and the per-pad test catch?", "The video caught 1 of 16 bugs. The per-pad check caught all 16."]
+    es: ["Compara la prueba del video con la de cada botón. Registra cada decisión con su evidencia.", "El registro apunta a los dos resultados. El video detectó 1 de 16 fallos. La prueba por botón detectó los 16."],
+    en: ["Compare the video check with the per-pad test. Log each decision with its evidence.", "The log points to both results. The video caught 1 of 16 bugs. The per-pad test caught all 16."]
   },
   "narrate-qa": {
     task: {"es": "Probar tres diseños del mismo control", "en": "Try three designs for the same control"},

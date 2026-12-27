@@ -136,13 +136,13 @@
         <div class="hero-grid">
           <div>
             <h2 data-en="Split the work">Reparte el trabajo</h2>
-            <p class="request"><code>/pstack-swarm</code> <span data-en="I need a drum machine, a cover and a video of both. What can two agents do at the same time?">Necesito una caja de ritmos, su portada y un video de ambas. ¿Qué pueden hacer dos agentes a la vez?</span></p>
+            <p class="request"><code>/pstack-swarm</code> <span data-en="I need a drum machine, a home page and a video of both. What can two agents do at the same time?">Necesito una caja de ritmos, su portada y un video de ambas. ¿Qué pueden hacer dos agentes a la vez?</span></p>
             <a href="dag-lab.html#simulador" data-en="Try the simulator (Spanish) →">Probar el simulador →</a>
           </div>
           <figure class="routing">
             <img class="art" src="assets/img/rutas.webp" alt="">
             <figcaption><strong data-en="First, in parallel">Primero, en paralelo</strong>
-              <span data-en="One agent builds the instrument. The other draws the cover.">Un agente arma el instrumento. El otro dibuja la portada.</span>
+              <span data-en="One agent builds the instrument. The other builds the home page.">Un agente arma el instrumento. El otro prepara la portada.</span>
               <strong data-en="Then, together">Después, con las dos partes</strong>
               <span data-en="Test the assembled demo before recording the video.">Prueba la demo integrada antes de grabar el video.</span>
             </figcaption>
@@ -153,7 +153,7 @@
         <div class="hero-grid">
           <div>
             <h2 data-en="What did the video miss?">¿Qué se le escapó al video?</h2>
-            <p class="request"><code>/show-me-your-work</code> <span data-en="Compare the video walkthrough with a test that changes and resets each pad separately.">Compara la prueba del video con una que cambie y restablezca cada botón por separado.</span></p>
+            <p class="request"><code>/show-me-your-work</code> <span data-en="Compare the video walkthrough with a test that changes and resets each pad separately. Log each decision with its evidence.">Compara la prueba del video con una que cambie y restablezca cada botón por separado. Registra cada decisión con su evidencia.</span></p>
             <p data-en="I made 16 copies of a drum machine. Each had one button that failed to reset. The video only changed one button, so it caught just one bug.">Hice 16 copias de una caja de ritmos. En cada una fallaba un botón distinto al restablecer. El video solo cambió un botón y detectó un fallo.</p>
           </div>
           <figure class="coverage">
@@ -220,7 +220,7 @@
           <pre class="code-block">git clone https://github.com/ordenador/agentic-playbook.git &amp;&amp;
 cd agentic-playbook &amp;&amp;
 ./install.sh --pstack</pre>
-          <p><span data-en="Then open a new session in your coding agent and type">Después, abre una sesión nueva en tu agente y escribe</span> <code>/poteto-help</code> <span data-en="to see the available commands.">para ver los comandos disponibles.</span></p>
+          <p><span data-en="Then open a new session in your coding agent and type">Después, abre una sesión nueva en tu agente y escribe</span> <code>/poteto-help</code> <span data-en="to see the available commands. In Codex, type">para ver los comandos disponibles. En Codex, escribe</span> <code>$poteto-help</code>.</p>
           <details><summary data-en="More installation options">Otras opciones de instalación</summary>
             <p data-en="Use ./install.sh for atlas, deslop and narrate-qa. Add --art for visual direction. Use --uninstall to remove skills and keep downloads and settings.">Usa ./install.sh para atlas, deslop y narrate-qa. Añade --art para dirección visual. Usa --uninstall para retirar las habilidades y conservar las descargas y tus ajustes.</p>
           </details>
@@ -229,7 +229,7 @@ cd agentic-playbook &amp;&amp;
       </div>
     </section>
     <div class="container more">
-      <a href="docs/ritmo-8.es.html" id="article" data-en="Read the case study · When two agents are slower than one">Leer el caso · Cuándo dos agentes tardan más que uno</a>
+      <a href="docs/ritmo-8.es.html" id="article" data-en="Read the case study · One agent or two?">Leer el caso · ¿Un agente o dos?</a>
       <details id="method">
         <summary data-en="Full walkthrough and measurements">Ver el proceso completo y las mediciones</summary>
         <nav class="container" aria-label="Mi flujo en tres pasos">
@@ -261,7 +261,7 @@ cd agentic-playbook &amp;&amp;
           </div>
           <div class="hero-grid" id="separar">
             <div>
-              <h3 data-en="Two agents, one file each.">Dos agentes, cada uno en su archivo.</h3>
+              <h3 data-en="Two agents, separate files.">Dos agentes, cada uno con sus archivos.</h3>
               <p data-en="One built the instrument in demo/index.html. The other built the home page in index.html. I tested both together before recording.">Uno construyó el instrumento en <code>demo/index.html</code>. Otro preparó la portada en <code>index.html</code>. Para grabar el video esperé a integrar y probar las dos partes.</p>
             </div>
             <img class="art" src="assets/img/rutas.webp" alt="Dos cables recorren caminos independientes." data-en-alt="Two cables follow separate paths.">
@@ -307,8 +307,8 @@ cd agentic-playbook &amp;&amp;
     </div>
   </main>
   <footer class="container site-footer footer-row">
-    <a href="https://github.com/ordenador/agentic-playbook/blob/main/GUIDE.md" data-en="Guide (ES)">Guía</a><a href="docs/atlas.html" data-en="Atlas (ES)">Atlas</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md" data-en="Evidence (ES)">Evidencia</a>
-    <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/README.md" data-en="pstack adapter (ES)">Adaptador pstack</a>
+    <a href="https://github.com/ordenador/agentic-playbook/blob/main/GUIDE.md" data-en="Guide (ES)">Guía</a><a href="docs/atlas.html" data-en="Atlas (ES)">Atlas</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md" data-en="Evidence">Evidencia</a>
+    <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/README.md" data-en="pstack adapter">Adaptador pstack</a>
     <a href="https://github.com/ordenador/agentic-playbook/blob/main/THIRD_PARTY_NOTICES.md" data-en="Credits">Créditos</a><a href="https://github.com/ordenador/agentic-playbook/blob/main/LICENSE" data-en="MIT license">Licencia MIT</a>
     <a href="https://mfaundez.com/">Mario Faúndez</a>
   </footer>

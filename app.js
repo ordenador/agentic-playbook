@@ -69,7 +69,7 @@ const catalog = new Map(commands.map(item => [item.command.slice(1), item]));
 const shortTasks = {
   'poteto-mode': en ? 'Build a shopping list' : 'Crear una lista de compras',
   'ketchup-video': en ? 'Create a narrated video' : 'Crear un video narrado',
-  'make-bot-ui': en ? 'Create a message with buttons' : 'Preparar un mensaje con botones',
+  'make-bot-ui': en ? 'Build a button panel' : 'Crear un panel de botones',
   'visual-art-direction': en ? 'Illustrate a scene' : 'Ilustrar una escena'
 };
 const taskTitle = slug => shortTasks[slug] || examples[slug].task[lang];

@@ -12,11 +12,15 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza públ
 
 ## 2026-12-18
 
-- **2026-12-18** · [Cuándo dos agentes de IA tardan más que uno (ES)](ritmo-8.es.html) · [English version](ritmo-8.en.html) — Historia visual y demostración reproducible de Ritmo 8.
-- **2026-12-18** · [Evidencia y límites del piloto Suite A](EVIDENCE.md) — Mediciones empíricas reproducibles y límites de muestra.
+- **2026-12-18** · [¿Un agente de IA o dos? Lo que medí en tres tareas (ES)](ritmo-8.es.html) · [English version](ritmo-8.en.html) — Historia visual y demostración reproducible de Ritmo 8.
+- **2026-12-18** · [Evidencia y límites del piloto Suite A (EN)](EVIDENCE.md) — Rangos del piloto, límites de muestra y el experimento de Restablecer, que sí puedes repetir.
 
 ## Base del Playbook
 
 - **Base** · [Guía práctica](../GUIDE.md) — Cómo instalar, repetir el experimento y exportar las láminas.
 - **Base** · [ADR-001: Paralelismo controlado por DAG](../adr/ADR-001-controlled-dag-parallelism.md) — Decisión de arquitectura para `dag-router.py`.
-- **Base** · [Extensión en español de PStack](../pstack/README.md) — Catálogo de alias, adaptador y router DAG sin tokens LLM.
+- **Base** · [Adaptador de pstack (EN)](../pstack/README.md) — Catálogo de alias, adaptador y router DAG sin tokens LLM.
+- **Base** · [Laboratorio](../dag-lab.html) — Simulador del router y rangos publicados de Suite A.
+- **Base** · [Ritmo 8](../demo/index.html) — Caja de ritmos para practicar un arreglo y su prueba.
+- **Base** · [Diez láminas](../carousel.html) — La historia de Ritmo 8, exportable a PDF y PNG.
+- **Base** · [Kit de Suite A](../benchmarks/README.md) — Cómo comparar uno y dos agentes en tus proyectos.

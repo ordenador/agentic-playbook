@@ -19,9 +19,9 @@ En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos) puedes 
 
 El [simulador](dag-lab.html#simulador) muestra el plan simplificado de este trabajo. En la primera ronda se pueden editar el instrumento y la portada por separado. La segunda prepara el video tras verificar el resultado integrado. El catálogo propone cómo pedir otras tareas sobre este ejemplo. Las cifras de Suite A corresponden a experimentos independientes.
 
-Para regenerar el video necesitas Python 3, Pillow, Playwright, Chromium y FFmpeg. Ejecuta `python3 scripts/ritmo.py` desde la raíz o añade `--chrome` si usas Chrome. El script comprueba cuatro estados de la demo y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video y la portada en inglés. Por defecto conserva la narración del MP4 existente. Para grabar los subtítulos con una voz instalada en macOS añade `--voice Paulina` en español o `--en --voice Samantha` en inglés.
+Para regenerar el video necesitas Python 3, Pillow, Playwright, Chromium y FFmpeg. Ejecuta `python3 scripts/ritmo.py` desde la raíz o añade `--chrome` si usas Chrome. El script comprueba cuatro estados de la demo y reemplaza el MP4, su portada y las capturas de los dos patrones en `assets/media/`. Con `--en` solo reemplaza el video y la portada en inglés. Este MP4 mide 1280 × 720. Los videos que pides con `/ketchup-video` usan láminas de 1920 × 1080. Por defecto conserva la narración del MP4 existente. Para grabar los subtítulos con una voz instalada en macOS añade `--voice Paulina` en español o `--en --voice Samantha` en inglés.
 
-[Cuándo dos agentes de IA tardan más que uno](docs/ritmo-8.es.html) · [When Two AI Agents Are Slower Than One](docs/ritmo-8.en.html)
+[¿Un agente de IA o dos? Lo que medí en tres tareas](docs/ritmo-8.es.html) · [One AI Agent or Two? What I Measured in Three Tasks](docs/ritmo-8.en.html)
 
 ### Probar Restablecer
 
@@ -36,7 +36,7 @@ En [Ritmo 8](demo/index.html), apaga el bombo del paso 1. Pulsa **Restablecer**.
 
 El video comprueba los 16 botones al final, pero 15 ya estaban en su estado inicial. [Elige cuál omitir](index.html#prueba) para ver por qué importa cambiarlo antes. El ejercicio solo cubre omisiones individuales. La calidad del audio y las combinaciones de golpes quedan fuera.
 
-Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría el resultado por botón. Ambos requieren escribir el comando.
+Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Ambos requieren escribir el comando.
 
 Para repetir la comparación, ejecuta desde la raíz con Python 3 en un entorno virtual.
 

@@ -8,9 +8,9 @@ I start with one agent. Before adding another, I check which tasks depend on eac
 
 [Try the shopping list](https://ordenador.cl/agentic-playbook/index.html?lang=en#ejemplos) · [Watch a sample video](https://ordenador.cl/agentic-playbook/index.html?lang=en#ritmo) · [Repeat the experiment](GUIDE.md#probar-restablecer) · [Find a command](https://ordenador.cl/agentic-playbook/index.html?lang=en#comandos) · [Simulate a conflict](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Ten slides](https://ordenador.cl/agentic-playbook/carousel.html) · [Export](GUIDE.md#exportar)
 
-[When Two AI Agents Are Slower Than One](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) · [Leer en español](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html)
+[One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) · [Leer en español](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html)
 
-The examples, command finder and drum machine work in English and Spanish. The simulator, slides and detailed guide are in Spanish.
+The examples, command finder, drum machine and case study are available in English and Spanish. The simulator, slides, guide, architecture map, benchmark kit, design decisions, documentation index and references are in Spanish. So are the phrases that trigger commands. You can [add your own](pstack/README.md).
 
 ## Install
 
@@ -23,7 +23,7 @@ cd agentic-playbook
 ./install.sh --pstack
 ```
 
-This installs three skills (`atlas`, `deslop`, `narrate-qa`), the task planner and all 36 commands. Restart your coding agent and try `/poteto-help`. For example, ask “Which command helps me review a change before opening a pull request?”
+This installs three skills (`atlas`, `deslop`, `narrate-qa`), the task planner and all 36 commands. Restart your coding agent and try `/poteto-help` (`$poteto-help` in Codex). For example, ask “Which command helps me review a change before opening a pull request?”
 
 Run `./install.sh` for just the three skills. Add `--art` for visual direction. The installer copies skills to `~/.agents/skills/` and links them to supported tools it finds. To remove installed skills, run `./install.sh --uninstall`. Downloads and personal settings remain in `~/.agents/pstack/`.
 

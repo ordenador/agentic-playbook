@@ -6,7 +6,7 @@ Summary of controlled pilots run on **December 16, 2026** to test when multi-age
 
 ## 1. Suite A (one vs. two agents)
 
-I replayed two tasks in isolated worktrees with separate write scopes. Both configurations used the same model tier and effort and passed the same hidden acceptance tests without human intervention.
+I replayed three tasks in isolated worktrees, two that I could split and one short coupled fix. Both configurations used the same model tier and passed the same tests. For the two separable tasks, the record also shows separate write scopes, hidden acceptance tests, equal effort and no human intervention. I have no record of those four details for the coupled fix.
 
 | Task type | Pairs | Elapsed time with two agents | Estimated API cost with two agents |
 |---|---:|---:|---:|
@@ -42,8 +42,9 @@ Across 20 symbol/file location queries over four codebases (measuring whether th
 ## 4. Limits of Evidence (Honest Disclosures)
 
 1. **Small separable sample (`n = 2` task pairs):** two time wins yield a two-sided exact sign test `p = 0.50` (`95%` binomial CI `15.8%–100%`). These runs justify heuristics (*default to 1 agent; cap writers; isolate write paths*), not universal numerical thresholds.
-2. **Zero measured skill-by-skill uplift:** none of the individual `SKILL.md` files in this repository (`atlas`, `deslop`, `narrate-qa`, `visual-art-direction`, or wrapped `pstack` skills) has a controlled A/B uplift proof showing it outperforms a plain well-scoped frontier prompt on its own. Kept skills earn their spot because upstream `pstack` lacks an equivalent (`atlas`, `narrate-qa`, `visual-art-direction`) or expects a `/deslop` target (`deslop`).
-3. **Scope:** The pilot did not measure the share of tokens spent re-reading context. Ritmo 8 illustrates the workflow and was not part of the timing comparisons.
+2. **One coupled fix (`n = 1`):** each side ran once and the time gap was under 5%, so it could be run-to-run noise. The cost gap was much larger, but it is still a single case. It needs at least three runs per side.
+3. **Zero measured skill-by-skill uplift:** none of the individual `SKILL.md` files in this repository (`atlas`, `deslop`, `narrate-qa`, `visual-art-direction`, or wrapped `pstack` skills) has a controlled A/B uplift proof showing it outperforms a plain well-scoped frontier prompt on its own. Kept skills earn their spot because upstream `pstack` lacks an equivalent (`atlas`, `narrate-qa`, `visual-art-direction`) or expects a `/deslop` target (`deslop`).
+4. **Scope:** The pilot did not measure the share of tokens spent re-reading context. Ritmo 8 illustrates the workflow and was not part of the timing comparisons.
 
 ---
 
