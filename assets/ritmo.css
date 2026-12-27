@@ -70,13 +70,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--rule-strong);
+  margin-left: auto;
   font-size: .94rem;
 }
 .browse span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .browse a { font-weight: 600; text-decoration: none; }
-.browse a:hover { text-decoration: underline; }
+
 #comandos h3 { margin-top: 2rem; }
 .originals { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: .8rem 1.5rem; }
 .originals li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
@@ -140,7 +139,7 @@
 #outcome.art { background: none; border: none; padding: 0; }
 @media (max-width: 920px) {
   .examples { flex-wrap: wrap; justify-content: space-between; gap: 0; }
-  #choose-example { flex: 1 0 100%; margin: .75rem 0; max-width: 100%; width: 100%; }
+  #choose-example { flex: 1 0 100%; margin: 0 0 .75rem; max-width: 100%; width: 100%; }
   .browse:not([hidden]) { font-size: .85rem; gap: .4rem; }
 }
 
@@ -150,7 +149,9 @@
   text-decoration: none;
   border-bottom: 3px solid transparent;
 }
-.examples a[aria-current] { color: var(--accent); border-color: currentColor; }
+.browse a { padding: .45rem .65rem; font-size: 1.15rem; }
+.browse a:hover { color: var(--accent); }
+#ejemplos:focus { outline: none; }
 #ejemplos > section { padding-block: 2rem; scroll-margin-top: 9rem; }
 #ejemplos { border-bottom: 1px solid var(--rule-strong); }
 .request { max-width: 44ch; font-size: 1.08rem; }
@@ -202,13 +203,8 @@
 
 @media (max-width: 760px) {
   .examples { font-size: .86rem; }
-  .examples a { padding: .7rem .1rem; }
+  .examples > a { padding: .7rem .1rem; }
   #choose-example { font-size: 1rem; }
   #outcome table { font-size: .8rem; }
   #ejemplos > section { scroll-margin-top: 4rem; padding-block: 1.5rem; }
-}
-
-@media (max-width: 420px) {
-  .examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
-  #choose-example { grid-column: 1 / -1; }
 }

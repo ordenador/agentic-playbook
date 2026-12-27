@@ -9,6 +9,8 @@
 
 ### Para empezar · Lista de compras
 
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar), elige qué quieres hacer. Cada categoría reúne tareas relacionadas. Pulsa `/` para buscar entre los 40 ejemplos o usa las flechas junto a la maqueta para cambiar de categoría.
+
 Abre la [lista de compras](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos). Marca el pan y verás que quedan dos productos. Desmárcalo y vuelven a quedar tres. En «Explorar los 40 ejemplos» puedes elegir otra tarea y comparar el pedido con su resultado.
 
 ### Un ejemplo completo · Ritmo 8

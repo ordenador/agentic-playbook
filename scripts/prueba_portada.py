@@ -7,6 +7,58 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_explorer(page, lang):
+    buttons = page.locator("#goals button")
+    expect(buttons).to_have_count(6)
+    seen = []
+    for i in range(6):
+        buttons.nth(i).click()
+        expect(buttons.nth(i)).to_have_attribute("aria-pressed", "true")
+        name = buttons.nth(i).inner_text().lower()
+        expect(page.locator("#verb")).to_have_text(name + ".")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#more-tasks").click()
+        current = page.locator("#task-links a").evaluate_all("links => links.map(a => a.dataset.example)")
+        expect(page.locator("#ejemplos")).to_have_attribute("data-current", current[0])
+        seen.extend(current)
+    assert len(set(seen)) == len(seen) == 40
+    page.locator("#next-goal").click()
+    expect(buttons.first).to_have_attribute("aria-pressed", "true")
+    buttons.first.press("ArrowLeft")
+    expect(buttons.last).to_be_focused()
+    page.locator("#next-goal").click()
+    page.keyboard.press("/")
+    quick = page.locator("#quick-search")
+    expect(quick).to_be_focused()
+    quick.fill("xxxxzz")
+    expect(page.locator("#task-links a")).to_have_count(0)
+    for term in ["video", "crear un video" if lang == "es" else "create a video", "narrate-qa"]:
+        quick.fill(term)
+        expected = "/narrate-qa" if term == "narrate-qa" else "/ketchup-video"
+        expect(page.locator("#task-links code").first).to_have_text(expected)
+    quick.fill("sin jerga")
+    quick.press("Enter")
+    expect(page.locator("#ejemplos")).to_have_attribute("data-current", "bro")
+    quick.fill("")
+    page.locator("#back-goal").click()
+    expect(page.locator("#ejemplos")).to_have_attribute("data-current", "ketchup-video")
+    page.locator("#next-goal").click()
+    if page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+        expect(page.locator("#rotate-hint")).to_be_hidden()
+        expect(page.locator("#turntable .roll")).to_have_count(0)
+    else:
+        expect(page.locator("#rotate-hint")).to_be_visible()
+        area = page.locator("#turntable").bounding_box()
+        x, y = area["x"] + area["width"] / 2, area["y"] + area["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - area["width"] / 2.5, y)
+        page.mouse.up()
+        expect(page.locator("#turntable .roll")).to_be_visible()
+        page.locator("#turntable").dblclick()
+        expect(page.locator("#turntable .roll")).to_be_hidden()
+
+
 def check_examples(page, lang):
     gallery = page.locator("#ejemplos")
     picker = gallery.locator("#choose-example")
@@ -25,19 +77,20 @@ def check_examples(page, lang):
         if panel.get_attribute("id") == "sample":
             assert panel.locator("#outcome").evaluate("el => el.childElementCount > 0"), slug
 
-    page.locator('.examples a[data-example="poteto-mode"]').click()
+    page.locator("#goals button").first.click()
+    page.locator('#task-links a[data-example="poteto-mode"]').click()
     bread = page.locator("#outcome input").first
     bread.check()
     expect(page.locator("#outcome output")).to_contain_text("2")
     bread.uncheck()
     expect(page.locator("#outcome output")).not_to_contain_text("2")
     page.locator("#next").click()
-    expect(gallery).to_have_attribute("data-current", "sharpen")
+    expect(gallery).to_have_attribute("data-current", "make-bot-ui")
     page.locator("#previous").click()
     expect(gallery).to_have_attribute("data-current", "poteto-mode")
-    page.locator('.examples a[data-example="figure-it-out"]').click()
+    picker.select_option("figure-it-out")
     expect(page.locator("#outcome input")).to_have_count(3)
-    page.locator('.examples a[data-example="tdd"]').click()
+    picker.select_option("tdd")
     page.locator("#outcome button").click()
     expect(page.locator("#outcome .fail")).to_contain_text("3 → 2 → 1")
     expect(page.locator("#outcome .pass")).to_contain_text("3 → 2 → 3")
@@ -50,7 +103,7 @@ def check_examples(page, lang):
 
 def check(browser, base, lang, width, scheme):
     context = browser.new_context(viewport={"width": width, "height": 844}, color_scheme=scheme,
-                                  locale=lang, reduced_motion="reduce")
+                                  locale=lang, reduced_motion="reduce" if scheme == "dark" else "no-preference")
     context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
     page = context.new_page()
     errors = []
@@ -64,6 +117,7 @@ def check(browser, base, lang, width, scheme):
         page.locator("[data-theme-toggle]").click()
         page.reload()
         expect(page.locator("html")).to_have_css("color-scheme", "dark")
+    check_explorer(page, lang)
     page.locator('.hero-actions a[href="#instalar"]').click()
     expect(page.locator("#instalar h2")).to_be_in_viewport()
     page.locator("#instalar .copy-request").click()
@@ -106,10 +160,10 @@ def check(browser, base, lang, width, scheme):
     check_examples(page, lang)
     for panel in ("reparto", "prueba", "ritmo", "variantes"):
         if panel in ("reparto", "prueba"):
-            page.locator('.examples a[href="#ritmo"]').click()
+            page.locator("#choose-example").select_option("ketchup-video")
             page.locator(f'#ritmo a[href="#{panel}"]').click()
         else:
-            page.locator(f'.examples a[href="#{panel}"]').click()
+            page.locator("#choose-example").select_option("ketchup-video" if panel == "ritmo" else "narrate-qa")
         expect(page.locator("#" + panel)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if panel == "prueba":

@@ -22,6 +22,7 @@ if (en) {
   for (const [selector, label] of Object.entries({
     '#method nav': 'My workflow in three steps', '#flujo .choices': 'Choose a scenario',
     '.nav-actions': 'Main navigation', '#ejemplos': 'Examples', '.examples': 'Choose an example',
+    '#previous': 'Previous example', '#next': 'Next example',
     '#query': 'Search by phrase or command', '#mode': 'Activation method', '#results': 'Commands and phrases',
     '#ritmo video': 'Narrated Ritmo 8 recap with captions'
   })) document.querySelector(selector).setAttribute('aria-label', label);
@@ -63,20 +64,43 @@ install.after(copyButton(install, en ? 'Copy commands' : 'Copiar comandos'));
 const searchWords = value => normalize(value).split(/[^a-z0-9/-]+/).filter(Boolean);
 const filler = new Set('quiero necesito como puedo un una el la los las de del con para que i want to a an the how can'.split(' '));
 
-function search() {
-  const tokens = searchWords(query.value);
+// Both search boxes rank a command or task name above a mention in a sample request.
+const catalog = new Map(commands.map(item => [item.command.slice(1), item]));
+const shortTasks = {
+  'poteto-mode': en ? 'Build a shopping list' : 'Crear una lista de compras',
+  'ketchup-video': en ? 'Create a narrated video' : 'Crear un video narrado',
+  'make-bot-ui': en ? 'Create a message with buttons' : 'Preparar un mensaje con botones',
+  'visual-art-direction': en ? 'Illustrate a scene' : 'Ilustrar una escena'
+};
+const taskTitle = slug => shortTasks[slug] || examples[slug].task[lang];
+
+function findTasks(value, pool) {
+  const tokens = searchWords(value);
+  if (!tokens.length) return pool;
   const keywords = tokens.filter(word => !filler.has(word));
   const words = keywords.length ? keywords : tokens;
+  const exact = [], byName = [], byExample = [];
+  const matches = text => words.every(word => text.includes(word));
+  for (const slug of pool) {
+    const item = examples[slug];
+    const name = normalize(['/' + slug, taskTitle(slug), item.task[lang]].join(' '));
+    const prompt = item.panel ? document.querySelector('#' + item.panel + ' .request span').textContent : '';
+    const aliases = catalog.get(slug)?.phrases || [];
+    if (words.length === 1 && [slug, '/' + slug].includes(words[0])) exact.push(slug);
+    else if (matches(name)) byName.push(slug);
+    else if (matches(normalize([name, ...aliases, prompt, item[lang]?.[0]].join(' ')))) byExample.push(slug);
+  }
+  return [...exact, ...byName, ...byExample];
+}
+
+function search() {
   results.replaceChildren();
-  const byName = [];
-  const byExample = [];
-  for (const {command, phrases, auto} of commands) {
+  for (const slug of findTasks(query.value, [...catalog.keys()])) {
+    const {command, phrases, auto} = catalog.get(slug);
     if (mode.value && mode.value !== (auto ? 'auto' : 'slash')) continue;
-    const example = examples[command.slice(1)];
+    const example = examples[slug];
     const [prompt, reply] = example[lang];
     const task = example.task[lang];
-    const text = normalize([command, ...phrases, task, prompt].join(' '));
-    if (!words.every(word => text.includes(word))) continue;
     const row = document.createElement('li');
     const name = document.createElement('code');
     const detail = document.createElement('details');
@@ -107,10 +131,8 @@ function search() {
       detail.append(aliases);
     }
     row.append(detail);
-    const matchesName = words.every(word => normalize(command + ' ' + task).includes(word));
-    (matchesName ? byName : byExample).push(row);
+    results.append(row);
   }
-  results.append(...byName, ...byExample);
   results.scrollTop = 0;
   document.querySelector('#count').textContent = results.children.length
     ? results.children.length + (en ? ' of ' : ' de ') + commands.length
@@ -201,13 +223,13 @@ const gallery = document.querySelector('#ejemplos');
 const picker = document.querySelector('#choose-example');
 const sample = document.querySelector('#sample');
 const outcome = document.querySelector('#outcome');
-const ids = Object.keys(examples);
+const ids = goals.flatMap(group => group.tasks);
 function anchor(slug) {
   const panel = examples[slug].panel;
   return panel ? '#' + panel : `?lang=${lang}&example=${slug}#ejemplos`;
 }
 for (const link of document.querySelectorAll('a[data-example]')) link.href = anchor(link.dataset.example);
-const galleryLinks = gallery.querySelectorAll('.examples a');
+
 const groceries = en ? ['Bread', 'Milk', 'Apples'] : ['Pan', 'Leche', 'Manzanas'];
 
 function element(tag, text, className) {
@@ -218,9 +240,13 @@ function element(tag, text, className) {
 }
 
 picker.setAttribute('aria-label', en ? 'Choose an example' : 'Elige un ejemplo');
-for (const slug of ids) {
-  picker.add(new Option(examples[slug].task[lang] + '  ·  /' + slug, slug));
-}
+const syncExplorer = setupExplorer(slug => {
+  const url = new URL(location.href);
+  url.searchParams.set('example', slug);
+  url.hash = 'explorar';
+  if (url.href !== location.href) history.pushState(null, '', url);
+  followLink(false);
+});
 picker.addEventListener('change', () => {
   visitExample(anchor(picker.value));
   picker.selectedIndex = 0;
@@ -289,7 +315,8 @@ function testCounter() {
   steps.append(element('span', en ? 'Start' : 'Inicio'), element('span', en ? 'Check' : 'Marcar'),
     element('span', en ? 'Uncheck' : 'Desmarcar'));
   output.textContent = en ? 'Expected · 3 → 2 → 3' : 'Esperado · 3 → 2 → 3';
-  run.onclick = () => {
+  run.onclick = async () => {
+    run.disabled = true;
     const items = [false, false, false];
     const old = [3], fixed = [3];
     for (const checked of [true, false]) {
@@ -297,12 +324,22 @@ function testCounter() {
       old.push(old.at(-1) - 1);
       fixed.push(items.filter(item => !item).length);
     }
-    output.replaceChildren();
-    for (const values of [old, fixed]) {
-      const pass = values.join() === '3,2,3';
-      const label = pass ? (en ? 'Fixed · Pass' : 'Corregida · Pasa') : (en ? 'Original · Fail' : 'Original · Falla');
-      output.append(element('div', label + ' · ' + values.join(' → '), pass ? 'pass' : 'fail'));
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let i = animate ? 0 : 2; i <= 2; i++) {
+      if (!run.isConnected) return;
+      for (const [j, step] of [...steps.children].entries()) step.classList.toggle('active', i === j);
+      output.replaceChildren();
+      for (const values of [old, fixed]) {
+        const pass = values.join() === '3,2,3';
+        const name = pass ? (en ? 'Fixed' : 'Corregida') : 'Original';
+        const result = pass ? (en ? 'Pass' : 'Pasa') : (en ? 'Fail' : 'Falla');
+        const label = i === 2 ? name + ' · ' + result : name;
+        output.append(element('div', label + ' · ' + values.slice(0, i + 1).join(' → '), i === 2 ? (pass ? 'pass' : 'fail') : ''));
+      }
+      if (i < 2) await new Promise(resolve => setTimeout(resolve, 720));
     }
+    run.disabled = false;
+    run.textContent = en ? 'Run again' : 'Volver a probar';
   };
   outcome.append(steps, output, run);
 }
@@ -345,7 +382,9 @@ function showSample(slug) {
     case 'test': return testCounter();
     case 'rule': return combinations();
     case 'art':
-      outcome.append(document.querySelector('.intro img').cloneNode());
+      const illustration = document.querySelector('#art-example').content.querySelector('img').cloneNode();
+      if (en) illustration.alt = illustration.dataset.enAlt;
+      outcome.append(illustration);
       return;
   }
   const rows = element(example.view === 'steps' || example.view === 'flow' ? 'ol' : 'ul');
@@ -382,7 +421,7 @@ function showSample(slug) {
   }
 }
 
-function followLink() {
+function followLink(scroll = true) {
   const hash = location.hash;
   const params = new URLSearchParams(location.search);
   params.set('lang', en ? 'es' : 'en');
@@ -390,7 +429,7 @@ function followLink() {
   const target = document.getElementById(hash.slice(1));
   if (target?.closest('#method')) document.querySelector('#method').open = true;
   const panelId = target?.closest('#ejemplos > section')?.id;
-  const choice = hash === '#ejemplos' && params.get('example');
+  const choice = (hash === '#ejemplos' || hash === '#explorar') && params.get('example');
   const slug = ids.includes(choice) ? choice : panelId && ids.find(key => examples[key].panel === panelId);
   if (!slug && gallery.dataset.current) {
     if (target) target.scrollIntoView({behavior: 'instant'});
@@ -400,10 +439,7 @@ function followLink() {
   const panel = examples[current].panel;
   for (const section of gallery.querySelectorAll(':scope > section')) section.hidden = section.id !== (panel || 'sample');
   if (!panel) showSample(current);
-  for (const link of galleryLinks) {
-    if (link.getAttribute('href') === anchor(current)) link.setAttribute('aria-current', 'true');
-    else link.removeAttribute('aria-current');
-  }
+  syncExplorer(current);
   gallery.dataset.current = current;
   const i = ids.indexOf(current);
   document.querySelector('#position').textContent = (i + 1) + (en ? ' of ' : ' de ') + ids.length;
@@ -415,8 +451,8 @@ function followLink() {
   }
   if (hash === '#tocar') demo.open = true;
   if (hash === '#casos') cases.open = true;
-  const destination = slug && !target?.closest('details') ? gallery : target;
-  destination?.scrollIntoView({behavior: 'instant'});
+  const destination = slug && hash !== '#explorar' && !target?.closest('details') ? gallery : target;
+  if (scroll) destination?.scrollIntoView({behavior: 'instant'});
 }
 // Keep the search and interactive examples on the page when following a shared link.
 function visitExample(href) {
@@ -428,10 +464,11 @@ function visitExample(href) {
 
 document.addEventListener('click', event => {
   if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest('.examples a, .browse a, .originals a, #results a, #outcome.menu a');
+  const link = event.target.closest('#task-links a, .browse a, .originals a, #results a, #outcome.menu a');
   if (!link) return;
   event.preventDefault();
   visitExample(link.href);
+  if (link.closest('#task-links, #results, .originals')) gallery.focus({preventScroll: true});
 });
 window.addEventListener('popstate', followLink);
 followLink();
