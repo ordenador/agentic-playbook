@@ -118,7 +118,7 @@ def render(slides, folder, *, english=False, voice=None):
     if not english:
         for name in ('inicio.webp', 'paso-8.webp'):
             (dest / name).write_bytes((folder / name).read_bytes())
-    slides[0].save(dest / f'{stem}.webp', quality=92)
+        slides[0].save(dest / 'ritmo.webp', quality=92)
     (dest / f'{stem}.mp4').write_bytes(output.read_bytes())
 
 

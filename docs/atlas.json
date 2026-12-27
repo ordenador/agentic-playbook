@@ -21,15 +21,16 @@
    "layer": "site",
    "name": "Portada",
    "tech": "HTML y JavaScript",
-   "role": "Explica el método y busca comandos",
+   "role": "Muestra con animaciones qué hace cada comando",
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
-   "does": ["Permite probar una lista de compras", "Busca comandos por nombre o por frase", "Muestra cómo instalar"],
+   "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Busca comandos por nombre o por frase", "Muestra cómo instalar"],
    "does_not": ["No guarda frases ni reglas personales"],
    "evidence": [
-    {"claim": "Muestra un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "app.js#function showSample", "test": "scripts/prueba_portada.py#def check_examples"},
-    {"claim": "Agrupa las tareas en seis categorías con maquetas que se pueden girar", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
-    {"claim": "Busca ejemplos en español e inglés y reproduce el video", "code": "app.js#function search", "test": "scripts/prueba_portada.py#def check"},
+    {"claim": "Anima un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "scenes.js#const scenes", "test": "scripts/prueba_portada.py#def check_scenes"},
+    {"claim": "Cada animación se puede pausar, repetir y ver paso a paso", "code": "explore.js#class Player", "test": "scripts/prueba_portada.py#def check_player"},
+    {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
+    {"claim": "Busca ejemplos en español e inglés", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
     {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-27: catalog.py --check pasa con 36 comandos"}
    ],
    "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "La instalación y los comandos siguen funcionando."}
@@ -37,14 +38,15 @@
   {
    "id": "demo",
    "layer": "site",
-   "name": "Ritmo 8",
+   "name": "Demos",
    "tech": "HTML y Web Audio",
-   "role": "Ejemplo pequeño para practicar",
+   "role": "Lista de compras y Ritmo 8, para practicar",
    "state": "done",
-   "purpose": "Da un caso real para probar un arreglo y su prueba.",
-   "does": ["Toca un patrón de 16 botones", "Restablece el patrón inicial"],
-   "does_not": ["No comprueba la calidad del audio"],
+   "purpose": "Dan un caso pequeño para probar un arreglo y su prueba.",
+   "does": ["Cuenta los productos que faltan", "Toca un patrón de 16 botones y lo restablece"],
+   "does_not": ["No guardan lo que marcas", "No comprueban la calidad del audio"],
    "evidence": [
+    {"claim": "El contador sigue a cada producto que marcas o desmarcas", "code": "demo/compras.html#function recount", "test": "scripts/prueba_compras.py#def check_items"},
     {"claim": "Restablecer recupera los 16 botones", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def check_pads"}
    ],
    "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "Se pierde la práctica, no el resto."}
@@ -76,7 +78,8 @@
    "does": ["Enlaza solo los agentes que ya tienes", "Conserva tus reglas al actualizar", "Retira solo lo que instaló"],
    "does_not": ["No crea carpetas de agentes ausentes"],
    "evidence": [
-    {"claim": "Conserva las reglas propias y las skills ajenas", "code": "install.sh#is_owned_skill", "test": "scripts/test_install.sh#CUSTOM_OVERRIDE=keep"}
+    {"claim": "Conserva las reglas propias y las skills ajenas", "code": "install.sh#is_owned_skill", "test": "scripts/test_install.sh#CUSTOM_OVERRIDE=keep"},
+    {"claim": "El adaptador instalado pide leer tus reglas una vez por sesión", "code": "pstack/adapter.md#**Personal rules:**", "test": "scripts/test_install.sh#adapter should ask to read overrides.md"}
    ],
    "deploy": {"layer": "Equipo de la persona", "kind": "Script", "network": "Git, solo con --pstack", "if_it_fails": "Lo que ya estaba instalado queda igual."}
   },
@@ -178,7 +181,7 @@
  ],
  "edges": [
   {"from": "person", "to": "home", "label": "lee", "purpose": "conoce el método"},
-  {"from": "person", "to": "demo", "label": "practica", "purpose": "prueba Restablecer"},
+  {"from": "person", "to": "demo", "label": "practica", "purpose": "prueba la lista o Restablecer"},
   {"from": "person", "to": "installer", "label": "install.sh", "purpose": "instala o retira"},
   {"from": "home", "to": "lab", "label": "enlaza", "purpose": "lleva al simulador"},
   {"from": "installer", "to": "skills", "label": "copia", "purpose": "las deja disponibles"},
@@ -300,10 +303,11 @@
    "name": "Demostrar que una prueba detecta fallos",
    "area": "Medir",
    "state": "done",
-   "detail": "16 copias con un fallo a propósito cada una.",
+   "detail": "6 copias de la lista y 16 de Ritmo 8, con un fallo a propósito cada una.",
    "nodes": ["demo"],
    "evidence": [
-    {"claim": "Detecta los 16 fallos inducidos", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def compare"}
+    {"claim": "Detecta los 6 fallos de la lista", "code": "demo/compras.html#function recount", "test": "scripts/prueba_compras.py#def compare"},
+    {"claim": "Detecta los 16 fallos de Ritmo 8", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def compare"}
    ]
   },
   {
