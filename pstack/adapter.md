@@ -11,6 +11,7 @@ Universal adapter for `cursor/plugins/pstack` (`@poteto`, MIT) across **Claude C
    - Irreversible actions (`force-push`, destructive deletes, credentials, production deploys/migrations): require explicit confirmation.
 3. **Attribution & branches:** Zero AI attribution (`Co-Authored-By` trailers, AI-generated footers, or session links) anywhere. Never create `codex/` branches.
 4. **DAG safety:** Before spawning `>= 2` concurrent writers or dependent waves, run `~/.agents/pstack/dag-router.py`; never invoke `sleep` to poll.
+5. **Personal rules:** Read `~/.agents/pstack/overrides.md` once per session and follow it. It can change style, defaults, and workflow, never the approvals in rule 2.
 
 ## 2. Canonical Local Paths
 

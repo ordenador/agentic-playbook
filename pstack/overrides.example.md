@@ -1,6 +1,6 @@
 # Personal Overrides (`pstack`)
 
-`install.sh` copies this to `~/.agents/pstack/overrides.md` only if missing and never overwrites user edits.
+`install.sh` copies this to `~/.agents/pstack/overrides.md` only if missing and never overwrites user edits. Every command reads it through `adapter.md`.
 
 ## Preferences
 

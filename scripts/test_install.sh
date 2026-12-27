@@ -124,6 +124,8 @@ check_summary "35 of 36 wrappers to install" --pstack --dry-run
 check_summary "35 of 36 wrappers installed" --pstack
 grep -q 'CUSTOM_OVERRIDE=keep' "$H5/.agents/pstack/overrides.md"
 grep -q 'CUSTOM_MODEL=keep' "$H5/.agents/pstack/models.md"
+# Keeping the preferences is not enough: the adapter has to send every command to read them.
+assert_eq "1" "$(grep -c 'Read .*overrides\.md.* once per session' "$H5/.agents/pstack/adapter.md")" "adapter should ask to read overrides.md"
 grep -q 'custom foreign skill' "$H5/.agents/skills/tdd/SKILL.md"
 grep -q 'custom foreign skill' "$H5/.agents/skills/narrate-qa/SKILL.md"
 
