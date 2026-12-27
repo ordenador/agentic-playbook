@@ -9,10 +9,10 @@
   <link rel="icon" href="assets/icon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Agentic Playbook · Cómo trabajo con agentes">
-  <meta property="og:description" content="Busca comandos, simula conflictos y compara el tiempo y el costo de trabajar con uno o dos agentes.">
+  <meta property="og:description" content="Descubre qué pedirle a un agente con una lista de compras, una caja de ritmos y ejemplos que puedes probar.">
   <meta property="og:url" content="https://ordenador.cl/agentic-playbook/">
-  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/taller.webp">
-  <meta name="description" content="Explora 36 comandos con ejemplos en español e inglés. Mira un video, prueba una caja de ritmos y compara resultados.">
+  <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/compras.webp">
+  <meta name="description" content="Prueba 40 ejemplos de tareas para agentes en español e inglés, desde una lista de compras hasta un video narrado.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assets/ritmo.css">
 </head>
@@ -53,45 +53,54 @@
       <div class="container intro">
         <div>
           <h1><span data-en="Commands">Comandos</span> <em data-en="in action.">en acción.</em></h1>
-          <p class="hero-lead" data-en="See how I work with coding agents. Try my commands on Ritmo 8, a drum machine built just for these examples.">Así trabajo con agentes de programación. Prueba mis comandos con Ritmo 8, una caja de ritmos creada para estos ejemplos.</p>
+          <p class="hero-lead" data-en="What can a coding agent do for you? Start with a shopping list. Try the examples without installing anything or running an agent.">¿Qué puede hacer por ti un agente de programación? Empieza con una lista de compras. Prueba los ejemplos sin instalar nada ni ejecutar un agente.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#ejemplos" data-en="See examples">Ver ejemplos</a>
+            <a class="btn btn-primary" href="#ejemplos" data-en="Try an example">Probar un ejemplo</a>
             <a class="text-link" href="#instalar" data-en="How to install →">Cómo instalar →</a>
           </div>
         </div>
-        <figure class="workshop">
-          <img class="art" width="1122" height="512" src="assets/img/taller.webp" data-en-alt="One agent builds the instrument while the other makes the cover." alt="Un agente construye el instrumento y el otro prepara la portada.">
-          <figcaption>
-            <span class="build"><b data-en="Instrument">Instrumento</b>
-              <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M74 2Q28 4 16 51M12 37l4 15 13-9"/></svg>
-            </span>
-            <span class="cover"><b data-en="Cover">Portada</b>
-              <svg viewBox="0 0 78 55" aria-hidden="true"><path d="M4 3Q59 1 72 49M59 42l14 9 3-15"/></svg>
-            </span>
-          </figcaption>
-        </figure>
+        <img class="art" width="1860" height="846" src="assets/img/compras.webp" data-en-alt="Two wooden helpers check bread, milk and an apple against a shopping list." alt="Dos ayudantes de madera revisan la lista con pan, leche y una manzana.">
       </div>
     </section>
 
     <section class="container" id="ejemplos" aria-label="Ejemplos">
       <nav class="examples" aria-label="Elige un ejemplo">
+        <a href="?example=poteto-mode#ejemplos" data-example="poteto-mode" data-en="Shopping">Compras</a>
+        <a href="?example=bro#ejemplos" data-example="bro" data-en="Plain words">En simple</a>
+        <a href="?example=figure-it-out#ejemplos" data-example="figure-it-out" data-en="Plan">Plan</a>
+        <a href="?example=tdd#ejemplos" data-example="tdd" data-en="Tests">Pruebas</a>
         <a href="#ritmo" data-en="Video">Video</a>
-        <a href="#reparto" data-en="Work plan">Plan</a>
-        <a href="#prueba" data-en="Tests">Pruebas</a>
         <a href="#variantes" data-en="Design">Diseño</a>
+        <select id="choose-example" aria-label="Ver todos los ejemplos" hidden>
+          <option value="" disabled selected data-en="Browse all 40 examples">Explorar los 40 ejemplos</option>
+        </select>
       </nav>
+      <section id="sample" hidden>
+        <div class="hero-grid">
+          <div>
+            <h2 id="sample-title" aria-live="polite"></h2>
+            <p class="request"><code></code> <span></span></p>
+            <p id="explanation"></p>
+          </div>
+          <div>
+            <strong class="sample-label" data-en="Sample result">Ejemplo de resultado</strong>
+            <div id="outcome"></div>
+          </div>
+        </div>
+      </section>
       <section id="ritmo">
         <div class="hero-grid">
           <div>
             <h2 data-en="Show me what changed">Muéstrame qué cambió</h2>
-            <p class="request"><code>/ketchup-video</code> <span data-en="Record demo/index.html with narration. Add a snare hit on step 8, play the beat and show what Reset does.">Graba demo/index.html con voz. Añade un golpe de caja en el paso 8, reproduce el ritmo y muestra qué hace Restablecer.</span></p>
+            <p class="request"><code>/ketchup-video</code> <span data-en="Make a narrated video of Ritmo 8. Tap the last square in the bottom row, press Play, then Reset.">Graba un video narrado de Ritmo 8. Toca la última casilla de la fila de abajo, pulsa Reproducir y luego Restablecer.</span></p>
             <a download href="assets/media/ritmo.mp4" data-en="Download MP4 · 17.5 s">Descargar MP4 · 17,5 s</a>
           </div>
           <video controls playsinline preload="metadata" width="1280" height="720" poster="assets/media/ritmo.webp" aria-label="Resumen narrado de Ritmo 8 con subtítulos" src="assets/media/ritmo.mp4"></video>
         </div>
+        <p><a href="#reparto" data-en="How was the work split?">¿Cómo se repartió el trabajo?</a> · <a href="#prueba" data-en="What did the video miss?">¿Qué se le escapó al video?</a></p>
         <details id="tocar">
           <summary data-en="Try Ritmo 8 with sound">Probar Ritmo 8 con sonido</summary>
-          <p data-en="Turn on snare step 8, press Play, then Reset. Did the original four hits return?">Activa el paso 8 de la caja, pulsa Reproducir y después Restablecer. ¿Volvieron los cuatro golpes?</p>
+          <p data-en="Tap the bottom right square, press Play, then Reset. Did the original four lights return?">Toca la casilla inferior derecha, pulsa Reproducir y después Restablecer. ¿Volvieron a encenderse las cuatro casillas iniciales?</p>
           <iframe title="Ritmo 8 · Caja de ritmos interactiva" data-src="demo/index.html"></iframe>
           <a href="demo/index.html" data-en="Open the instrument in a new page →">Abrir el instrumento en su propia página →</a>
         </details>
@@ -100,7 +109,7 @@
         <div class="hero-grid">
           <div>
             <h2 data-en="Split the work">Reparte el trabajo</h2>
-            <p class="request"><code>/pstack-swarm</code> <span data-en="Plan the instrument, cover and video. What can two agents do at the same time?">Planifica el instrumento, la portada y el video. ¿Qué pueden hacer dos agentes a la vez?</span></p>
+            <p class="request"><code>/pstack-swarm</code> <span data-en="I need a drum machine, a cover and a video of both. What can two agents do at the same time?">Necesito una caja de ritmos, su portada y un video de ambas. ¿Qué pueden hacer dos agentes a la vez?</span></p>
             <a href="dag-lab.html#simulador" data-en="Try the simulator (Spanish) →">Probar el simulador →</a>
           </div>
           <figure class="routing">
@@ -118,7 +127,7 @@
           <div>
             <h2 data-en="What did the video miss?">¿Qué se le escapó al video?</h2>
             <p class="request"><code>/show-me-your-work</code> <span data-en="Compare the video walkthrough with a test that changes and resets each pad separately.">Compara la prueba del video con una que cambie y restablezca cada botón por separado.</span></p>
-            <p data-en="In each of 16 copies, Reset skipped a different pad. The video only changed one pad, so it caught just one bug.">En cada una de las 16 copias, Restablecer omitía un botón distinto. El video solo cambió un botón y detectó un fallo.</p>
+            <p data-en="I made 16 copies of a drum machine. Each had one button that failed to reset. The video only changed one button, so it caught just one bug.">Hice 16 copias de una caja de ritmos. En cada una fallaba un botón distinto al restablecer. El video solo cambió un botón y detectó un fallo.</p>
           </div>
           <figure class="coverage">
             <figcaption data-en="Bugs found across 16 copies">Fallos detectados en las 16 copias</figcaption>
@@ -147,16 +156,21 @@
         <div class="hero-grid">
           <div>
             <h2 data-en="Compare three designs">Compara tres diseños</h2>
-            <p class="request"><code>/narrate-qa</code> <span data-en="Show three ways to mark the active beats in an eight-step kick track.">Muéstrame tres formas de marcar los golpes activos en una pista de bombo de ocho pasos.</span></p>
-            <p data-en="Try toggling any step. All three designs show the same beat.">Toca cualquier paso. Las tres versiones muestran el mismo ritmo.</p>
+            <p class="request"><code>/narrate-qa</code> <span data-en="Show three ways to highlight which of eight buttons are on.">Muéstrame tres formas de indicar cuáles de los ocho botones están encendidos.</span></p>
+            <p data-en="Tap any button. All three designs show the same selection.">Toca cualquier botón. Los tres diseños muestran la misma selección.</p>
           </div>
           <div id="patterns"></div>
         </div>
       </section>
+      <div class="browse" hidden>
+        <a id="previous" data-en="← Previous">← Anterior</a>
+        <span id="position"></span>
+        <a id="next" data-en="Next example →">Siguiente ejemplo →</a>
+      </div>
     </section>
     <section class="section container" id="comandos">
       <h2 data-en="What do you want to do?">¿Qué quieres hacer?</h2>
-      <p data-en="Search by task or command. Open a result to see what to ask, copy the request and read a sample answer.">Busca por tarea o comando. Abre un resultado para ver qué pedir, copiar el pedido y leer una respuesta de ejemplo.</p>
+      <p data-en="Search the 36 commands by task or name. Each example includes a request you can copy and a sample result.">Busca entre los 36 comandos por tarea o nombre. Cada ejemplo incluye un pedido que puedes copiar y una muestra del resultado.</p>
       <div class="finder">
         <input id="query" type="search" aria-label="Buscar por frase o comando" placeholder="Prueba «hacer un video» o «ponme al día»">
         <select id="mode" aria-label="Forma de activación">
@@ -165,6 +179,13 @@
         <output id="count" for="query mode"></output>
       </div>
       <ul id="results" tabindex="0" aria-label="Comandos y frases"></ul>
+      <h3 data-en="Four original skills">Cuatro habilidades propias</h3>
+      <ul class="originals">
+        <li><a href="?example=atlas#ejemplos" data-example="atlas" data-en="Map an app">Ver el mapa de una aplicación</a> <code>/atlas</code></li>
+        <li><a href="?example=deslop#ejemplos" data-example="deslop" data-en="Simplify code">Simplificar código</a> <code>/deslop</code></li>
+        <li><a href="#variantes" data-en="Compare three designs">Comparar tres diseños</a> <code>/narrate-qa</code></li>
+        <li><a href="?example=visual-art-direction#ejemplos" data-example="visual-art-direction" data-en="Illustrate a scene">Ilustrar una escena</a> <code>/visual-art-direction</code></li>
+      </ul>
       <p><span data-en="36 commands adapted from">36 comandos adaptados de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=" by Lauren Tan.">, de Lauren Tan.</span>
       <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/aliases.tsv" data-en="View the command list on GitHub">Ver el catálogo en GitHub</a></p>
     </section>

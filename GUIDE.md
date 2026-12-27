@@ -7,6 +7,10 @@
 3. Si dos tareas tienen rutas distintas, reviso dependencias y recursos exclusivos antes de repartirlas. En el [laboratorio](dag-lab.html#simulador), prueba el puerto compartido incluso con copias de trabajo aisladas.
 4. Verifico el resultado integrado y comparo el tiempo y el costo estimado con un solo agente.
 
+### Para empezar · Lista de compras
+
+Abre la [lista de compras](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos). Marca el pan y verás que quedan dos productos. Desmárcalo y vuelven a quedar tres. En «Explorar los 40 ejemplos» puedes elegir otra tarea y comparar el pedido con su resultado.
+
 ### Un ejemplo completo · Ritmo 8
 
 En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#ejemplos) puedes copiar pedidos, ver el [MP4 narrado de /ketchup-video](assets/media/ritmo.mp4) y probar el cambio en el [instrumento](demo/index.html). Pulsa **Reproducir**, activa la caja en el paso 8 y pulsa **Restablecer**. Deben quedar activos el bombo en 1 y 5 y la caja en 3 y 7, con la reproducción detenida.

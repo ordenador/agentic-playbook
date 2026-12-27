@@ -7,6 +7,47 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_examples(page, lang):
+    gallery = page.locator("#ejemplos")
+    picker = gallery.locator("#choose-example")
+    expect(picker.locator("option:not([disabled])")).to_have_count(40)
+    # Visit every example, including the ones that share a panel.
+    slugs = picker.locator("option:not([disabled])").evaluate_all("opts => opts.map(o => o.value)")
+    assert len(set(slugs)) == 40
+    for slug in slugs:
+        picker.select_option(slug)
+        expect(gallery).to_have_attribute("data-current", slug)
+        panel = gallery.locator(":scope > section:visible")
+        expect(panel).to_have_count(1)
+        expect(panel.locator(".request code")).to_have_text("/" + slug)
+        assert panel.locator(".request span").inner_text().strip(), slug
+        assert panel.evaluate("el => el.scrollWidth <= el.clientWidth"), slug
+        if panel.get_attribute("id") == "sample":
+            assert panel.locator("#outcome").evaluate("el => el.childElementCount > 0"), slug
+
+    page.locator('.examples a[data-example="poteto-mode"]').click()
+    bread = page.locator("#outcome input").first
+    bread.check()
+    expect(page.locator("#outcome output")).to_contain_text("2")
+    bread.uncheck()
+    expect(page.locator("#outcome output")).not_to_contain_text("2")
+    page.locator("#next").click()
+    expect(gallery).to_have_attribute("data-current", "sharpen")
+    page.locator("#previous").click()
+    expect(gallery).to_have_attribute("data-current", "poteto-mode")
+    page.locator('.examples a[data-example="figure-it-out"]').click()
+    expect(page.locator("#outcome input")).to_have_count(3)
+    page.locator('.examples a[data-example="tdd"]').click()
+    page.locator("#outcome button").click()
+    expect(page.locator("#outcome .fail")).to_contain_text("3 → 2 → 1")
+    expect(page.locator("#outcome .pass")).to_contain_text("3 → 2 → 3")
+    picker.select_option("make-bot-ui")
+    page.locator("#outcome input").first.check()
+    expect(page.locator("#outcome output")).to_contain_text("Pan" if lang == "es" else "Bread")
+    picker.select_option("create-formal-verification-skill")
+    expect(page.locator("#outcome tbody tr")).to_have_count(8)
+
+
 def check(browser, base, lang, width, scheme):
     context = browser.new_context(viewport={"width": width, "height": 844}, color_scheme=scheme,
                                   locale=lang, reduced_motion="reduce")
@@ -29,6 +70,12 @@ def check(browser, base, lang, width, scheme):
     assert page.evaluate("navigator.clipboard.readText()") == page.locator("#instalar pre").text_content()
     rows = page.locator("#results li")
     expect(rows).to_have_count(36)
+    if width == 1280 and scheme == "light":
+        for row in rows.all():
+            slug = row.locator("code").inner_text().removeprefix("/")
+            row.locator("summary").click()
+            row.locator("a").click()
+            expect(page.locator("#ejemplos")).to_have_attribute("data-current", slug)
     for selector in ("summary", "details p:first-of-type"):
         texts = rows.locator(selector).all_text_contents()
         assert len(texts) == 36 and all(text.strip() for text in texts)
@@ -39,6 +86,11 @@ def check(browser, base, lang, width, scheme):
     ]:
         page.locator("#query").fill(term)
         expect(rows.first.locator("code")).to_have_text(command)
+    rows.first.locator("summary").click()
+    rows.first.locator("a").click()
+    expect(page.locator("#ejemplos")).to_have_attribute("data-current", "bro")
+    page.reload()
+    expect(page.locator("#ejemplos")).to_have_attribute("data-current", "bro")
     page.locator("#query").fill("video")
     expect(rows.first.locator("code")).to_have_text("/ketchup-video")
     page.locator("#query").fill("/ketchup-video")
@@ -51,8 +103,13 @@ def check(browser, base, lang, width, scheme):
         page.locator("#mode").select_option(mode)
         expect(rows).to_have_count(count)
 
+    check_examples(page, lang)
     for panel in ("reparto", "prueba", "ritmo", "variantes"):
-        page.locator(f'.examples a[href="#{panel}"]').click()
+        if panel in ("reparto", "prueba"):
+            page.locator('.examples a[href="#ritmo"]').click()
+            page.locator(f'#ritmo a[href="#{panel}"]').click()
+        else:
+            page.locator(f'.examples a[href="#{panel}"]').click()
         expect(page.locator("#" + panel)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if panel == "prueba":

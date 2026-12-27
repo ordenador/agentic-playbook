@@ -59,13 +59,6 @@ for (const p of document.querySelectorAll('.request')) p.after(copyButton(p));
 const install = document.querySelector('#instalar pre');
 install.after(copyButton(install, en ? 'Copy commands' : 'Copiar comandos'));
 
-const targets = {
-  '/ketchup-video': ['#ritmo', en ? 'Watch video' : 'Ver el video'],
-  '/tdd': ['#casos', en ? 'Explore 16 bugs' : 'Explorar los 16 fallos'],
-  '/show-me-your-work': ['#prueba', en ? 'Compare tests' : 'Comparar las pruebas'],
-  '/pstack-swarm': ['#reparto', en ? 'See the plan' : 'Ver el plan']
-};
-
 // Match everyday requests as well as exact command names and trigger phrases.
 const searchWords = value => normalize(value).split(/[^a-z0-9/-]+/).filter(Boolean);
 const filler = new Set('quiero necesito como puedo un una el la los las de del con para que i want to a an the how can'.split(' '));
@@ -100,11 +93,10 @@ function search() {
     request.textContent = command + ' ' + prompt;
     result.textContent = (en ? 'Sample result — ' : 'Resultado de ejemplo — ') + reply;
     detail.append(title, request, copyButton(request), result);
-    if (targets[command]) {
-      const link = document.createElement('a');
-      [link.href, link.textContent] = targets[command];
-      detail.append(link);
-    }
+    const link = document.createElement('a');
+    link.href = anchor(command.slice(1));
+    link.textContent = en ? 'See visual example →' : 'Ver ejemplo visual →';
+    detail.append(link);
     if (phrases.length) {
       const aliases = document.createElement('p');
       aliases.className = 'aliases';
@@ -126,7 +118,6 @@ function search() {
 }
 query.addEventListener('input', search);
 mode.addEventListener('change', search);
-search();
 
 demo.addEventListener('toggle', () => {
   if (demo.open) {
@@ -205,27 +196,243 @@ describeOmission(firstPad);
 const cases = document.querySelector('#casos');
 cases.hidden = false;
 
-const links = document.querySelectorAll('.examples a');
+// The four original demonstrations keep their URLs. Other examples share one stage.
+const gallery = document.querySelector('#ejemplos');
+const picker = document.querySelector('#choose-example');
+const sample = document.querySelector('#sample');
+const outcome = document.querySelector('#outcome');
+const ids = Object.keys(examples);
+function anchor(slug) {
+  const panel = examples[slug].panel;
+  return panel ? '#' + panel : `?lang=${lang}&example=${slug}#ejemplos`;
+}
+for (const link of document.querySelectorAll('a[data-example]')) link.href = anchor(link.dataset.example);
+const galleryLinks = gallery.querySelectorAll('.examples a');
+const groceries = en ? ['Bread', 'Milk', 'Apples'] : ['Pan', 'Leche', 'Manzanas'];
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+picker.setAttribute('aria-label', en ? 'Choose an example' : 'Elige un ejemplo');
+for (const slug of ids) {
+  picker.add(new Option(examples[slug].task[lang] + '  ·  /' + slug, slug));
+}
+picker.addEventListener('change', () => {
+  visitExample(anchor(picker.value));
+  picker.selectedIndex = 0;
+});
+picker.hidden = gallery.querySelector('.browse').hidden = false;
+
+function shoppingList(view) {
+  const list = element('fieldset');
+  const legend = view === 'bot' ? (en ? 'What should we buy?' : '¿Qué compramos?')
+    : (en ? 'Shopping list' : 'Lista de compras');
+  list.append(element('legend', legend));
+  const output = element('output');
+  const boxes = groceries.map((name, i) => {
+    const label = element('label');
+    const input = element('input');
+    input.type = 'checkbox';
+    input.checked = view === 'bot' && i > 0;
+    label.append(input, element('span', name));
+    list.append(label);
+    return input;
+  });
+  function update() {
+    const chosen = groceries.filter((_, i) => boxes[i].checked);
+    const left = groceries.length - chosen.length;
+    if (view === 'bot') {
+      output.textContent = chosen.length
+        ? (en ? 'Draft · Please buy ' : 'Borrador · Compra ') + new Intl.ListFormat(lang).format(chosen) + '.'
+        : (en ? 'Select at least one item.' : 'Elige al menos un producto.');
+    } else if (view === 'count') {
+      output.textContent = en ? `3 items − ${chosen.length} bought = ${left} left`
+        : `3 productos − ${chosen.length} = ${left} por comprar`;
+    } else {
+      output.textContent = left ? (en ? `${left} of 3 left` : `Pendientes · ${left} de 3`)
+        : (en ? 'All done!' : '¡Compra completa!');
+    }
+  }
+  list.addEventListener('change', update);
+  update();
+  if (view === 'list') list.querySelector('legend').after(output);
+  else list.append(output);
+  outcome.append(list);
+}
+
+function states() {
+  const steps = element('div', undefined, 'states');
+  const needed = element('span', en ? 'Needed' : 'Pendiente');
+  const bought = element('span', en ? 'Bought' : 'Comprado');
+  const direction = element('span');
+  const toggle = element('button');
+  function draw(done) {
+    needed.classList.toggle('active', !done);
+    bought.classList.toggle('active', done);
+    direction.textContent = done ? '←' : '→';
+    toggle.textContent = done ? (en ? 'Undo purchase' : 'Deshacer compra') : (en ? 'Mark bread as bought' : 'Marcar pan comprado');
+    toggle.onclick = () => draw(!done);
+  }
+  draw(false);
+  steps.append(needed, direction, bought);
+  outcome.append(steps, toggle);
+}
+
+function testCounter() {
+  const run = element('button', en ? 'Run both tests' : 'Probar las dos versiones');
+  const output = element('output');
+  const steps = element('div', undefined, 'states');
+  steps.append(element('span', en ? 'Start' : 'Inicio'), element('span', en ? 'Check' : 'Marcar'),
+    element('span', en ? 'Uncheck' : 'Desmarcar'));
+  output.textContent = en ? 'Expected · 3 → 2 → 3' : 'Esperado · 3 → 2 → 3';
+  run.onclick = () => {
+    const items = [false, false, false];
+    const old = [3], fixed = [3];
+    for (const checked of [true, false]) {
+      items[0] = checked;
+      old.push(old.at(-1) - 1);
+      fixed.push(items.filter(item => !item).length);
+    }
+    output.replaceChildren();
+    for (const values of [old, fixed]) {
+      const pass = values.join() === '3,2,3';
+      const label = pass ? (en ? 'Fixed · Pass' : 'Corregida · Pasa') : (en ? 'Original · Fail' : 'Original · Falla');
+      output.append(element('div', label + ' · ' + values.join(' → '), pass ? 'pass' : 'fail'));
+    }
+  };
+  outcome.append(steps, output, run);
+}
+
+function combinations() {
+  const table = element('table');
+  table.createCaption().textContent = en ? '0 ≤ remaining ≤ 3' : '0 ≤ pendientes ≤ 3';
+  const header = table.createTHead().insertRow();
+  for (const name of [...groceries, en ? 'Left' : 'Faltan']) header.append(element('th', name));
+  const body = table.createTBody();
+  for (let mask = 0; mask < 8; mask++) {
+    const row = body.insertRow();
+    let left = 3;
+    groceries.forEach((_, i) => {
+      const checked = mask & (1 << i);
+      if (checked) left--;
+      const cell = row.insertCell();
+      cell.textContent = checked ? '✓' : '–';
+      cell.setAttribute('aria-label', checked ? (en ? 'Bought' : 'Comprado') : (en ? 'Needed' : 'Pendiente'));
+    });
+    row.insertCell().textContent = left;
+  }
+  outcome.append(table);
+}
+
+function showSample(slug) {
+  const example = examples[slug];
+  const [prompt, reply, pairs] = example[lang];
+  sample.querySelector('h2').textContent = slug === 'poteto-mode'
+    ? (en ? 'Build and test a shopping list' : 'Crear y probar una lista de compras')
+    : example.task[lang];
+  sample.querySelector('code').textContent = '/' + slug;
+  sample.querySelector('.request span').textContent = prompt;
+  sample.querySelector('#explanation').textContent = reply;
+  outcome.replaceChildren();
+  outcome.className = example.view;
+  switch (example.view) {
+    case 'list': case 'count': case 'bot': return shoppingList(example.view);
+    case 'state': return states();
+    case 'test': return testCounter();
+    case 'rule': return combinations();
+    case 'art':
+      outcome.append(document.querySelector('.intro img').cloneNode());
+      return;
+  }
+  const rows = element(example.view === 'steps' || example.view === 'flow' ? 'ol' : 'ul');
+  for (const [label, value] of pairs) {
+    const row = element('li');
+    const content = element(example.view === 'code' ? 'code' : 'span', value);
+    if (slug === 'figure-it-out') {
+      const check = element('label');
+      const box = element('input');
+      box.type = 'checkbox';
+      check.append(box, element('strong', label));
+      row.append(check, content);
+    } else if (slug === 'arena') {
+      const items = element('div');
+      for (const name of groceries) {
+        if (name === groceries[0] && !rows.children.length) continue;
+        items.append(element(name === groceries[0] ? 's' : 'span', name));
+      }
+      row.append(element('strong', label), items);
+    } else if (example.view === 'menu') {
+      const link = element('a', label);
+      link.href = anchor(value.slice(1));
+      row.append(link, content);
+    } else {
+      row.append(element('strong', label), content);
+    }
+    rows.append(row);
+  }
+  outcome.append(rows);
+  if (slug === 'atlas') {
+    const link = element('a', en ? 'Explore the full map (Spanish) →' : 'Abrir el mapa completo →');
+    link.href = 'docs/atlas.html';
+    outcome.append(link);
+  }
+}
+
 function followLink() {
   const hash = location.hash;
-  language.href = '?lang=' + (en ? 'es' : 'en') + hash;
+  const params = new URLSearchParams(location.search);
+  params.set('lang', en ? 'es' : 'en');
+  language.href = '?' + params + hash;
   const target = document.getElementById(hash.slice(1));
-  const method = document.querySelector('#method');
-  if (target && method.contains(target)) method.open = true;
-  const selected = target?.closest('#ejemplos > section') || document.querySelector('#ritmo');
-  for (const link of links) {
-    const panel = document.getElementById(link.hash.slice(1));
-    panel.hidden = panel !== selected;
-    if (panel.hidden) link.removeAttribute('aria-current');
-    else link.setAttribute('aria-current', 'true');
+  if (target?.closest('#method')) document.querySelector('#method').open = true;
+  const panelId = target?.closest('#ejemplos > section')?.id;
+  const choice = hash === '#ejemplos' && params.get('example');
+  const slug = ids.includes(choice) ? choice : panelId && ids.find(key => examples[key].panel === panelId);
+  if (!slug && gallery.dataset.current) {
+    if (target) target.scrollIntoView({behavior: 'instant'});
+    return;
   }
-  if (selected.id !== 'ritmo') {
+  const current = slug || ids[0];
+  const panel = examples[current].panel;
+  for (const section of gallery.querySelectorAll(':scope > section')) section.hidden = section.id !== (panel || 'sample');
+  if (!panel) showSample(current);
+  for (const link of galleryLinks) {
+    if (link.getAttribute('href') === anchor(current)) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  }
+  gallery.dataset.current = current;
+  const i = ids.indexOf(current);
+  document.querySelector('#position').textContent = (i + 1) + (en ? ' of ' : ' de ') + ids.length;
+  document.querySelector('#previous').href = anchor(ids[(i + ids.length - 1) % ids.length]);
+  document.querySelector('#next').href = anchor(ids[(i + 1) % ids.length]);
+  if (panel !== 'ritmo') {
     video.pause();
     demo.open = false;
   }
   if (hash === '#tocar') demo.open = true;
   if (hash === '#casos') cases.open = true;
-  if (target) target.scrollIntoView({behavior: 'instant'});
+  const destination = slug && !target?.closest('details') ? gallery : target;
+  destination?.scrollIntoView({behavior: 'instant'});
 }
-window.addEventListener('hashchange', followLink);
+// Keep the search and interactive examples on the page when following a shared link.
+function visitExample(href) {
+  const url = new URL(href, location.href);
+  if (url.hash !== '#ejemplos') url.searchParams.delete('example');
+  if (url.href !== location.href) history.pushState(null, '', url);
+  followLink();
+}
+
+document.addEventListener('click', event => {
+  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('.examples a, .browse a, .originals a, #results a, #outcome.menu a');
+  if (!link) return;
+  event.preventDefault();
+  visitExample(link.href);
+});
+window.addEventListener('popstate', followLink);
 followLink();
+search();

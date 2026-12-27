@@ -6,7 +6,7 @@ Agentic Playbook es mi guía para quienes programan con agentes. Incluye cuatro 
 
 Empiezo con un agente. Antes de sumar otro verifico dependencias, rutas de escritura y recursos compartidos. Después comparo tiempo, costo estimado y pruebas.
 
-[Ver un video de ejemplo](https://ordenador.cl/agentic-playbook/index.html?lang=es#ritmo) · [Repetir el experimento](GUIDE.md#probar-restablecer) · [Buscar comandos](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) · [Simular un conflicto](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) · [Exportar](GUIDE.md#exportar)
+[Probar la lista de compras](https://ordenador.cl/agentic-playbook/index.html?lang=es#ejemplos) · [Ver un video de ejemplo](https://ordenador.cl/agentic-playbook/index.html?lang=es#ritmo) · [Repetir el experimento](GUIDE.md#probar-restablecer) · [Buscar comandos](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) · [Simular un conflicto](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) · [Exportar](GUIDE.md#exportar)
 
 [Cuándo dos agentes de IA tardan más que uno](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [When Two AI Agents Are Slower Than One](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html)
 
