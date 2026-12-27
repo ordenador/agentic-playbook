@@ -36,6 +36,12 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(by_id["proj-beta-dag-02"]["effective_wave_count"], 2)
         self.assertEqual(by_id["proj-gamma-coupled-03"]["selected_mode"], "single-agent")
 
+        # The template people copy must not trigger the router's own warning.
+        router = bench._load_dag_router()
+        for task in raw_spec["tasks"]:
+            with self.subTest(task=task["id"]):
+                self.assertEqual(router.route_plan(task["dag_plan"])["missing_verify"], [])
+
         cyclic_spec = json.loads(json.dumps(raw_spec))
         cyclic_spec["tasks"][0]["dag_plan"]["tasks"][0]["depends_on"] = ["frontend_formatter"]
         cyclic_spec["tasks"][0]["dag_plan"]["tasks"][1]["depends_on"] = ["backend_adapter"]
@@ -56,15 +62,16 @@ class BenchTests(unittest.TestCase):
         task1_arms = [s["arm"] for s in schedule if s["task_id"] == "proj-beta-dag-02"]
         task2_arms = [s["arm"] for s in schedule if s["task_id"] == "proj-gamma-coupled-03"]
 
-        self.assertEqual(
-            task0_arms,
-            ["single", "dag-efficient", "single", "dag-efficient", "single", "dag-efficient"],
-        )
-        self.assertEqual(
-            task1_arms,
-            ["dag-efficient", "single", "dag-efficient", "single", "dag-efficient", "single"],
-        )
+        single_first, dag_first = ["single", "dag-efficient"], ["dag-efficient", "single"]
+        self.assertEqual(task0_arms, single_first + dag_first + single_first)
+        self.assertEqual(task1_arms, dag_first + single_first + dag_first)
         self.assertEqual(task2_arms, task0_arms)
+
+        # With more arms, each one gets to run first.
+        arms = ["single", "dag-efficient", "dag-speed"]
+        schedule = bench.build_schedule(raw_spec, repeats=3, arms=arms)
+        first = [s["arm"] for s in schedule if s["task_id"] == "proj-alpha-sep-01"][::3]
+        self.assertEqual(sorted(first), sorted(arms))
 
     def test_03_record_validation_and_jsonl_append(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

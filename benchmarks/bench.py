@@ -109,7 +109,7 @@ def validate_spec_data(spec: Any) -> list[dict[str, Any]]:
 
 
 def build_schedule(spec: dict[str, Any], repeats: int = 3, arms: list[str] | None = None) -> list[dict[str, Any]]:
-    """Build an interleaved A/B/A/B benchmark schedule across tasks and repeats."""
+    """Build a schedule that changes which arm runs first on every repeat and every task."""
     if repeats < 1:
         raise ValueError("--repeats must be >= 1")
     arm_list = arms or ["single", "dag-efficient"]
@@ -123,9 +123,9 @@ def build_schedule(spec: dict[str, Any], repeats: int = 3, arms: list[str] | Non
     schedule: list[dict[str, Any]] = []
     step = 1
     for task_idx, item in enumerate(validated):
-        ordered_arms = list(arm_list) if task_idx % 2 == 0 else [arm_list[1], arm_list[0], *arm_list[2:]]
         for repeat in range(1, repeats + 1):
-            for arm in ordered_arms:
+            shift = (task_idx + repeat - 1) % len(arm_list)
+            for arm in arm_list[shift:] + arm_list[:shift]:
                 schedule.append(
                     {
                         "step": step,
@@ -526,7 +526,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = sub.add_parser("validate-spec", help="Validate task spec and route dag_plan entries.")
     p_val.add_argument("spec", type=pathlib.Path)
 
-    p_sched = sub.add_parser("plan-schedule", help="Generate alternating A/B/A/B schedule.")
+    p_sched = sub.add_parser("plan-schedule", help="Generate a schedule that changes the first arm every repeat.")
     p_sched.add_argument("spec", type=pathlib.Path)
     p_sched.add_argument("--repeats", type=int, default=3)
     p_sched.add_argument("--arms", default="single,dag-efficient")

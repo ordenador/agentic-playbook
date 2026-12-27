@@ -1,12 +1,12 @@
 # Suite A Benchmark Kit — 1 Agente vs. DAG Swarm
 
-Protocolo reproducible para medir en tus propios proyectos cuándo paralelizar con `pstack/dag-router.py` ahorra tiempo real y cuándo conviene quedarse con **1 agente**. Alineado con `benchmark-checklist`: mismo commit base, orden alternado `A/B/A/B`, mediana + rango, verificación funcional completa y cero datos privados publicados.
+Protocolo reproducible para medir en tus propios proyectos cuándo paralelizar con `pstack/dag-router.py` ahorra tiempo real y cuándo conviene quedarse con **1 agente**. Alineado con `benchmark-checklist`: mismo commit base, orden alternado (`A/B`, luego `B/A`), mediana + rango, verificación funcional completa y cero datos privados publicados.
 
 ## Reglas anti-sesgo (obligatorias)
 
 1. **Mismo punto de partida:** cada par (`single` vs. `dag-efficient`) arranca exactamente en el mismo `base_sha`, mismo tier de modelo y con la misma suite de aceptación (`tests_total`).
-2. **Orden alternado (`A, B, A, B`):** alterna qué brazo corre primero en cada repetición y en cada tarea para repartir cachés calientes y carga del sistema.
-3. **Mediana y rango (`>= 3` repeticiones):** no reportes una corrida aislada como veredicto; el informe local incluye la prueba exacta del signo para los pares sin empate.
+2. **Orden alternado (`A/B`, luego `B/A`):** alterna qué brazo corre primero en cada repetición y en cada tarea para repartir cachés calientes y carga del sistema.
+3. **Mediana y rango (`>= 3` repeticiones):** no reportes una corrida aislada como veredicto. `benchmark-checklist` pide 5 por lado, así que usa `--repeats 5` si puedes. El informe local incluye la prueba exacta del signo para los pares sin empate. El piloto publicado tiene una sola corrida por configuración. Sirve como primera señal y falta repetirlo.
 4. **Identifica el limitante real:** registra qué dominó el tiempo (`llm_latency`, `test_suite`, `build`, `coordination`, `io`).
 5. **Privacidad por diseño:** guarda registros e informes detallados fuera del repositorio. El tablero muestra recuentos y rangos por categoría.
 
@@ -21,7 +21,9 @@ python3 -B benchmarks/bench.py validate-spec /tmp/my-suite-a.json
 
 `validate-spec` valida el esquema y corre `pstack/dag-router.py` sobre cada `dag_plan` para fallar rápido ante ciclos, dependencias inexistentes o rutas inseguras.
 
-### 2. Genera el calendario alternado `A/B/A/B`
+En `coupled-short` el router recomienda un agente. Para medir cuánto cuesta repartir igual, la corrida `dag-efficient` usa dos agentes, como en el piloto.
+
+### 2. Genera el calendario alternado
 
 ```bash
 python3 -B benchmarks/bench.py plan-schedule /tmp/my-suite-a.json --repeats 3

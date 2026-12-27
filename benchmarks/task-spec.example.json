@@ -8,7 +8,7 @@
       "stack": "go-ts",
       "category": "separable",
       "base_sha": "a1b2c3d",
-      "verify_cmd": "go test ./pkg/billing/... && npm test -- --run",
+      "verify_cmd": "go test ./services/billing/... && npm test -- --run",
       "tests_expected": 24,
       "dag_plan": {
         "goal": "Implement independent billing adapter and client formatter",
@@ -21,7 +21,8 @@
             "exclusive_resources": [],
             "size": "medium",
             "coupled": false,
-            "worktree_isolated": true
+            "worktree_isolated": true,
+            "verify": "go test ./services/billing/..."
           },
           {
             "id": "frontend_formatter",
@@ -30,7 +31,8 @@
             "exclusive_resources": [],
             "size": "medium",
             "coupled": false,
-            "worktree_isolated": true
+            "worktree_isolated": true,
+            "verify": "npm test -- --run web/src/billing"
           }
         ]
       }
@@ -54,7 +56,8 @@
             "exclusive_resources": [],
             "size": "medium",
             "coupled": false,
-            "worktree_isolated": true
+            "worktree_isolated": true,
+            "verify": "python3 -m unittest discover -s tests -p test_schema.py"
           },
           {
             "id": "csv_exporter",
@@ -63,7 +66,8 @@
             "exclusive_resources": [],
             "size": "medium",
             "coupled": false,
-            "worktree_isolated": true
+            "worktree_isolated": true,
+            "verify": "python3 -m unittest discover -s tests -p test_csv.py"
           },
           {
             "id": "json_exporter",
@@ -72,7 +76,8 @@
             "exclusive_resources": [],
             "size": "medium",
             "coupled": false,
-            "worktree_isolated": true
+            "worktree_isolated": true,
+            "verify": "python3 -m unittest discover -s tests -p test_json.py"
           }
         ]
       }
@@ -96,7 +101,8 @@
             "exclusive_resources": [],
             "size": "small",
             "coupled": true,
-            "worktree_isolated": false
+            "worktree_isolated": false,
+            "verify": "go test ./internal/cache/..."
           },
           {
             "id": "evict_test",
@@ -105,7 +111,8 @@
             "exclusive_resources": [],
             "size": "small",
             "coupled": true,
-            "worktree_isolated": false
+            "worktree_isolated": false,
+            "verify": "go test ./internal/cache/..."
           }
         ]
       }
