@@ -129,19 +129,23 @@ discover_core_skills() {
   done
 }
 
+can_install_skill() {
+  local dst="$TARGET_AGENTS/$1"
+  if [ -L "$dst" ]; then
+    echo "WARN: skipping existing symlink at $dst" >&2
+    return 1
+  fi
+  if [ -e "$dst" ] && ! is_owned_skill "$dst"; then
+    echo "WARN: skipping existing foreign skill at $dst (missing 'source: agentic-playbook')" >&2
+    return 1
+  fi
+}
+
 install_skill_dir() {
   local src="$1"
   local name="$2"
   local dst="$TARGET_AGENTS/$name"
-  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    if ! is_owned_skill "$dst"; then
-      echo "WARN: skipping existing foreign skill at $dst (missing 'source: agentic-playbook')" >&2
-      return 1
-    fi
-  elif [ -L "$dst" ]; then
-    echo "WARN: skipping existing symlink at $dst" >&2
-    return 1
-  fi
+  can_install_skill "$name" || return 1
   run_cmd rm -rf "$dst"
   run_cmd cp -R "$src" "$dst"
   return 0
@@ -272,11 +276,16 @@ fi
 
 run_cmd mkdir -p "$TARGET_AGENTS"
 
+installed_core=""
 for skill in "${CORE_SKILLS[@]}"; do
   if install_skill_dir "$SOURCE_SKILLS/$skill" "$skill"; then
     link_skill_to_harnesses "$skill" 1
+    installed_core="$installed_core $skill"
   fi
 done
+
+wrappers_total=0
+wrappers_installed=0
 
 if [ "$WITH_PSTACK" -eq 1 ]; then
   run_cmd mkdir -p "$PSTACK_HOME"
@@ -295,6 +304,9 @@ if [ "$WITH_PSTACK" -eq 1 ]; then
     echo "[dry-run] install CHEATSHEET.md and verified upstream to $UPSTREAM_DIR"
     while IFS= read -r slug; do
       [ -n "$slug" ] || continue
+      wrappers_total=$((wrappers_total + 1))
+      can_install_skill "$slug" || continue
+      wrappers_installed=$((wrappers_installed + 1))
       is_imp=0
       if grep -qx "$slug" <<<"$PSTACK_IMPLICIT_LIST"; then
         is_imp=1
@@ -317,7 +329,9 @@ if [ "$WITH_PSTACK" -eq 1 ]; then
 
     while IFS= read -r slug; do
       [ -n "$slug" ] || continue
+      wrappers_total=$((wrappers_total + 1))
       if install_skill_dir "$PSTACK_STAGE_SKILLS/$slug" "$slug"; then
+        wrappers_installed=$((wrappers_installed + 1))
         non_claude=0
         if [ "$ALL_LINKS" -eq 1 ] || grep -qx "$slug" <<<"$PSTACK_IMPLICIT_LIST"; then
           non_claude=1
@@ -329,8 +343,10 @@ if [ "$WITH_PSTACK" -eq 1 ]; then
 fi
 
 echo "Install summary ($TARGET_AGENTS):"
-echo "  Core skills: ${CORE_SKILLS[*]}"
+echo "  Core skills:${installed_core:- none}"
+status="installed"
+[ "$DRY_RUN" -eq 1 ] && status="to install"
 local_note=""
 [ -f "$PSTACK_HOME/aliases.local.tsv" ] && local_note="; local aliases applied"
-[ "$WITH_PSTACK" -eq 1 ] && echo "  pstack: adapter + 36 wrappers installed (non-claude links: $([ "$ALL_LINKS" -eq 1 ] && echo 'all 36' || echo '8 auto-trigger')${local_note})"
+[ "$WITH_PSTACK" -eq 1 ] && echo "  pstack: adapter + $wrappers_installed of $wrappers_total wrappers $status (non-claude links: $([ "$ALL_LINKS" -eq 1 ] && echo 'all' || echo 'auto-trigger only')${local_note})"
 exit 0

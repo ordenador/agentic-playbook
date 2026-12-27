@@ -105,17 +105,27 @@ HOME="$H4" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack --
 gemini_all_count="$(find "$H4/.gemini/config/skills" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
 assert_eq "39" "$gemini_all_count" "Antigravity --all-links should link all 39 skills"
 
-# 5. Reinstall preserves edited overrides/models and skips foreign unowned skill (tdd)
+# 5. Reinstall preserves edited overrides/models, skips foreign unowned skills (tdd, narrate-qa) and leaves them out of the summary
 H5="$TMP_ROOT/home5"
-mkdir -p "$H5/.claude" "$H5/.agents/skills/tdd" "$H5/.agents/pstack"
+mkdir -p "$H5/.claude" "$H5/.agents/skills/tdd" "$H5/.agents/skills/narrate-qa" "$H5/.agents/pstack"
 printf 'name: tdd\n# custom foreign skill\n' >"$H5/.agents/skills/tdd/SKILL.md"
+printf 'name: narrate-qa\n# custom foreign skill\n' >"$H5/.agents/skills/narrate-qa/SKILL.md"
 printf 'CUSTOM_OVERRIDE=keep\n' >"$H5/.agents/pstack/overrides.md"
 printf 'CUSTOM_MODEL=keep\n' >"$H5/.agents/pstack/models.md"
 
-HOME="$H5" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack >/dev/null 2>&1
+check_summary() {
+  local wrappers="$1"
+  shift
+  HOME="$H5" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" "$@" >"$TMP_ROOT/summary.log" 2>/dev/null
+  assert_eq "  Core skills: atlas deslop" "$(grep 'Core skills' "$TMP_ROOT/summary.log")" "$*: summary should leave out the foreign core skill"
+  assert_eq "$wrappers" "$(grep -o '[0-9]* of 36 wrappers [a-z ]*[a-z]' "$TMP_ROOT/summary.log")" "$*: summary should leave out the foreign wrapper"
+}
+check_summary "35 of 36 wrappers to install" --pstack --dry-run
+check_summary "35 of 36 wrappers installed" --pstack
 grep -q 'CUSTOM_OVERRIDE=keep' "$H5/.agents/pstack/overrides.md"
 grep -q 'CUSTOM_MODEL=keep' "$H5/.agents/pstack/models.md"
 grep -q 'custom foreign skill' "$H5/.agents/skills/tdd/SKILL.md"
+grep -q 'custom foreign skill' "$H5/.agents/skills/narrate-qa/SKILL.md"
 
 # 6. Offline/clone failure leaves existing installed skills intact (stage-before-mutate)
 set +e
