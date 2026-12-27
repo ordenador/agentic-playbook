@@ -394,16 +394,16 @@
   }
 
   var SCENARIOS = {
-    "ritmo": {
-      label: "Ritmo 8",
-      hint: "El instrumento y la portada se editan en archivos distintos. Para capturar el resumen espero a que ambos estén integrados y probados.",
+    "compras": {
+      label: "Lista de compras",
+      hint: "La lista y la guía se escriben en archivos distintos, así que van a la vez. El video espera a que las dos estén probadas.",
       worktreeToggleEnabled: false,
       plan: {
-        goal: "Ritmo 8",
+        goal: "Lista de compras con su guía y un video",
         tasks: [
-          { id: "instrumento", title: "Construir el secuenciador de ocho pasos", writes: ["demo/index.html"], size: "medium", verify: "python3 -B scripts/prueba_ritmo.py" },
-          { id: "portada", title: "Preparar la portada", writes: ["index.html", "styles.css", "app.js"], size: "medium", verify: "La portada abre demo/index.html" },
-          { id: "video", depends_on: ["instrumento", "portada"], title: "Grabar el resumen", writes: ["assets/media/ritmo.mp4"], size: "medium", verify: "python3 scripts/ritmo.py" }
+          { id: "lista", title: "Construir la lista de compras", writes: ["compras.html"], size: "medium", verify: "Al desmarcar el pan, el contador vuelve a 3" },
+          { id: "guia", title: "Escribir la guía de uso", writes: ["GUIA.md"], size: "medium", verify: "Una persona marca el pan siguiendo la guía" },
+          { id: "video", depends_on: ["lista", "guia"], title: "Grabar el resumen", writes: ["compras.mp4"], size: "medium", verify: "El video muestra el contador en 3, 2 y 3" }
         ]
       }
     },
@@ -580,7 +580,7 @@
     if (!scenarioBtns.length || !outputEl) return;
 
     var state = {
-      scenarioKey: "ritmo",
+      scenarioKey: Object.keys(SCENARIOS)[0],
       profile: "efficient",
       worktreeIsolated: false,
       briefsOpen: false

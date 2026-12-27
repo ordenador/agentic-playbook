@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -383,6 +384,21 @@ console.log(JSON.stringify(rows));
             task["worktree_isolated"] = True
         out = run_cli(plan, "--profile", "speed", "--briefs").stdout
         self.assertIn("(isolated worktree)", out)
+
+    def test_21_simulator_page_offers_every_scenario_and_opens_with_the_shopping_list(self) -> None:
+        page = (HERE.parent / "dag-lab.html").read_text(encoding="utf-8")
+        buttons = re.findall(r'data-scenario="([^"]+)" aria-pressed="([^"]+)">([^<]+)<', page)
+        script = """
+const { SCENARIOS, routePlan } = require(process.argv[1]);
+const labels = Object.entries(SCENARIOS).map(([key, {label}]) => [key, label]);
+console.log(JSON.stringify([labels, routePlan(SCENARIOS.compras.plan, 'efficient').waves.map(wave => wave.task_ids)]));
+"""
+        proc = subprocess.run(["node", "-e", script, str(HERE.parent / "dag-lab.js")], text=True, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        labels, waves = json.loads(proc.stdout)
+        self.assertEqual([[key, label] for key, _, label in buttons], labels)
+        self.assertEqual([key for key, pressed, _ in buttons if pressed == "true"], [labels[0][0]])
+        self.assertEqual(waves, [["lista", "guia"], ["video"]])
 
 
 if __name__ == "__main__":
