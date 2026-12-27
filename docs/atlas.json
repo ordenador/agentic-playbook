@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "a81d28b",
+ "revision": "f0bf7c0",
  "reviewed": "2026-12-26",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
@@ -24,9 +24,10 @@
    "role": "Explica el método y busca comandos",
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
-   "does": ["Busca comandos por nombre o por frase", "Muestra cómo instalar"],
+   "does": ["Permite probar una lista de compras", "Busca comandos por nombre o por frase", "Muestra cómo instalar"],
    "does_not": ["No guarda frases ni reglas personales"],
    "evidence": [
+    {"claim": "Muestra un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "app.js#function showSample", "test": "scripts/prueba_portada.py#def check_examples"},
     {"claim": "Busca ejemplos en español e inglés y reproduce el video", "code": "app.js#function search", "test": "scripts/prueba_portada.py#def check"},
     {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-26: catalog.py --check pasa con 36 comandos"}
    ],
