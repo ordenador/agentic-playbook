@@ -4,8 +4,8 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "f0bf7c0",
- "reviewed": "2026-12-26",
+ "revision": "1b650a4",
+ "reviewed": "2026-12-27",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
   {"id": "people", "name": "Personas"},
@@ -28,8 +28,9 @@
    "does_not": ["No guarda frases ni reglas personales"],
    "evidence": [
     {"claim": "Muestra un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "app.js#function showSample", "test": "scripts/prueba_portada.py#def check_examples"},
+    {"claim": "Agrupa las tareas en seis categorías con maquetas que se pueden girar", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
     {"claim": "Busca ejemplos en español e inglés y reproduce el video", "code": "app.js#function search", "test": "scripts/prueba_portada.py#def check"},
-    {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-26: catalog.py --check pasa con 36 comandos"}
+    {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-27: catalog.py --check pasa con 36 comandos"}
    ],
    "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "La instalación y los comandos siguen funcionando."}
   },
@@ -90,7 +91,7 @@
    "does": ["Limpian código antes de un PR", "Convierten un recorrido narrado en tickets", "Dibujan este atlas"],
    "does_not": ["No aprueban ni publican"],
    "evidence": [
-    {"claim": "Formato, tamaño y frases sin choques", "code": "skills/deslop/SKILL.md", "checked": "2026-12-26: lint-skills.py pasa sin choques"}
+    {"claim": "Formato, tamaño y frases sin choques", "code": "skills/deslop/SKILL.md", "checked": "2026-12-27: lint-skills.py pasa sin choques"}
    ],
    "remaining": ["Medir si cada skill mejora el resultado de un pedido normal"],
    "deploy": {"layer": "Equipo de la persona", "kind": "Archivos", "network": "Sin red", "if_it_fails": "El agente trabaja sin esa receta."}
@@ -152,7 +153,7 @@
    "does": ["Alterna el orden de las corridas", "Publica solo rangos"],
    "does_not": ["No publica registros individuales"],
    "evidence": [
-    {"claim": "Alterna las configuraciones por tarea", "code": "benchmarks/bench.py#def build_schedule", "test": "benchmarks/test_bench.py#test_02_plan_schedule_alternates_arms_and_flips_per_task"}
+    {"claim": "Cambia cuál configuración parte en cada repetición y en cada tarea", "code": "benchmarks/bench.py#def build_schedule", "test": "benchmarks/test_bench.py#test_02_plan_schedule_alternates_arms_and_flips_per_task"}
    ],
    "remaining": ["Llegar a 10 tareas emparejadas; hay 3"]
   },
@@ -167,7 +168,7 @@
    "does": ["Buscan claves, correos y rutas personales", "Buscan frases que activen dos skills"],
    "does_not": ["No reemplazan la revisión de una persona"],
    "evidence": [
-    {"claim": "Rechaza siete tipos de claves en archivos y en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
+    {"claim": "Rechaza siete tipos de claves en archivos y, con --history, en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
    ],
    "remaining": ["Una prueba con errores de formato en las habilidades"],
    "deploy": {"layer": "GitHub", "kind": "GitHub Actions", "network": "Sale a GitHub", "if_it_fails": "Hay que correr los controles a mano."}
@@ -246,7 +247,7 @@
    ]
   },
   {
-   "name": "Comandos en español e inglés",
+   "name": "Comandos con frases en español",
    "area": "Pedir trabajo",
    "state": "done",
    "detail": "36 comandos desde una sola tabla.",
@@ -277,10 +278,11 @@
    "name": "Quedarse con un agente si conviene",
    "area": "Repartir",
    "state": "done",
-   "detail": "Las tareas que dependen entre sí no se reparten.",
+   "detail": "Las acopladas y las que van en cadena no se reparten.",
    "nodes": ["router"],
    "evidence": [
-    {"claim": "Mantiene un solo agente en trabajo acoplado", "code": "pstack/dag-router.py#def route_plan", "test": "pstack/test_dag_router.py#test_09_coupled_tasks_stay_single_agent"}
+    {"claim": "Mantiene un solo agente en trabajo acoplado", "code": "pstack/dag-router.py#def route_plan", "test": "pstack/test_dag_router.py#test_09_coupled_tasks_stay_single_agent"},
+    {"claim": "Mantiene un solo agente si cada tarea espera a la anterior", "code": "pstack/dag-router.py#def route_plan", "test": "pstack/test_dag_router.py#test_18_chain_stays_single_agent_in_every_profile"}
    ]
   },
   {
@@ -311,7 +313,7 @@
    "detail": "Busca claves, correos, rutas y nombres reservados.",
    "nodes": ["gates"],
    "evidence": [
-    {"claim": "Rechaza siete tipos de claves en archivos y en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
+    {"claim": "Rechaza siete tipos de claves en archivos y, con --history, en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
    ]
   }
  ],
