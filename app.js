@@ -15,8 +15,7 @@ if (en) {
   language.textContent = 'Español';
 }
 
-// Copying the address shares what is on stage, with sound if it is on.
-const address = slug => `?lang=${lang}&example=${slug}${band?.on ? '&sound=on' : ''}#ejemplos`;
+const address = slug => `?lang=${lang}&example=${slug}#ejemplos`;
 
 function copyButton(source, label) {
   const button = element('button', label, 'copy-request');
@@ -153,10 +152,15 @@ function route() {
   return moved[hash] || hash === 'explorar' && params.has('example') ? gallery : target;
 }
 
-function visit(slug) {
-  const url = new URL(address(slug), location.href);
-  if (url.href !== location.href) history[slug === player.slug ? 'replaceState' : 'pushState'](null, '', url);
+// Copying the address shares what is on stage, with sound if it is on.
+function write(url, how) {
+  if (band?.on) url.searchParams.set('sound', 'on');
+  else url.searchParams.delete('sound');
+  if (url.href !== location.href) history[how](null, '', url);
   route();
+}
+function visit(slug) {
+  write(new URL(address(slug), location.href), slug === player.slug ? 'replaceState' : 'pushState');
 }
 
 document.addEventListener('click', event => {
@@ -171,7 +175,7 @@ document.addEventListener('click', event => {
   gallery.scrollIntoView();
   gallery.focus({preventScroll: true});
 });
-window.addEventListener('popstate', route);
+window.addEventListener('popstate', () => write(new URL(location.href), 'replaceState'));
 pickCase('separar');
 const landing = route();
 landing?.scrollIntoView({behavior: 'instant'});

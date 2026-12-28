@@ -41,12 +41,12 @@ const audience = new IntersectionObserver(entries => {
 const ICONS = {playing: 'M8 5v14M16 5v14', paused: 'M8 5l11 7-11 7z', done: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4'};
 const ACTIONS = {playing: t('Pausar', 'Pause'), paused: t('Seguir', 'Resume'), done: t('Repetir', 'Replay')};
 
-// The band comes in when the reader asks for sound, and rests once nothing moves for a while.
+// The band comes in when the reader or the link asks for sound, and rests once nothing moves for a while.
 let band, rest;
 const sound = document.querySelector('#sound');
 const SPEAKER = 'M4 9.5v5h3.6l4.4 4v-13l-4.4 4z';
 function hear(name, what) {
-  if (!band?.on) return;
+  if (!band?.on || band.held) return;
   clearTimeout(rest);
   rest = setTimeout(() => band.context.suspend(), 3000);
   // A phone call can hold the loudspeaker. The next sound tries again.
@@ -67,7 +67,7 @@ function setSound(on) {
   sound.classList.toggle('on', on);
   sound.querySelector('path').setAttribute('d', SPEAKER + (on ? 'M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8' : 'M16 9.5l5 5M21 9.5l-5 5'));
 }
-setSound(false);
+setSound(params.get('sound') === 'on' && Boolean(window.AudioContext));
 if (!window.AudioContext) sound.remove();
 
 // The lamps go down with the page's dark mode.
@@ -222,6 +222,7 @@ class Player {
     this.stir();
   }
   toggle() {
+    if (this.stage.querySelector('.invitation')) return this.play();
     if (this.state === 'playing') {
       this.set('paused');
       return this.stir();
@@ -379,8 +380,8 @@ function setupExplorer() {
     visit(shown);
     if (!band.on) return;
     hear('mark', {x: 50, tone: 'ok'});
-    // With the story waiting or already over, there would be nothing else to hear.
-    if (player.stage.querySelector('.invitation') || player.state === 'done' && !calm.matches) player.play();
+    // With the story already over, there would be nothing else to hear.
+    if (player.state === 'done' && !calm.matches) player.play();
   });
 
   const player = new Player(document.querySelector('#stage'), ids[0], {
@@ -449,19 +450,27 @@ function setupExplorer() {
     filter.select();
   });
 
-  // A link can ask for sound, but no browser plays any before the first touch. The story waits for it.
+  // A link can ask for sound, but most browsers hold it back until the first touch. The story waits for one, anywhere on the page.
   function invite() {
     const button = element('button', t('Ver con sonido', 'Play with sound'), 'play-button invitation');
     button.type = 'button';
     button.prepend(player.button.firstChild.cloneNode(true));
     button.querySelector('path').setAttribute('d', ICONS.paused);
     button.addEventListener('click', () => {
-      sound.click();
+      player.play();
       sound.focus({preventScroll: true});
     });
     player.slug = shown;
     player.show(0);
     player.stage.append(button);
+    // Until then, whatever moves on the other stage would pile up its sounds and let them out all at once.
+    band.held = true;
+    const touch = new Promise(resolve => document.addEventListener('click', resolve, {once: true}));
+    Promise.race([touch, band.context.resume().catch(() => touch)]).then(() => {
+      band.held = false;
+      hear('mark', {x: 50, tone: 'ok'});
+      if (button.isConnected) player.load(shown);
+    });
   }
 
   function openExample(slug) {
@@ -488,7 +497,7 @@ function setupExplorer() {
       return item;
     }));
     listTasks();
-    if (first && params.get('sound') === 'on' && window.AudioContext) invite();
+    if (first && band?.on) invite();
     else player.load(slug, {swing: 24 * way});
   }
   return {player, openExample};

@@ -170,10 +170,20 @@ INK = """selector => {
 ICONS = """document.querySelectorAll('#goals .prop').length === 6 && [...document.querySelectorAll('#goals canvas, #stage canvas.prop')].every(canvas =>
   canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v))"""
 
-# Count how many times the page opens the loudspeaker.
+# Count how many times the page opens the loudspeaker. It stays quiet until someone touches the page, as browsers want.
+# Playwright's own questions count as a touch for them, so this one only listens to real clicks.
 SPEAKER = """(() => {
   window.opened = 0;
-  window.AudioContext = class extends AudioContext { constructor(...options) { super(...options); opened++; } };
+  window.touched ??= false;
+  addEventListener('click', event => { touched ||= event.isTrusted; }, true);
+  window.AudioContext = class extends AudioContext {
+    constructor(...options) {
+      super(...options);
+      opened++;
+      if (!touched) this.suspend();
+    }
+    resume() { return touched ? super.resume() : window.busy ? Promise.reject(new Error('busy')) : new Promise(() => {}); }
+  };
 })()"""
 
 # Listen to what comes out of it for a while. Returns the loudest moment, from 0 to 1.
@@ -798,27 +808,35 @@ def check_sound(page, lang, quiet):
         assert .1 < level["peak"] < .8 and .005 < level["loud"] < .2, (slug, level)
 
 
-def check_shared_sound(context, base, lang):
-    """A link can ask for sound. The story waits for the first touch, and the address follows the loudspeaker."""
+def check_shared_sound(context, base, lang, quiet):
+    """A link can ask for sound. It is on from the start, and the story waits for the touch that browsers need to let it out."""
     page = context.new_page()
     page.set_default_timeout(8000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     stage, button, language = (page.locator(part) for part in ("#stage", "#sound", "#language"))
     invitation = page.get_by_role("button", name="Ver con sonido" if lang == "es" else "Play with sound")
+    ask, hush = ("Activar sonido", "Silenciar") if lang == "es" else ("Turn sound on", "Mute")
     link = f"{base}/index.html?lang={lang}&example=tdd&sound=on#ejemplos"
-    page.goto(link)
-    # The invitation is still there once the workshop opens. Until someone accepts, nothing moves or sounds.
-    page.wait_for_function("workshop?.ready !== false")
+
+    def arrive():
+        page.goto("about:blank")
+        page.goto(link)
+        page.wait_for_function("workshop?.ready !== false")
+        expect(button).to_have_accessible_name(hush)
+
+    arrive()
+    # The invitation is still there once the workshop opens. Until the first touch, nothing moves or sounds.
     expect(invitation).to_be_in_viewport(ratio=1)
     page.wait_for_timeout(300)
     expect(stage).to_have_attribute("data-state", "paused")
-    assert page.evaluate("[player.slug, player.step, opened]") == ["tdd", 0, 0]
-    # A touch anywhere on the stage accepts it.
+    assert page.evaluate("[player.slug, player.step, band.context.state]") == ["tdd", 0, "suspended"]
+    # The other stage can move meanwhile. Its sounds would pile up and come out all at once.
+    assert page.evaluate("() => { let n = 0; band.play = () => { n++; }; hear('step', {x: 50}); delete band.play; return n; }") == 0
     stage.click(position={"x": 30, "y": 200})
     expect(invitation).to_have_count(0)
     expect(stage).to_have_attribute("data-state", "playing")
-    expect(button).to_have_accessible_name("Silenciar" if lang == "es" else "Mute")
+    expect(button).to_have_accessible_name(hush)
     expect(button).to_be_focused()
     assert page.evaluate(LISTEN, 1500) > .02
     assert page.url == link, page.url
@@ -830,16 +848,52 @@ def check_shared_sound(context, base, lang):
         button.click()
         for address in (page.url, language.get_attribute("href")):
             assert ("sound=on" in address) == on and "example=interrogate" in address, address
+        # The other links open a new tab in silence.
+        assert page.locator("a[href*='sound=on']").count() == on
     assert page.evaluate("history.length") == visits
-    # Whoever starts with something else goes on in silence.
-    for start in ("#play", "#steps li:nth-child(2) button", "#next"):
-        page.goto("about:blank")
-        page.goto(link)
+    # Going back leaves the loudspeaker as it is, and the address says so.
+    button.click()
+    page.go_back()
+    expect(stage).to_have_attribute("data-scene", "tdd")
+    expect(button).to_have_accessible_name(ask)
+    assert "example=tdd" in page.url and "sound" not in page.url, page.url
+    # The first touch can land anywhere. Only a reader who prefers less motion has to press play.
+    for start, step, still in (("#play", 0, False), ("#steps li:nth-child(2) button", 1, True), ("#next", 0, True), ("#mission", 0, True)):
+        arrive()
         page.locator(start).click()
         expect(invitation).to_have_count(0)
-        assert page.evaluate("opened") == 0, start
+        expect(button).to_have_accessible_name(hush)
+        assert "sound=on" in page.url, (start, page.url)
+        if quiet and still:
+            continue
+        assert page.evaluate("[player.state, player.step]") == ["playing", step], start
+        assert page.evaluate(LISTEN, 1500) > .02, start
+    # Whoever starts with the loudspeaker wants silence.
+    arrive()
+    button.click()
+    expect(button).to_have_accessible_name(ask)
+    expect(invitation).to_have_count(0)
+    expect(stage).to_have_attribute("data-state", "done" if quiet else "playing")
+    assert "sound" not in page.url and page.evaluate("band.context.state") == "suspended", page.url
+    # Something else can hold the loudspeaker when the link opens, like a phone call. The first touch tries again.
+    page.add_init_script("window.busy = true")
+    arrive()
+    invitation.click()
+    assert page.evaluate(LISTEN, 800) > .02
     page.close()
     assert not errors, errors
+
+
+def check_free_sound(context, base, lang, quiet):
+    """Some browsers let a page play on its own. Then a link that asks for sound needs no touch at all."""
+    page = context.new_page()
+    page.add_init_script("window.touched = true")
+    page.goto(f"{base}/index.html?lang={lang}&example=tdd&sound=on#ejemplos")
+    expect(page.locator("#sound")).to_have_accessible_name("Silenciar" if lang == "es" else "Mute")
+    expect(page.locator(".invitation")).to_have_count(0)
+    expect(page.locator("#stage")).to_have_attribute("data-state", "done" if quiet else "playing")
+    assert quiet or page.evaluate(LISTEN, 1500) > .02
+    page.close()
 
 
 def check_voice(page, lang, live):
@@ -1096,7 +1150,8 @@ def check(browser, base, lang, width, scheme, live):
     if not quiet:
         check_player(page, lang)
     check_sound(page, lang, quiet)
-    check_shared_sound(context, base, lang)
+    check_shared_sound(context, base, lang, quiet)
+    check_free_sound(context, base, lang, quiet)
     check_voice(page, lang, live)
     check_hands_on(page, lang)
     check_video(page, lang)
@@ -1134,7 +1189,8 @@ def check(browser, base, lang, width, scheme, live):
 def run(case, base=None):
     """One process per case keeps the combinations independent."""
     with sync_playwright() as api:
-        browser = api.chromium.launch(channel="chrome")
+        # Here the page may play on its own. SPEAKER holds the sound back where it matters.
+        browser = api.chromium.launch(channel="chrome", args=["--autoplay-policy=no-user-gesture-required"])
         try:
             if base:
                 return check(browser, base, *case)

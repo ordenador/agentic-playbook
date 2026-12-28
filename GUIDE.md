@@ -9,7 +9,7 @@
 
 ### Para empezar · Lista de compras
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Debajo está el pedido, listo para copiar, primero con palabras comunes y después con el comando. Pulsa `/` y escribe lo que necesitas para buscar entre los 40 ejemplos.
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Si copias la dirección con el sonido encendido, quien la abra lo escucha desde su primer toque en la página. Debajo está el pedido, listo para copiar, primero con palabras comunes y después con el comando. Pulsa `/` y escribe lo que necesitas para buscar entre los 40 ejemplos.
 
 Todos usan la misma [lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html). Marca el pan y faltan dos productos. Desmárcalo y vuelven a faltar tres.
 
