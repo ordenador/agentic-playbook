@@ -409,11 +409,11 @@ const scenes = {
   'poteto-help': s => {
     const amber = s.helper('amber', {x: 30, y: 67});
     const sign = s.prop('sign', {x: 72, y: 67, w: 27, hidden: false});
-    const cloud = [['/how', 6, 8], ['/why', 24, 5], ['/tdd', 44, 9], ['/arena', 63, 5], ['/bro', 84, 10], ['/recall', 10, 19], ['/ketchup', 37, 21], ['/atlas', 77, 22]]
+    const cloud = [['/how', 6, 8], ['/why', 24, 5], ['/tdd', 44, 9], ['/arena', 63, 5], ['/bro', 84, 10], ['/recall', 10, 19], ['/ketchup-video', 37, 21], ['/atlas', 77, 22]]
       .map(([name, x, y]) => s.chip(name, {x, y}));
     const right = cloud[6];
-    const ask = s.you(t('Quiero saber cómo va la lista.', 'I want to know how the list is going.'), {w: 43});
-    const purpose = s.note(t('Ponerme al día con los cambios', 'Catch me up on recent changes'), {title: '/ketchup', kind: 'big', x: 51, y: 9, w: 44});
+    const ask = s.you(t('Quiero un video y no sé cómo pedirlo.', 'I’d like a video and I’m not sure how to ask.'), {w: 43});
+    const purpose = s.note(t('Crear un video con los avances', 'Create a video progress report'), {title: '/ketchup-video', kind: 'big', x: 51, y: 9, w: 44});
     return [
       async () => {
         for (const chip of cloud) await chip.show('pop', 150);
@@ -1247,34 +1247,40 @@ const scenes = {
   },
 
   'ketchup-video': s => {
-    const ask = s.you(t('Muéstrame qué ya funciona.', 'Show me what works so far.'), {w: 42});
-    const list = s.list({x: 56, y: 13});
-    const green = s.helper('green', {x: 38, y: 67});
-    const clapper = s.prop('clapper', {x: 16, y: 68, w: 19, hidden: false});
-    const frame = new Actor(s, element('div', undefined, 'viewfinder'), {x: 52, y: 3, w: 46, z: 70});
+    const ask = s.you(t('Hazme un video de lo que ya funciona.', 'Make me a video of what works so far.'), {w: 44});
+    // The film takes the place of what the camera sees.
+    const shot = {x: 10, y: 2, w: 80};
+    const list = s.list({x: 31, y: 4.9, s: .8});
+    const green = s.helper('green', {x: 32, y: 70, h: 21});
+    const clapper = s.prop('clapper', {x: 16, y: 71, w: 17, hidden: false});
+    const frame = new Actor(s, element('div', undefined, 'viewfinder'), {...shot, z: 70});
+    frame.node.append(element('b', 'REC'));
     const film = element('video');
-    Object.assign(film, {playsInline: true, preload: 'metadata', src: `assets/media/compras${en ? '.en' : ''}.mp4`, poster: `assets/media/compras${en ? '.en' : ''}.webp`});
+    // Its narrator speaks louder than the helpers.
+    Object.assign(film, {playsInline: true, preload: 'metadata', volume: .6, src: `assets/media/compras${en ? '.en' : ''}.mp4`, poster: `assets/media/compras${en ? '.en' : ''}.webp`});
     film.setAttribute('aria-label', t('Resumen narrado de la lista de compras, con subtítulos', 'Narrated recap of the shopping list, with captions'));
-    const screen = s.note([film], {kind: 'film', x: 14, y: 3.5, w: 72, z: 80});
+    const screen = s.note([film], {kind: 'film', ...shot, z: 80});
     return [
       async () => {
         await ask.show();
-        await list.show('drop');
         await green.cheer(1);
         green.pose('idle');
       },
       async () => {
         await ask.hide('rise');
+        await list.show('drop');
         await clapper.pulse(1.2);
         await frame.show('fade');
-        await green.press(list.spot(0), () => list.check(0));
-        await s.wait(300);
-        await green.press(list.spot(0), () => list.check(0, false));
+        await s.tween(1000, p => frame.node.classList.toggle('off', Math.floor(p * 3) === 1), curves.line);
       },
       async () => {
-        await Promise.all([frame.hide(), list.hide('pop')]);
-        await Promise.all([screen.show(), green.walk(80, 73)]);
-        green.face('left').pose('point');
+        await Promise.all([
+          s.watch(film),
+          screen.show('fade').then(() => list.hide('fade', 0)),
+          green.walk(82, 74).then(() => green.face('left'))
+        ]);
+        await frame.hide();
+        green.pose('point');
       }
     ];
   },

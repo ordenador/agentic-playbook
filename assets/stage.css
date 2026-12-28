@@ -219,8 +219,11 @@
 .pairs em { margin-left: auto; padding: 0 1.4cqw; border-radius: 1.2cqw; background: var(--tone, var(--soft)); color: #fff; font: 650 3.4cqw/1.6 var(--font-sans); }
 .pairs em { min-width: 6cqw; text-align: center; }
 .missing span::before { content: ""; display: inline-block; width: 14cqw; height: 4cqw; border: .5cqw dashed var(--red); border-radius: 1cqw; vertical-align: middle; }
-.viewfinder { height: 57cqw; border-radius: 2cqw; outline: .7cqw solid #fff; box-shadow: 0 0 0 100cqw #16233d66; }
-.viewfinder::after { content: ""; position: absolute; right: 2.4cqw; top: 2.4cqw; width: 3cqw; height: 3cqw; border-radius: 50%; background: #e0402a; }
+.viewfinder { padding: 1cqw; border-radius: 2cqw; outline: .7cqw solid #fff; box-shadow: 0 0 0 100cqw #16233d66; }
+.viewfinder::after { content: ""; display: block; aspect-ratio: 16 / 9; }
+.viewfinder b { position: absolute; right: 2cqw; top: 2cqw; display: flex; align-items: center; gap: 1.2cqw; padding: .9cqw 2cqw; border-radius: 9cqw; background: #263a3f; color: #fff; font: 700 3.4cqw/1.2 var(--font-sans); }
+.viewfinder b::before { content: ""; width: 2.6cqw; height: 2.6cqw; border-radius: 50%; background: #ff5a42; }
+.viewfinder.off b::before { opacity: 0; }
 .film { padding: 1cqw; background: #263a3f; }
 .film video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 1.4cqw; background: #000; }
 .try { display: flex; align-items: center; gap: .9cqw; width: 100%; min-height: 12cqw; margin-top: 1.4cqw; padding: 0 .8cqw; border: .5cqw solid var(--line); border-radius: 1.8cqw; background: none; color: inherit; font: 600 3.5cqw var(--font-sans); cursor: pointer; }

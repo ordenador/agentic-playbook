@@ -33,6 +33,7 @@
     {"claim": "Cada animación se puede pausar, repetir y ver paso a paso", "code": "explore.js#class Player", "test": "scripts/prueba_portada.py#def check_player"},
     {"claim": "Los sonidos se crean en el navegador y solo se oyen si los activas o si el enlace los pide", "code": "band.js#class Band", "test": "scripts/prueba_portada.py#def check_sound"},
     {"claim": "Un enlace puede llegar con el sonido encendido, y se oye desde el primer toque en cualquier parte de la página", "code": "explore.js#function invite", "test": "scripts/prueba_portada.py#def check_shared_sound"},
+    {"claim": "El video de ejemplo parte solo, y se detiene y suena junto con su historia", "code": "explore.js#project()", "test": "scripts/prueba_portada.py#def check_video"},
     {"claim": "Los muñecos hablan mientras aparece su texto y mueven la boca con cada vocal", "code": "stage.js#class Bubble", "test": "scripts/prueba_portada.py#def check_voice"},
     {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},

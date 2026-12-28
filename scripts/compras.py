@@ -103,7 +103,7 @@ class Film:
     """Draws each scene frame by frame and sends it to the encoder."""
 
     def __init__(self, page, script, encoder):
-        self.page, self.encoder, self.pictures = page, encoder, {}
+        self.page, self.encoder, self.poster = page, encoder, None
         self.script = dict(zip(("start", "check", "undo", "next"), script, strict=True))
 
     def scene(self, name):
@@ -117,8 +117,8 @@ class Film:
                 zoom, reach, press = before = now
                 self.page.evaluate("shot => crew.shot(shot)", {"ms": 1000 * t, "zoom": zoom, "reach": reach, "press": press})
                 picture = Image.open(BytesIO(self.page.screenshot())).convert("RGB")
+                self.poster = self.poster or picture
             self.encoder.stdin.write(picture.tobytes())
-        self.pictures[name] = picture
 
 
 def seconds_of(audio):
@@ -161,7 +161,7 @@ def record(browser, lang, voice=None):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", silent, "-i", track, "-map", "0:v", "-map", "1:a:0",
                         "-c", "copy", "-movflags", "+faststart", final], check=True)
         video.write_bytes(final.read_bytes())
-        film.pictures["check"].save(video.with_suffix(".webp"), quality=82, method=6)
+        film.poster.save(video.with_suffix(".webp"), quality=82, method=6)
     page.close()
     print(f"{video.relative_to(ROOT)} · {seconds_of(video):.1f} s · {video.stat().st_size // 1024} KB")
 

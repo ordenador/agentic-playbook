@@ -62,6 +62,7 @@ function setSound(on) {
     band.out.gain.setTargetAtTime(on ? Band.LEVEL : 0, band.context.currentTime, .015);
     if (!on) setTimeout(() => band.on || band.context.suspend(), 100);
   }
+  for (const film of document.querySelectorAll('#stage video')) film.muted = !on;
   sound.title = on ? t('Silenciar', 'Mute') : t('Activar sonido', 'Turn sound on');
   sound.setAttribute('aria-label', sound.title);
   sound.classList.toggle('on', on);
@@ -163,7 +164,7 @@ class Player {
     this.stage.dataset.state = state;
     this.scene.layer.inert = !this.ready;
     this.scene.lively = state === 'playing';
-    for (const video of this.scene.layer.querySelectorAll('video')) video.controls = this.ready;
+    for (const video of this.scene.layer.querySelectorAll('video')) Object.assign(video, {controls: this.ready, muted: !this.button || !band?.on});
     if (this.button) {
       this.button.setAttribute('aria-label', ACTIONS[state]);
       this.button.title = ACTIONS[state];
@@ -246,6 +247,7 @@ class Player {
     let last = performance.now();
     const next = now => {
       this.frame = 0;
+      this.project();
       if (!this.busy) return;
       const ms = clamp(now - last, 0, 50);
       if (workshop && pace.frame(now - last)) {
@@ -261,6 +263,17 @@ class Player {
       this.frame = requestAnimationFrame(next);
     };
     this.frame = requestAnimationFrame(next);
+  }
+  // A film runs and stops with its story, also when it is stopped from the keyboard. If the browser refuses to play it,
+  // the story ends and the reader has the controls.
+  project() {
+    const {film} = this.scene, rolling = () => film === this.scene.film && this.state === 'playing' && this.visible && !document.hidden;
+    if (!film || film.ended) return;
+    if (!rolling()) film.pause();
+    else if (film.paused) {
+      film.onpause = () => film.ended || rolling() && this.set('paused');
+      film.play().catch(({name}) => name === 'AbortError' || film.dispatchEvent(new Event('error')));
+    }
   }
   paint(still = false) {
     if (!workshop || !this.scene) return;
@@ -380,8 +393,8 @@ function setupExplorer() {
     visit(shown);
     if (!band.on) return;
     hear('mark', {x: 50, tone: 'ok'});
-    // With the story already over, there would be nothing else to hear.
-    if (player.state === 'done' && !calm.matches) player.play();
+    // With the story already over, there would be nothing else to hear. Unless the reader is watching its film again.
+    if (player.state === 'done' && !calm.matches && document.querySelector('#stage video')?.paused !== false) player.play();
   });
 
   const player = new Player(document.querySelector('#stage'), ids[0], {
@@ -397,6 +410,8 @@ function setupExplorer() {
       });
     }
   });
+  // Behind another tab the story stands still, and nobody else would tell the film.
+  document.addEventListener('visibilitychange', () => player.project());
 
   const tabs = goals.map((goal, i) => {
     const tab = element('button');

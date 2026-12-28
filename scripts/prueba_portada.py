@@ -1069,18 +1069,105 @@ def check_cases(page, lang):
         assert number in figures, number
 
 
-def check_video(page, lang):
-    page.evaluate(PLAY, "ketchup-video")
-    page.evaluate(WATCH, "#stage")
-    video = page.locator("#stage video")
+def check_video(page, lang, quiet):
+    """You ask for a video, the agent films the app and the film closes the story. It runs, stops and sounds with the rest of it."""
+    stage, button, video = (page.locator(part) for part in ("#stage", "#play", "#stage video"))
+    film = "document.querySelector('#stage video')"
+    page.evaluate("setSound(false)")
+    for slug in ("poteto-help", "ketchup-video"):
+        page.evaluate("slug => visit(slug)", slug)
+        assert "video" in stage.locator(".you p").text_content(), slug
+    if quiet:
+        expect(stage).to_have_attribute("data-state", "done")
+        assert video.evaluate("film => film.paused && film.controls")
+    # Only the film uses the app.
+    cues = page.evaluate("""async () => {
+      const cues = [];
+      player.play();
+      player.scene.hear = name => cues.push(name);
+      while (player.state === 'playing') {
+        player.scene.tick(50);
+        for (let i = 0; i < 12; i++) await null;
+      }
+      return cues;
+    }""")
+    assert "check" not in cues, cues
     expect(video).to_be_visible()
     assert (".en.mp4" in video.get_attribute("src")) == (lang == "en")
     assert video.get_attribute("aria-label").strip()
-    video.evaluate("v => { v.muted = true; return v.play(); }")
-    page.wait_for_function("document.querySelector('#stage video').currentTime > 0")
-    page.wait_for_function("document.querySelector('#stage video').webkitAudioDecodedByteCount > 0", timeout=5000)
-    page.evaluate("visit('bro')")
+    # The loudspeaker rules the film from the first step. Safari only lets it be heard if pressing it changes something.
+    page.evaluate("() => { player.play(); }")
+    assert video.evaluate("film => film.muted")
+    # It starts on its own, and one button stops everything.
+    page.evaluate("() => { player.play(2); }")
+    page.wait_for_function(film + ".currentTime > .2")
+    assert video.evaluate("film => film.muted && !film.controls")
+    button.click()
+    page.wait_for_function(film + ".paused")
+    expect(stage).to_have_attribute("data-state", "paused")
+    page.locator("#sound").click()
+    button.click()
+    page.wait_for_function(f"!{film}.paused && !{film}.muted && {film}.webkitAudioDecodedByteCount > 0")
+    # The pause key of a keyboard stops the film. The story stops with it.
+    video.evaluate("film => film.pause()")
+    expect(stage).to_have_attribute("data-state", "paused")
+    button.click()
+    page.wait_for_function(f"!{film}.paused")
+    # It waits for whoever looks away.
+    page.evaluate("scrollTo({top: 1e6, behavior: 'instant'})")
+    page.wait_for_function(film + ".paused")
+    expect(stage).to_have_attribute("data-state", "playing")
+    stage.scroll_into_view_if_needed()
+    page.wait_for_function(f"!{film}.paused")
+    # It also waits behind another tab. Nothing is drawn there, so it cannot wait for the next frame to stop.
+    tab = """hidden => {
+      Object.defineProperty(document, 'hidden', {configurable: true, value: hidden});
+      document.dispatchEvent(new Event('visibilitychange'));
+      return document.querySelector('#stage video').paused;
+    }"""
+    assert page.evaluate(tab, True)
+    page.evaluate(tab, False)
+    page.wait_for_function(f"!{film}.paused")
+    expect(stage).to_have_attribute("data-state", "playing")
+    # The story ends with it, and then the reader has its controls.
+    video.evaluate("film => { film.currentTime = film.duration - .3; }")
+    expect(stage).to_have_attribute("data-state", "done")
+    assert video.evaluate("film => film.ended && film.controls")
+    # Whoever plays it again and then wants to hear it goes on from there.
+    page.evaluate("setSound(false)")
+    video.evaluate("film => { film.currentTime = 3; return film.play(); }")
+    page.locator("#sound").click()
+    assert video.evaluate("film => !film.paused && !film.muted && film.currentTime >= 3")
+    expect(stage).to_have_attribute("data-state", "done")
+    # The small stages keep quiet.
+    assert page.evaluate("""async () => {
+      const {player} = cards.get('ketchup-video').querySelector('.stage');
+      player.look(true);
+      player.play(2);
+      while (!player.scene.film?.currentTime) await new Promise(requestAnimationFrame);
+      const {muted} = player.scene.film;
+      player.show();
+      return muted;
+    }""")
+    # Nobody waits for a film that breaks, or that the browser refuses to play.
+    page.evaluate("() => { player.play(2); }")
+    page.wait_for_function(film + ".currentTime > .2")
+    video.evaluate("film => film.dispatchEvent(new Event('error'))")
+    expect(stage).to_have_attribute("data-state", "done")
+    page.evaluate("""() => {
+      const {play} = HTMLMediaElement.prototype;
+      HTMLMediaElement.prototype.play = async () => { throw new DOMException('', 'NotAllowedError'); };
+      player.play(2).then(() => { HTMLMediaElement.prototype.play = play; });
+    }""")
+    expect(stage).to_have_attribute("data-state", "done")
+    assert video.evaluate("film => film.controls")
+    # Another example takes the film away, and its voice with it.
+    page.evaluate("() => { player.play(2); }")
+    page.wait_for_function(film + ".currentTime > .2")
+    gone = page.evaluate_handle(film)
+    page.evaluate("() => { setSound(false); visit('bro'); }")
     expect(video).to_have_count(0)
+    page.wait_for_function("film => film.paused", arg=gone)
 
 
 def check_old_links(page, base, lang):
@@ -1154,7 +1241,7 @@ def check(browser, base, lang, width, scheme, live):
     check_free_sound(context, base, lang, quiet)
     check_voice(page, lang, live)
     check_hands_on(page, lang)
-    check_video(page, lang)
+    check_video(page, lang, quiet)
     check_finder(page, lang, quiet)
     check_cards(page)
     check_cases(page, lang)

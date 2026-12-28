@@ -591,6 +591,13 @@ class Scene {
   wait(ms) {
     return this.tween(ms, () => {});
   }
+  // The story waits until a film ends or breaks, but not much longer than it lasts. Whoever plays the story also runs the film.
+  async watch(film, ms = 20000) {
+    if (this.instant || film.error) return;
+    this.film = film;
+    await Promise.race([this.wait(ms), new Promise(done => { film.onended = film.onerror = done; })]);
+    this.film = undefined;
+  }
   // Tell whoever is listening what has just happened. Skipped steps make no sound.
   cue(name, what) {
     if (!this.instant) this.hear?.(name, what);

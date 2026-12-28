@@ -322,9 +322,9 @@ const examples = {
       en: "Make me a video recap of what already works in the shopping list."},
     ask: {es: "Lo que ya funciona en la lista de compras.",
       en: "What already works in the shopping list."},
-    steps: {es: ["Pides un resumen de los avances.", "Graba la aplicación de verdad.", "Recibes un video narrado."],
-      en: ["You ask for a progress recap.", "It records the real app.", "You get a narrated video."]},
-    hint: {es: "Este es el video. Tiene sonido.", en: "Here’s the video. It has sound."}
+    steps: {es: ["Pides un video con los avances.", "Graba la aplicación de verdad.", "Recibes el video narrado."],
+      en: ["You ask for a progress video.", "It records the real app.", "You get the video, narrated."]},
+    hint: {es: "Este es el video. Puedes verlo con sonido o en pantalla completa.", en: "This is the video. You can watch it with sound or full screen."}
   },
   "narrate-qa": {
     task: {es: "Probar tres diseños del mismo control", en: "Try three designs for the same control"},
