@@ -73,16 +73,19 @@
 .browse { display: flex; align-items: center; gap: 2px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .browse a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
 .browse a:hover { background: var(--sky-soft); }
-.script { display: grid; grid-template-columns: auto 1fr; gap: 16px; margin-top: 14px; }
+.script { display: grid; grid-template-columns: auto auto 1fr; gap: 16px; margin-top: 14px; }
 .play-button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .play-button:hover { background: var(--accent-hover); }
 .play-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#sound { margin-left: -8px; background: none; color: var(--sky); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+#sound:hover { background: var(--sky-soft); }
+#sound.on { background: var(--sky); color: var(--bg); box-shadow: none; }
 #steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
-#steps button { width: 100%; height: 100%; min-height: 48px; padding: 8px 0 0; border: 0; border-top: 3px solid var(--rule-strong); background: none; color: var(--muted); font: 500 .9rem/1.35 var(--font-sans); text-align: left; vertical-align: top; cursor: pointer; }
+#steps button { display: grid; align-content: start; width: 100%; height: 100%; min-height: 48px; padding: 8px 0 0; border: 0; border-top: 3px solid var(--rule-strong); background: none; color: var(--muted); font: 500 .9rem/1.35 var(--font-sans); text-align: left; vertical-align: top; cursor: pointer; }
 #steps button:hover { color: var(--accent); }
 #steps .seen button { border-color: var(--sky); }
 #steps [aria-current] { border-color: var(--accent) !important; color: var(--ink); font-weight: 650; }
-#hint { grid-column: 2; margin: -4px 0 0; color: var(--accent); font-weight: 600; font-size: .95rem; visibility: hidden; }
+#hint { grid-column: 3; margin: -4px 0 0; color: var(--accent); font-weight: 600; font-size: .95rem; visibility: hidden; }
 #hint.on { visibility: visible; }
 #hint:empty { display: none; }
 #ask { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 20px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--surface); }
@@ -173,7 +176,7 @@
   #tasks a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #tasks code { font-size: .74rem; }
   /* The chosen task already shows the title. Its controls share one row under the stage. */
-  .play { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; }
+  .play { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 10px 14px; }
   .play header, .script { display: contents; }
   .play h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .play .stage { order: -1; grid-column: 1 / -1; }

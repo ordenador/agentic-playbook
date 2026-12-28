@@ -41,6 +41,35 @@ const audience = new IntersectionObserver(entries => {
 const ICONS = {playing: 'M8 5v14M16 5v14', paused: 'M8 5l11 7-11 7z', done: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4'};
 const ACTIONS = {playing: t('Pausar', 'Pause'), paused: t('Seguir', 'Resume'), done: t('Repetir', 'Replay')};
 
+// The band comes in when the reader asks for sound, and rests once nothing moves for a while.
+let band, rest;
+const sound = document.querySelector('#sound');
+const SPEAKER = 'M4 9.5v5h3.6l4.4 4v-13l-4.4 4z';
+function hear(name, what) {
+  if (!band?.on) return;
+  clearTimeout(rest);
+  rest = setTimeout(() => band.context.suspend(), 3000);
+  // A phone call can hold the loudspeaker. The next sound tries again.
+  band.context.resume().catch(() => {});
+  band.play(name, what);
+}
+function setSound(on) {
+  // Without this, an iPhone on silent stays quiet even after asking for sound.
+  if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
+  if (on) band ||= new Band(new AudioContext());
+  if (band) {
+    band.on = on;
+    band.out.gain.setTargetAtTime(on ? Band.LEVEL : 0, band.context.currentTime, .015);
+    if (!on) setTimeout(() => band.on || band.context.suspend(), 100);
+  }
+  sound.title = on ? t('Silenciar', 'Mute') : t('Activar sonido', 'Turn sound on');
+  sound.setAttribute('aria-label', sound.title);
+  sound.classList.toggle('on', on);
+  sound.querySelector('path').setAttribute('d', SPEAKER + (on ? 'M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8' : 'M16 9.5l5 5M21 9.5l-5 5'));
+}
+setSound(false);
+if (!window.AudioContext) sound.remove();
+
 // The lamps go down with the page's dark mode.
 const theme = document.querySelector('meta[name="color-scheme"]');
 const players = new Set();
@@ -89,13 +118,18 @@ function twirl(button, name) {
 }
 
 // Plays one scene on a stage. The reader can pause it, or jump to the finished picture of any step.
-// With a button, the scene can be controlled. With hands, what is on stage can be used once the story ends.
+// With a button, the scene can be controlled and heard. With hands, what is on stage can be used once the story ends.
 class Player {
   constructor(stage, slug, {button, hands = false, onChange = () => {}} = {}) {
     Object.assign(this, {stage, slug, button, hands, onChange, step: 0, state: 'done', restless: 0});
     stage.player = this;
     players.add(this);
     button?.addEventListener('click', () => this.toggle());
+    // What the reader presses sounds like what a helper presses.
+    if (hands) stage.addEventListener('click', event => {
+      const box = event.target.closest('.layer :is(button, input)')?.getBoundingClientRect(), {left, width} = stage.getBoundingClientRect();
+      if (box) hear('tap', {x: (box.left + box.width / 2 - left) / width * 100});
+    });
     backstage.observe(stage);
     audience.observe(stage);
     this.dress();
@@ -140,6 +174,7 @@ class Player {
   async open(n) {
     const layer = element('div', undefined, 'layer');
     const scene = this.scene = new Scene(layer, scenes[this.slug]);
+    if (this.button) scene.hear = hear;
     layer.inert = true;
     this.stage.dataset.scene = this.slug;
     this.stage.dataset.goal = goalOf(this.slug)?.id || 'plan';
@@ -155,6 +190,7 @@ class Player {
   load(slug, {play = !calm.matches, swing = 0} = {}) {
     this.slug = slug;
     if (play && this.view) this.view.yaw = swing;
+    if (play && swing) hear('slide', {x: 50 + 2 * swing, to: 50 - swing, far: 26, ms: 700});
     return play ? this.play() : this.show();
   }
   // A still picture is seen from the front.
@@ -321,6 +357,14 @@ function setupExplorer() {
   const turn = element('span', t(' Arrastra la mesa para girarla.', ' Drag the table to turn it.'));
   turn.setAttribute('aria-hidden', 'true');
   let shown;
+
+  sound.addEventListener('click', () => {
+    setSound(!band?.on);
+    if (!band.on) return;
+    hear('mark', {x: 50, tone: 'ok'});
+    // With the story already over, there would be nothing else to hear.
+    if (player.state === 'done' && !calm.matches) player.play();
+  });
 
   const player = new Player(document.querySelector('#stage'), ids[0], {
     button: document.querySelector('#play'),

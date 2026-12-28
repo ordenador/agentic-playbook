@@ -244,6 +244,8 @@ function measure(name) {
 }
 const CHIP = shaped(w => w.box(0, 0, 0, .11, .06, .035, 'coat', {bevel: .012}));
 const TOY_CHIPS = {'block-red': 'rust', 'block-amber': 'honey', 'block-green': 'mint'};
+// These close with a clack, halfway through their beat or at the end.
+const SHUTS = {clapper: .5, drawer: 1};
 
 // An oval table. Its middle, how long it is and where its brass line runs.
 const TABLE = (() => {

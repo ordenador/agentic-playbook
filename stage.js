@@ -68,9 +68,16 @@ class Actor {
     (z >= 70 ? scene.front : scene.back).append(node);
     this.draw();
   }
+  // Where its middle is, from side to side.
+  get middle() {
+    return this.x + (parseFloat(this.node.style.width) || 24) / 2;
+  }
   // Helpers look at whatever moved last.
   notice() {
-    this.scene.focus = [this.x + (parseFloat(this.node.style.width) || 24) / 2, this.y + 9];
+    this.scene.focus = [this.middle, this.y + 9];
+  }
+  cue(name, what) {
+    this.scene.cue(name, {x: this.middle, ...what});
   }
   draw() {
     const n = value => Math.round(value * 100) / 100;
@@ -87,8 +94,9 @@ class Actor {
   async to(goal, ms = 450, curve = curves.both) {
     if (goal.o === 0) await this.read();
     else this.notice();
-    const from = {};
+    const from = {}, {x = this.x, y = this.y} = goal, far = Math.hypot(x - this.x, y - this.y);
     for (const key in goal) from[key] = this[key];
+    if (far > 1) this.cue('slide', {to: this.middle + x - this.x, far, ms, rise: y < this.y});
     return this.scene.tween(ms, p => {
       for (const key in goal) this[key] = from[key] + (goal[key] - from[key]) * p;
       this.draw();
@@ -99,7 +107,12 @@ class Actor {
     const start = {pop: {s: this.s * .6}, drop: {y: this.y - 12}, rise: {y: this.y + 7}, left: {x: this.x - 12}, right: {x: this.x + 12}}[way] || {};
     for (const key in start) goal[key] = this[key];
     Object.assign(this, start, {o: 0, since: this.scene.time + ms});
+    // It touches its place a third of the way in, and then rocks a little.
+    if (way !== 'fade') this.scene.wait(way === 'pop' ? 0 : ms * .37).then(() => this.arrive());
     return this.to(goal, ms, way === 'fade' ? curves.out : curves.back);
+  }
+  arrive() {
+    this.cue(this.node.classList.contains('paper') ? 'card' : 'pop');
   }
   async hide(way = 'fade', ms = 320) {
     const {x, y, s} = this;
@@ -110,15 +123,22 @@ class Actor {
   }
   shake(ms = 420) {
     const {x} = this;
+    let beat = 0;
     this.notice();
-    return this.scene.tween(ms, p => { this.x = x + Math.sin(p * Math.PI * 6) * (1 - p) * 1.4; this.draw(); }, curves.line);
+    return this.scene.tween(ms, p => {
+      this.x = x + Math.sin(p * Math.PI * 6) * (1 - p) * 1.4;
+      this.draw();
+      if (p * ms / 70 > beat) this.cue('rattle', {what: this.name, force: 1 - p, beat: beat++ % 2});
+    }, curves.line);
   }
   pulse(by = 1.14, ms = 360) {
     const {s} = this;
+    this.cue('pop');
     return this.scene.tween(ms, p => { this.s = s * (1 + (by - 1) * Math.sin(p * Math.PI)); this.draw(); }, curves.line);
   }
   mark(tone) {
     this.node.dataset.tone = tone;
+    if (tone) this.cue('mark', {tone});
     return this;
   }
 }
@@ -139,6 +159,9 @@ class Tag extends Actor {
 
 // Anything made of wood stands on the table, or floats above it.
 class Wooden extends Actor {
+  get middle() {
+    return this.x;
+  }
   notice() {
     this.scene.focus = [this.x, this.y - 10];
   }
@@ -157,19 +180,28 @@ class Toy extends Wooden {
     Object.assign(this, {name, wide: w, on, rest: this.y, base: flat ? 66 : this.y, pinned: place.z > 90, beat: 0});
     scene.toys.push(this);
   }
+  arrive() {
+    this.cue('land', {what: this.name, size: this.wide});
+  }
   async hide(way, ms) {
-    if (way === 'pop') this.scene.burst(this.spot(), 14, ['wood', TOY_CHIPS[this.name] || 'honey'], 1.5);
+    if (way === 'pop') {
+      this.scene.burst(this.spot(), 14, ['wood', TOY_CHIPS[this.name] || 'honey'], 1.5);
+      this.cue('crack');
+    }
     await super.hide(way, ms);
   }
   async shake(ms = 420) {
     await Promise.all([super.shake(ms), this.scene.tween(ms, p => { this.r = Math.sin(p * Math.PI * ms / 70) * (1 - p) * 5; this.draw(); }, curves.line)]);
   }
   async pulse(by = 1.14, ms = 360) {
+    if (this.name === 'robot') this.cue('beep');
+    if (SHUTS[this.name]) this.scene.wait(ms * 1.6 * SHUTS[this.name]).then(() => this.arrive());
     await Promise.all([super.pulse(by, ms), this.scene.tween(ms * 1.6, p => { this.beat = Math.sin(p * Math.PI); }, curves.line)]);
   }
   // A switch slides from one side to the other.
   flick(on, ms = 160) {
     const {beat} = this;
+    this.cue('click', {on});
     if (!workshop) this.node.lastChild.replaceWith(sprite(on ? 'on' : 'off'));
     return this.scene.tween(ms, p => { this.beat = mix(beat, on, p); });
   }
@@ -211,7 +243,7 @@ class Helper extends Wooden {
     const node = element('div', undefined, 'helper ' + tone);
     node.style.setProperty('--h', h);
     super(scene, node, {hidden: false, ...place});
-    this.h = h;
+    Object.assign(this, {h, who: tone, up: 0});
     this.offset = scene.helpers.push(this) * 730;
     if (workshop) this.puppet = new Puppet(tone, scene.helpers.length);
     else {
@@ -230,7 +262,11 @@ class Helper extends Wooden {
     this.skin?.style.setProperty('--c', i % 4);
     this.skin?.style.setProperty('--r', Math.floor(i / 4));
   }
+  cue(name, what) {
+    super.cue(name, {who: this.who, ...what});
+  }
   pose(name) {
+    if (name === 'oops' && this.mood !== name) this.cue('oops');
     this.mood = name;
     this.frame(name);
     if (this.puppet) this.puppet.mood = name;
@@ -243,10 +279,12 @@ class Helper extends Wooden {
     return this;
   }
   lift(height) {
-    if (this.puppet) {
-      if (this.up > 0 && height <= 0) this.puppet.land(3.2);
-      this.up = height;
-    } else this.skin.style.translate = `0 ${Math.round(-height * 100) / 100}cqw`;
+    if (this.up > 0 && height <= 0) {
+      this.puppet?.land(3.2);
+      this.cue('step');
+    }
+    this.up = height;
+    if (this.skin) this.skin.style.translate = `0 ${Math.round(-height * 100) / 100}cqw`;
   }
   blink(time) {
     if (this.skin && this.mood === 'idle') this.frame((time + this.offset) % 3100 < 130 ? 'blink' : 'idle');
@@ -258,6 +296,9 @@ class Helper extends Wooden {
     this.mood = 'walk';
     this.stand = undefined;
     this.face(x < from.x ? 'left' : 'right');
+    // Every time a foot touches the table.
+    let feet = Math.floor((puppet?.steps || 0) * 2);
+    const tap = n => { if (n > feet) this.cue('step', {foot: (feet = n) % 2}); };
     if (puppet) {
       const going = plus(ground(x, tread(y)), ground(from.x, tread(from.y)), -1), far = Math.hypot(...going);
       Object.assign(puppet, {mood: 'walk', going: unit(going)});
@@ -266,6 +307,7 @@ class Helper extends Wooden {
         this.x = from.x + (x - from.x) * p;
         this.y = from.y + (y - from.y) * p;
         puppet.steps += (p - last) * far / STRIDE / this.size;
+        tap(Math.floor(puppet.steps * 2));
         last = p;
         this.draw();
       }, curves.stroll);
@@ -276,6 +318,7 @@ class Helper extends Wooden {
         const step = p * ms / 150;
         this.frame(Math.floor(step) % 2 ? 'walk-b' : 'walk-a');
         this.lift(Math.abs(Math.sin(step * Math.PI)) * 1.1);
+        tap(Math.floor(step));
         this.draw();
       }, curves.line);
       this.lift(0);
@@ -283,8 +326,12 @@ class Helper extends Wooden {
     this.pose('idle');
   }
   async hop(times = 1, height = 3.4) {
-    await this.scene.tween(times * 300, p => this.lift(Math.abs(Math.sin(p * times * Math.PI)) * height), curves.line);
-    this.lift(0);
+    let done = 0;
+    await this.scene.tween(times * 300, p => {
+      const n = Math.floor(p * times);
+      this.lift(n > done ? 0 : Math.abs(Math.sin(p * times * Math.PI)) * height);
+      if (n > done) this.cue('hop', {n: done = n});
+    }, curves.line);
   }
   async work(ms = 900) {
     const {puppet, scene} = this, hits = Math.max(1, Math.round(ms / 420));
@@ -292,7 +339,11 @@ class Helper extends Wooden {
     if (puppet) Object.assign(puppet, {mood: 'build', peg: 1, next: 1, blow: 0});
     let done = 0;
     await scene.tween(ms, p => {
-      if (!puppet) return this.frame(Math.floor(p * ms / 170) % 2 ? 'build-b' : 'build-a');
+      if (!puppet) {
+        const n = Math.floor(p * ms / 170);
+        if (n % 2 && n > done) this.cue('hammer', {deep: (done = n) * 170 / ms});
+        return this.frame(n % 2 ? 'build-b' : 'build-a');
+      }
       const u = p * hits % 1, hit = Math.floor(p * hits + .4);
       // Up slowly, down fast, and a short rest on the peg.
       puppet.blow = u < .45 ? 1 - curves.both(u / .45) : u < .6 ? ((u - .45) / .15) ** 2 : 1;
@@ -301,6 +352,7 @@ class Helper extends Wooden {
         done = hit;
         puppet.peg = puppet.next;
         puppet.land(1.1);
+        this.cue('hammer', {deep: hit / hits});
         scene.burst(puppet.anvil, 4, ['maple', 'honey'], .9);
       }
     }, curves.line);
@@ -320,6 +372,7 @@ class Helper extends Wooden {
       this.draw();
     }, curves.line);
     this.lift(0);
+    toy.arrive();
     this.pose('idle');
   }
   async cheer(times = 2) {
@@ -388,6 +441,7 @@ class List extends Actor {
       for (const row of this.rows) this.strike(row, row.box.checked);
       this.recount();
       this.changed?.();
+      this.scene.hear?.('check', {x: this.middle, left: this.left});
     });
   }
   add(i) {
@@ -414,6 +468,7 @@ class List extends Actor {
     for (const row of this.rows) await this.enter(row, pace);
   }
   enter(row, pace = 300) {
+    this.cue('pop');
     return this.scene.tween(pace, p => {
       row.style.opacity = Math.round(p * 100) / 100;
       row.style.translate = `${Math.round((1 - p) * 500) / 100}cqw 0`;
@@ -431,6 +486,7 @@ class List extends Actor {
     const row = this.rows[i];
     row.box.checked = on;
     this.recount(value, tone);
+    this.cue('check', {x: this.spot(i)[0], left: value ?? this.left, bad: tone === 'bad'});
     await Promise.all([
       this.scene.tween(280, p => this.strike(row, on, p)),
       this.scene.tween(340, p => { this.number.style.scale = Math.round((1 + .5 * Math.sin(p * Math.PI)) * 100) / 100; }, curves.line)
@@ -461,6 +517,10 @@ class Scene {
   wait(ms) {
     return this.tween(ms, () => {});
   }
+  // Tell whoever is listening what has just happened. Skipped steps make no sound.
+  cue(name, what) {
+    if (!this.instant) this.hear?.(name, what);
+  }
   tick(ms) {
     this.time += ms;
     for (const tween of [...this.tweens]) {
@@ -484,7 +544,10 @@ class Scene {
     for (const bit of this.bits) {
       bit.speed[2] -= 9 * dt;
       bit.at = plus(bit.at, bit.speed, dt);
-      if (bit.at[2] < .03 && bit.speed[2] < 0) Object.assign(bit, {at: [bit.at[0], bit.at[1], .03], speed: [bit.speed[0] * .5, bit.speed[1] * .5, -bit.speed[2] * .35], twist: bit.twist * .5});
+      if (bit.at[2] < .03 && bit.speed[2] < 0) {
+        if (bit.speed[2] < -1) this.cue('chip', {x: VIEW.x + VIEW.unit * bit.at[0], force: Math.min(1, bit.speed[2] / -4)});
+        Object.assign(bit, {at: [bit.at[0], bit.at[1], .03], speed: [bit.speed[0] * .5, bit.speed[1] * .5, -bit.speed[2] * .35], twist: bit.twist * .5});
+      }
       bit.angle += bit.twist * dt;
     }
   }
@@ -559,7 +622,10 @@ class Scene {
       node.append(row);
       return row;
     });
-    actor.tone = (i, tone) => { actor.lines[i].dataset.tone = tone; };
+    actor.tone = (i, tone) => {
+      actor.lines[i].dataset.tone = tone;
+      if (tone) actor.cue('mark', {tone});
+    };
     actor.drop = (i, ms = 380) => {
       const row = actor.lines[i];
       return this.tween(ms, p => {
@@ -569,11 +635,17 @@ class Scene {
         if (p === 1) row.hidden = true;
       });
     };
-    actor.type = (i, text, ms = text.length * 26) => this.type(actor.lines[i], text, ms);
+    actor.type = (i, text, ms) => this.type(actor.lines[i], text, ms, actor.middle);
     return actor;
   }
-  type(node, text, ms = text.length * 26) {
-    return this.tween(ms, p => { node.textContent = text.slice(0, Math.round(text.length * p)); }, curves.line);
+  type(node, text, ms = text.length * 26, x = 50) {
+    let keys = 0;
+    return this.tween(ms, p => {
+      node.textContent = text.slice(0, Math.round(text.length * p));
+      if (p * ms / 80 <= keys) return;
+      keys++;
+      this.cue('key', {x});
+    }, curves.line);
   }
   // A cable between two points. It can draw itself and carry a signal.
   wire(from, to, {bend = 0, tone = ''} = {}) {
@@ -602,18 +674,23 @@ class Scene {
     };
     reveal(0);
     return {
-      draw: (ms = 420) => this.tween(ms, reveal, curves.both),
+      draw: (ms = 420) => {
+        this.cue('line', {x: x1, to: x2, ms});
+        return this.tween(ms, reveal, curves.both);
+      },
       hide: (ms = 300) => this.tween(ms, p => { line.style.opacity = Math.round((1 - p) * 100) / 100; }),
       mark: name => { line.dataset.tone = name; },
       send: async (ms = 620) => {
         const dot = make('circle');
         dot.setAttribute('r', 1.4);
         line.append(dot);
+        this.cue('send', {x: x1, to: x2, ms});
         await this.tween(ms, q => {
           const k = 1 - q;
           dot.setAttribute('cx', k * k * x1 + 2 * k * q * mx + q * q * x2);
           dot.setAttribute('cy', k * k * y1 + 2 * k * q * my + q * q * y2);
         }, curves.both);
+        this.cue('arrive', {x: x2});
         dot.remove();
       }
     };
@@ -623,12 +700,14 @@ class Scene {
     const ring = new Actor(this, element('i', undefined, 'touch'), {x, y, z: 95});
     ring.s = .4;
     ring.o = .9;
+    this.cue('tap', {x});
     await ring.to({s: 1.5, o: 0}, 380, curves.out);
     ring.node.remove();
   }
   async verdict(ok, {x, y, w = 13, ...place}) {
     const seal = this.prop(ok ? 'ok' : 'no', {x, y, w, flat: true, z: 92, r: -18, ...place});
     this.seals.push(seal);
+    this.cue('verdict', {x, ok});
     await Promise.all([seal.show('pop', 380), seal.to({r: 0}, 380, curves.back)]);
     return seal;
   }

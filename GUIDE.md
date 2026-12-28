@@ -9,7 +9,7 @@
 
 ### Para empezar · Lista de compras
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Debajo está el pedido, listo para copiar. Pulsa `/` para buscar entre los 40 ejemplos.
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Debajo está el pedido, listo para copiar. Pulsa `/` para buscar entre los 40 ejemplos.
 
 Todos usan la misma [lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html). Marca el pan y faltan dos productos. Desmárcalo y vuelven a faltar tres.
 
@@ -71,7 +71,7 @@ python3 -B scripts/prueba_ritmo.py
 
 Si ya tienes Chrome, omite el segundo comando y añade `--chrome` al último. El [experimento](scripts/prueba_ritmo.py) reutiliza la prueba que genera el video y guarda las copias y capturas en una carpeta temporal. Deja intactos el instrumento y el MP4.
 
-Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas. También prueba la versión con imágenes, que aparece en equipos sin tarjeta gráfica.
+Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones con sus sonidos, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas. También prueba la versión con imágenes, que aparece en equipos sin tarjeta gráfica.
 
 ### Mis comandos
 

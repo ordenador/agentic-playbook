@@ -115,6 +115,7 @@ const scenes = {
         for (const chip of style) await chip.show('left', 380);
       },
       async () => {
+        s.cue('line', {x: 34, to: 96, ms: 2600});
         await Promise.all([s.tween(2600, paint, curves.both), green.walk(58, 66, 90)]);
         for (const chip of style) chip.mark('ok');
         await green.cheer(2);
@@ -759,7 +760,10 @@ const scenes = {
         for (const way of ways) await way.show('drop');
         green.pose('look');
         for (const way of ways) {
-          for (const bug of way.bugs.slice(0, way.found)) await s.tween(170, p => { bug.style.opacity = Math.round(100 * (.28 + .72 * p)) / 100; });
+          for (const bug of way.bugs.slice(0, way.found)) {
+            way.cue('pop');
+            await s.tween(170, p => { bug.style.opacity = Math.round(100 * (.28 + .72 * p)) / 100; });
+          }
           await way.count.show();
         }
       },
@@ -767,7 +771,10 @@ const scenes = {
         await Promise.all(ways.flatMap(way => [way.hide('rise'), way.count.hide('rise')]));
         green.pose('write');
         await log.show('drop');
-        for (const row of log.node.querySelectorAll('.line')) await s.tween(500, p => { row.style.opacity = Math.round(100 * p) / 100; });
+        for (const row of log.node.querySelectorAll('.line')) {
+          s.cue('line', {x: 45, to: 80, ms: 400});
+          await s.tween(500, p => { row.style.opacity = Math.round(100 * p) / 100; });
+        }
       },
       async () => {
         await stamp.show('drop');
@@ -804,7 +811,10 @@ const scenes = {
       async () => {
         await verdict.hide('rise');
         const time = runs[1].node.querySelector('strong');
-        for (const extra of [...runs[1].load.children].slice(3)) await s.tween(240, p => { extra.style.opacity = Math.round(100 * (1 - p)) / 100; });
+        for (const extra of [...runs[1].load.children].slice(3)) {
+          runs[1].cue('pop');
+          await s.tween(240, p => { extra.style.opacity = Math.round(100 * (1 - p)) / 100; });
+        }
         await Promise.all([green.work(1200), watches[1].shake(1200)]);
         time.textContent = '6 s';
         runs[1].mark('ok');
@@ -1017,6 +1027,7 @@ const scenes = {
         for (const [i, word] of spare.entries()) {
           await green.work(420);
           word.classList.add('spare');
+          notice.cue('slide', {to: 50 + 30 * (i - 1), far: 34, ms: 620});
           await s.tween(620, p => {
             word.style.translate = `${Math.round((i - 1) * p * 600) / 100}cqw ${Math.round(p * p * 3400) / 100}cqw`;
             word.style.rotate = `${Math.round((i % 2 ? 14 : -10) * p)}deg`;
@@ -1397,7 +1408,10 @@ const scenes = {
         const rows = [...guide.node.querySelectorAll('.line')];
         for (const row of rows) row.style.opacity = 0;
         await guide.show('drop');
-        for (const row of rows) await s.tween(420, p => { row.style.opacity = Math.round(100 * p) / 100; });
+        for (const row of rows) {
+          s.cue('line', {x: 12, to: 44, ms: 340});
+          await s.tween(420, p => { row.style.opacity = Math.round(100 * p) / 100; });
+        }
       },
       async () => {
         green.pose('idle');

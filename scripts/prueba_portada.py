@@ -15,10 +15,14 @@ PLAY = "slug => { visit(slug); player.play(); }"
 
 # Watch a scene without waiting for it: the clock advances by hand.
 # Returns the texts that leave before anyone can read them, the cards that stretch in plain sight,
-# the helpers that walk in place and the hands that press beside their target.
+# the helpers that walk in place, the hands that press beside their target and whatever moves without a sound.
 WATCH = """async stage => {
   const {player} = document.querySelector(stage), frame = player.stage.getBoundingClientRect();
   const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), rings = new Set(), faults = new Set();
+  // Start the step again, to hear it from its first moment.
+  const first = player.step, loud = new Set(), cues = [];
+  player.play(first);
+  player.scene.hear = (name, what) => cues.push({name, ...what});
   const middle = el => {
     const box = el.getBoundingClientRect();
     return [(box.left + box.width / 2 - frame.left) / frame.width * 100, (box.top + box.height / 2 - frame.top) / frame.width * 100];
@@ -26,6 +30,7 @@ WATCH = """async stage => {
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > .6;
   for (let n = 0; player.state === 'playing'; n++) {
     if (n > 1200) throw Error('La escena no termina');
+    cues.length = 0;
     player.scene.tick(50);
     player.lean(.05);
     for (let i = 0; i < 12; i++) await null;
@@ -41,9 +46,16 @@ WATCH = """async stage => {
     }
     const boxes = [...player.stage.querySelectorAll('input')], pressed = boxes.filter(box => box.checked !== (marks.get(box) ?? box.checked));
     for (const box of boxes) marks.set(box, box.checked);
+    for (const {name, x} of cues) {
+      if (!(name in CUES)) faults.add('sonido desconocido: ' + name);
+      if (!(x > -15 && x < 115)) faults.add('suena fuera de la mesa: ' + name + ' en ' + x);
+      loud.add(player.step);
+    }
+    if (pressed.length && !cues.some(({name}) => name === 'check')) faults.add('marca sin sonar');
     // A ring marks every press. The hand of whoever presses is there, and so is the box that changes.
     for (const ring of [...player.stage.querySelectorAll('.touch')].filter(ring => !rings.has(ring))) {
       rings.add(ring);
+      if (!cues.some(({name}) => name === 'tap')) faults.add('aprieta sin sonar');
       if (pressed.length && pressed.every(box => far(middle(box), middle(ring)))) faults.add('aprieta al lado de la casilla');
       if (hands.length && hands.every(hand => far(hand, middle(ring)))) faults.add('la mano no llega a lo que aprieta');
     }
@@ -61,6 +73,7 @@ WATCH = """async stage => {
     }
   }
   player.paint();
+  for (let i = first; i < player.scene.beats.length; i++) if (!loud.has(i)) faults.add('paso en silencio: ' + (i + 1));
   return [...faults];
 }"""
 
@@ -136,6 +149,47 @@ INK = """selector => {
 # Every small picture is there, on the goals and on the cards.
 ICONS = """document.querySelectorAll('#goals .prop').length === 6 && [...document.querySelectorAll('#goals canvas, #stage canvas.prop')].every(canvas =>
   canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v))"""
+
+# Count how many times the page opens the loudspeaker.
+SPEAKER = """(() => {
+  window.opened = 0;
+  window.AudioContext = class extends AudioContext { constructor(...options) { super(...options); opened++; } };
+})()"""
+
+# Listen to what comes out of it for a while. Returns the loudest moment, from 0 to 1.
+LISTEN = """async ms => {
+  const ear = new AnalyserNode(band.context), wave = new Float32Array(ear.fftSize);
+  band.out.connect(ear);
+  let peak = 0;
+  for (const end = performance.now() + ms; performance.now() < end; await new Promise(requestAnimationFrame)) {
+    ear.getFloatTimeDomainData(wave);
+    peak = wave.reduce((top, v) => Math.max(top, Math.abs(v)), peak);
+  }
+  band.out.disconnect(ear);
+  return peak;
+}"""
+
+# Play a whole example into a recorder instead, with the same sounds at the same moments.
+# Returns the loudest moment and the loudest half second, on average.
+TAPE = """async slug => {
+  visit(slug);
+  player.play();
+  const {scene} = player, cues = [], rate = 44100;
+  scene.hear = (name, what) => cues.push([name, what, scene.time / 1000]);
+  while (player.state === 'playing') {
+    scene.tick(20);
+    for (let i = 0; i < 12; i++) await null;
+  }
+  const tape = new OfflineAudioContext(2, rate * Math.ceil(scene.time / 1000 + 1), rate), group = new Band(tape);
+  for (const cue of cues) group.play(...cue);
+  const sound = await tape.startRendering(), sides = [0, 1].map(i => sound.getChannelData(i)), half = [];
+  let peak = 0;
+  for (const side of sides) for (let n = 0; n < side.length; n++) {
+    peak = Math.max(peak, Math.abs(side[n]));
+    half[Math.floor(2 * n / rate)] = (half[Math.floor(2 * n / rate)] || 0) + side[n] ** 2 / rate;
+  }
+  return {peak, loud: Math.sqrt(Math.max(...half))};
+}"""
 
 # The same page on a computer without a graphics card.
 NO_CARD = """(() => {
@@ -286,6 +340,12 @@ def check_scenes(page, lang):
         captions = [text.strip() for text in page.locator("#steps button").all_inner_texts()]
         assert 3 <= len(captions) <= 4 and all(captions), (slug, captions)
         assert len(set(captions)) == len(captions), slug
+        starts = page.locator("#steps button").evaluate_all("""buttons => buttons.map(button => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          return range.getBoundingClientRect().top - button.getBoundingClientRect().top;
+        })""")
+        assert max(starts) - min(starts) < 3, (slug, starts)
         faults += [f"{lang} {slug} {fault}" for fault in story_faults(page, "#stage")]
         assert page.evaluate("player.scene.beats.length") == len(captions), slug
         assert page.locator("#ask code").inner_text() == "/" + slug
@@ -294,10 +354,12 @@ def check_scenes(page, lang):
 
 
 def check_motion(page):
-    """Each foot stays where it lands while the body passes over it, and the mallet drives the peg into its log."""
+    """Each foot stays where it lands while the body passes over it, and the mallet drives the peg into its log.
+    Both are heard when they are seen."""
     page.evaluate(PLAY, "tdd")
     seen = page.evaluate("""async () => {
-      const seen = {way: 0, slip: 0, steps: [0, 0], floating: 0, blows: 0, touch: 9, pegs: []}, last = new Map();
+      const seen = {way: 0, slip: 0, steps: [0, 0], floating: 0, touch: 9, pegs: [], landings: [], blow: [], heard: {step: [], hammer: []}}, last = new Map();
+      player.scene.hear = name => seen.heard[name]?.push(player.scene.time);
       const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       while (player.state === 'playing') {
         player.scene.tick(20);
@@ -308,6 +370,7 @@ def check_motion(page):
           last.set(helper, now);
           if (now.mood === 'walk' && old?.mood === 'walk') {
             const down = Number(now.feet[1][2] < now.feet[0][2]);
+            if (now.feet.some((foot, i) => foot[2] < .155 && old.feet[i][2] > .155)) seen.landings.push(player.scene.time);
             seen.way += apart(now.body, old.body);
             seen.slip += apart(now.feet[down], old.feet[down]);
             seen.steps = seen.steps.map((high, i) => Math.max(high, now.feet[i][2]));
@@ -319,14 +382,17 @@ def check_motion(page):
           seen.touch = Math.min(seen.touch, mallet[2] - peg[2]);
           now.high = old?.high && mallet[2] > .9 || mallet[2] > 1.6;
           if (now.high) seen.pegs.push(peg[2]);
-          seen.blows += Number(Boolean(old?.high && !now.high));
+          if (old?.high && !now.high) seen.blow.push(player.scene.time);
         }
       }
       return seen;
     }""")
     assert seen["way"] > 5 and seen["slip"] < .35 * seen["way"], seen
     assert min(seen["steps"]) > .28 and seen["floating"] < .2, seen
-    assert seen["blows"] >= 3 and .1 < seen["touch"] < .3 and seen["pegs"][-1] < max(seen["pegs"]) - .1, seen
+    assert len(seen["blow"]) == 3 and .1 < seen["touch"] < .3 and seen["pegs"][-1] < max(seen["pegs"]) - .1, seen
+    heard = seen["heard"]
+    assert len(heard["hammer"]) == 3 and all(0 <= sound - blow <= 60 for sound, blow in zip(heard["hammer"], seen["blow"])), seen
+    assert len(seen["landings"]) > 8 and all(any(abs(sound - landing) <= 20 for sound in heard["step"]) for landing in seen["landings"]), seen
 
 
 def check_drawing(page, quiet):
@@ -555,6 +621,58 @@ def check_player(page, lang):
     expect(steps.first).to_have_attribute("aria-current", "step")
 
 
+def check_sound(page, lang, quiet):
+    """Nothing sounds until the reader asks. Then both stages do, live, and one touch silences them."""
+    button, stage = page.locator("#sound"), page.locator("#stage")
+    ask, hush = ("Activar sonido", "Silenciar") if lang == "es" else ("Turn sound on", "Mute")
+    boxes = page.locator("#stage input[type=checkbox]")
+    page.evaluate("async () => { visit('poteto-mode'); await player.show(); }")
+    expect(button).to_have_accessible_name(ask)
+    boxes.first.click()
+    assert page.evaluate("opened") == 0
+    # With the story already over, it starts again so there is something to hear.
+    button.click()
+    expect(button).to_have_accessible_name(hush)
+    expect(stage).to_have_attribute("data-state", "done" if quiet else "playing")
+    if quiet:
+        # With nothing left to hear, the loudspeaker rests. The next sound wakes it up.
+        page.wait_for_function("band.context.state === 'suspended'")
+    page.evaluate(PLAY, "tdd")
+    assert page.evaluate(LISTEN, 1500) > .02
+    # What the reader does sounds too, also after skipping to the end. Skipped steps do not.
+    heard = page.evaluate_handle("() => { const heard = [], {play} = band; band.play = (name, ...more) => { heard.push(name); play.call(band, name, ...more); }; return heard; }")
+    page.evaluate("async heard => { visit('poteto-mode'); heard.length = 0; await player.show(); }", heard)
+    assert heard.evaluate("heard => heard.length") == 0, heard.json_value()
+    boxes.nth(1).click()
+    assert heard.json_value()[:2] == ["tap", "check"], heard.json_value()
+    act = """async ([heard, name]) => {
+      const actor = name === 'duo' ? duo : cards.get(name).querySelector('.stage').player;
+      actor.play();
+      heard.length = 0;
+      for (let n = 0; n < 60; n++) {
+        actor.scene.tick(50);
+        for (let i = 0; i < 12; i++) await null;
+      }
+      actor.show();
+      return heard.length;
+    }"""
+    assert page.evaluate(act, [heard, "duo"]) > 5 and page.evaluate(act, [heard, "tdd"]) == 0
+    button.click()
+    expect(button).to_have_accessible_name(ask)
+    page.wait_for_function("band.context.state === 'suspended'", timeout=1500)
+    heard.evaluate("heard => { heard.length = 0; }")
+    boxes.nth(1).click()
+    assert heard.json_value() == [], heard.json_value()
+    # The same loudspeaker comes back as often as the reader likes.
+    button.click()
+    button.click()
+    assert page.evaluate("opened") == 1
+    # The busiest stories stay clear of the ceiling, and none is lost in the background.
+    for slug in ("pstack-swarm", "sharpen"):
+        level = page.evaluate(TAPE, slug)
+        assert .1 < level["peak"] < .8 and .005 < level["loud"] < .2, (slug, level)
+
+
 def check_hands_on(page, lang):
     """Examples you can try use real controls, once the story ends."""
     page.evaluate(PLAY, "poteto-mode")
@@ -685,6 +803,7 @@ def check(browser, base, lang, width, scheme, live):
     context = browser.new_context(viewport={"width": width, "height": 844}, color_scheme=scheme,
                                   locale=lang, reduced_motion="reduce" if quiet else "no-preference")
     context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+    context.add_init_script(SPEAKER)
     if not live:
         context.add_init_script(NO_CARD)
     page = context.new_page()
@@ -729,6 +848,7 @@ def check(browser, base, lang, width, scheme, live):
         check_props(page)
     if not quiet:
         check_player(page, lang)
+    check_sound(page, lang, quiet)
     check_hands_on(page, lang)
     check_video(page, lang)
     check_finder(page, lang, quiet)
