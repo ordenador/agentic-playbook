@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT / "pstack"))
 from gen import CUE, read_phrases
 # The agent reads this much in every session, in exchange for finding a command from plain words.
 MAX_CATALOG_BYTES = 8000
+# With many skills installed, Claude Code shortens the descriptions. I saw it cut them here, so every phrase has to come before.
+MAX_DESCRIPTION_CHARS = 200
 MAX_SKILL_BODY_BYTES = 4096
 
 NEGATIVE_PROMPTS = [
@@ -87,6 +89,8 @@ def main() -> int:
             desc = fm.get("description", "")
             if not desc:
                 raise AssertionError(f"{slug}: empty description")
+            if len(desc) > MAX_DESCRIPTION_CHARS:
+                raise AssertionError(f"{slug}: description has {len(desc)} characters, over {MAX_DESCRIPTION_CHARS}")
             if len(body.encode("utf-8")) >= MAX_SKILL_BODY_BYTES:
                 raise AssertionError(f"{slug}: body >= {MAX_SKILL_BODY_BYTES} B")
 

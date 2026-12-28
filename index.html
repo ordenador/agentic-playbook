@@ -9,10 +9,10 @@
   <link rel="icon" href="assets/icon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Agentic Playbook · Mira qué pedirle a un agente">
-  <meta property="og:description" content="40 ejemplos animados con una lista de compras. Elige una tarea y mira cómo la resuelve el agente.">
+  <meta property="og:description" content="Pide lo que necesitas con tus palabras y mira cómo lo resuelve el agente. 40 ejemplos animados con una lista de compras.">
   <meta property="og:url" content="https://ordenador.cl/agentic-playbook/">
   <meta property="og:image" content="https://ordenador.cl/agentic-playbook/assets/img/compras.webp">
-  <meta name="description" content="40 ejemplos animados de tareas para agentes, en español e inglés. Todos usan la misma lista de compras.">
+  <meta name="description" content="Háblale a tu agente como siempre y empieza en tres mensajes. 40 ejemplos animados, en español e inglés, con la misma lista de compras.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assets/stage.css">
   <link rel="stylesheet" href="assets/explore.css">
@@ -31,6 +31,7 @@
         <span>Agentic Playbook</span>
       </a>
       <nav class="nav-actions" aria-label="Navegación principal" data-en-label="Main navigation">
+        <a class="btn btn-ghost" href="#empezar" data-en="Start">Empezar</a>
         <a class="btn btn-ghost" href="#explorar" data-en="Examples">Ejemplos</a>
         <a class="btn btn-ghost" href="#comandos" data-en="Commands">Comandos</a>
         <a class="btn btn-ghost" href="#instalar" data-en="Install">Instalar</a>
@@ -91,11 +92,62 @@
         </article>
       </div>
     </section>
+    <section class="section section-alt" id="empezar">
+      <div class="container">
+        <h2><span data-en="Talk to it like you always do.">Háblale como siempre.</span> <em data-en="Start in three messages.">Empieza en tres mensajes.</em></h2>
+        <p data-en="Type or dictate what you need, with no commands to learn. The Playbook recognizes it and turns it into a complete prompt for the AI.">Escribe o dicta lo que necesitas, sin aprenderte comandos. El Playbook lo reconoce y lo convierte en un prompt completo para la IA.</p>
+        <ol id="start">
+          <li>
+            <header>
+              <h3 data-en="Install it">Instálalo</h3>
+              <p data-en="Paste this into Claude Code or Codex.">Pega esto en Claude Code o Codex.</p>
+            </header>
+            <div class="turn">
+              <div class="said"><b data-en="You">Tú</b><p data-en="Install the Agentic Playbook on this computer. It’s at github.com/ordenador/agentic-playbook">Instala el Agentic Playbook en este computador. Está en github.com/ordenador/agentic-playbook</p></div>
+              <div class="got"><i data-toy="crate"></i><b data-en="Your agent">Tu agente</b><p data-en="Downloads it, adds the 36 commands and tells you if anything is missing.">Lo descarga, agrega los 36 comandos y te avisa si falta algo.</p></div>
+            </div>
+          </li>
+          <li>
+            <header>
+              <h3 data-en="Share out the work">Reparte el trabajo</h3>
+              <p data-en="In a new chat, inside your project.">En un chat nuevo, dentro de tu proyecto.</p>
+            </header>
+            <div class="turn">
+              <div class="said"><b data-en="You">Tú</b><p data-en="swarm it: look for bugs, confusing text and broken links in this project">swarm it: busca errores, textos confusos y enlaces rotos en este proyecto</p></div>
+              <div class="got"><b><span data-en="It opens">Se abre</span> <a data-example="pstack-swarm"></a> <span data-en="and each agent gets its part">y cada agente recibe su parte</span></b>
+                <ul>
+                  <li><i data-toy="helper-green"></i><strong data-en="Look for bugs.">Busca errores.</strong> <span data-en="Each one with the steps to repeat it.">Cada uno con los pasos para repetirlo.</span></li>
+                  <li><i data-toy="helper-amber"></i><strong data-en="Look for confusing text.">Busca textos confusos.</strong> <span data-en="Each one with a clearer version.">Cada uno con una versión más clara.</span></li>
+                  <li><i data-toy="helper-red"></i><strong data-en="Look for broken links.">Busca enlaces rotos.</strong> <span data-en="Each one with the file it’s in.">Cada uno con el archivo donde está.</span></li>
+                </ul>
+                <p data-en="They work at the same time and you get a single report.">Trabajan a la vez y tú recibes un solo informe.</p></div>
+            </div>
+          </li>
+          <li>
+            <header>
+              <h3 data-en="Keep talking">Sigue conversando</h3>
+              <p data-en="Pick a phrase and see what it turns into.">Elige una frase y mira en qué se convierte.</p>
+            </header>
+            <div>
+              <div id="everyday" role="group" aria-label="Frases de todos los días" data-en-label="Everyday phrases"></div>
+              <div class="pile" aria-live="polite">
+                <div class="turn">
+                  <div class="said"><b data-en="You">Tú</b><p></p></div>
+                  <div class="got"><i data-toy="bulb"></i><b><span data-en="It opens">Se abre</span> <a></a> <span data-en="and the AI gets">y la IA recibe</span></b><p></p></div>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="section" id="comandos">
       <div class="container">
         <h2 data-en="What to say for each command">Qué decir para cada comando</h2>
         <p><span data-en="Put one of these phrases in your request and the agent opens the command on its own. Other words usually work too, especially with a large model.">Pon una de estas frases en tu pedido y el agente abre el comando solo. Con otras palabras también suele acertar, sobre todo con un modelo grande.</span>
           <a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026" data-en="See the test with three models.">Ver la prueba con tres modelos.</a>
+          <a href="https://github.com/ordenador/agentic-playbook/blob/main/GUIDE.md#mis-comandos" data-en-href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/README.md#personal-aliases-agentspstackaliaseslocaltsv" data-en="Add your own phrases.">Agregar tus propias frases.</a>
           <span class="hover" data-en="Hover over a card to see it move.">Pasa por encima de una tarjeta para verla en movimiento.</span></p>
         <div class="finder">
           <input id="query" type="search" aria-label="Buscar por frase o comando" data-en-label="Search by phrase or command" placeholder="Escribe o dicta lo que necesitas" data-en-placeholder="Type or dictate what you need">
@@ -158,7 +210,7 @@
       <div class="container hero-grid">
         <div>
           <h2 data-en="Install the 36 commands">Instala los 36 comandos</h2>
-          <p data-en="You need Git, Bash and Python 3. Paste these three lines into your terminal.">Necesitas Git, Bash y Python 3. Pega estas tres líneas en la terminal.</p>
+          <p data-en="If you’d rather use the terminal, paste these three lines. You need Git, Bash and Python 3.">Si prefieres la terminal, pega estas tres líneas. Necesitas Git, Bash y Python 3.</p>
           <pre class="code-block">git clone https://github.com/ordenador/agentic-playbook.git &amp;&amp;
 cd agentic-playbook &amp;&amp;
 ./install.sh --pstack</pre>

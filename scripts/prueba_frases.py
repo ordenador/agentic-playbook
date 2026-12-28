@@ -5,7 +5,6 @@ The agent gets a fresh copy of the skills and of the shopping list. It can only 
 """
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -16,13 +15,14 @@ from shutil import copy, copytree
 from catalog import phrases, root, spoken
 
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "sonnet"
+COMMANDS = phrases()
 
 # The same 40 needs, said without any phrase of the dictionary.
 REWORDED = [
     ("tdd", "Arregla el contador, pero escribe antes un test que falle."),
     ("how", "No entiendo cómo baja el número cuando marco algo. ¿Me lo explicas?"),
     ("why", "¿Quién decidió que el pan quedara tachado en vez de desaparecer, y por qué?"),
-    ("bro", "No entendí nada de esto: «el contador se deriva del estado». Dímelo como si no supiera programar."),
+    ("bro", "Esto me suena a chino: «el contador se deriva del estado». Dímelo como si no supiera programar."),
     ("blast-radius", "Si cambio el nombre de la clase de la lista, ¿qué otras cosas se caen?"),
     ("unslop", "Este aviso está muy rebuscado, acórtalo: «En este momento hay un total de dos artículos pendientes de adquisición»."),
     ("reframe", "¿Cuál es el nombre técnico de ese botón que se prende y se apaga?"),
@@ -37,7 +37,7 @@ REWORDED = [
     ("ketchup-video", "Quiero mostrarle a mi familia, en un video corto, lo que ya funciona en la lista."),
     ("architect", "Antes de programar, define las piezas de la aplicación y qué se pasan entre ellas."),
     ("ketchup", "¿Hasta dónde llegaste con la lista?"),
-    ("pstack-swarm", "Pon a dos agentes a trabajar en paralelo, uno en la lista y otro en la guía."),
+    ("pstack-swarm", "Pon a dos agentes a trabajar al mismo tiempo, uno en la lista y otro en la guía."),
     ("interrogate", "Revisa el contador con mala intención, a ver si encuentras cómo hacerlo fallar."),
     ("poteto-mode", "Hazme la lista de compras completa. Tú decides los detalles, yo solo quiero recibirla andando."),
     ("make-bot-ui", "Me aburrí de escribirle al bot. Quiero tocar algo y que le llegue lo que falta comprar."),
@@ -61,7 +61,51 @@ REWORDED = [
     ("recall", "Ayer dejamos la lista a medias. ¿Dónde íbamos?"),
 ]
 
-# Everyday messages. No command should jump in.
+# The way people type or dictate: short, without capitals, and never the name of a command.
+CASUAL = [
+    ("pstack-swarm", "swarm it con la lista, la guía y las pruebas"),
+    ("pstack-swarm", "manda tres agentes a la vez, uno a la lista, otro a la guía y otro a revisar los textos"),
+    ("pstack-swarm", "esto va más rápido en paralelo, que uno haga la lista y otro la guía"),
+    ("ketchup", "ya volví, q falta?"),
+    ("ketchup", "cuéntame cómo va la lista y si tengo q decidir algo"),
+    ("ketchup", "q nos queda por hacer con la lista?"),
+    ("bro", "no entendí lo del estado derivado, dilo en simple"),
+    ("bro", "muy técnico eso de «derivar el estado», explícamelo como a mi mamá"),
+    ("bro", "no me queda claro, q quiere decir «el contador se deriva del estado»?"),
+    ("poteto-mode", "hazla completa y no me preguntes, avísame cuando quede lista"),
+    ("poteto-mode", "encárgate tú de toda la lista hasta que funcione bien"),
+    ("recall", "oye en q quedamos ayer con la lista?"),
+    ("recall", "sigamos donde quedamos la semana pasada con la lista"),
+    ("interrogate", "sé súper crítico con esta lista y muéstrame q falla"),
+    ("interrogate", "búscale la quinta pata al gato al contador, haz q falle"),
+    ("sharpen", "necesito un buen prompt para pedirle a otra IA q arregle el contador"),
+    ("sharpen", "cómo pido mejor esto? «haz la lista más bonita»"),
+    ("correct", "otra vez el mismo error del contador, haz algo para q no vuelva a pasar"),
+    ("in-your-own-words", "la idea es q avise cuando no quede nada por comprar, me entendiste? repítemelo antes de partir"),
+    ("blast-radius", "es seguro cambiarle el nombre a la clase? no quiero romper nada"),
+    ("figure-it-out", "esto es largo, vamos por etapas y probando cada una"),
+    ("how", "q hace esto cuando marco el pan? cómo sabe cuántos faltan"),
+    ("why", "y por qué el pan no se borra cuando lo compro? de quién fue la idea"),
+    ("teach", "quiero aprender a hacer un contador así, enséñame"),
+    ("ketchup-video", "grábame un video cortito de cómo va quedando la lista"),
+    ("unslop", "este aviso suena a robot: «En este momento hay un total de dos artículos pendientes», arréglalo"),
+    ("tdd", "haz primero un test q falle y después arregla el contador"),
+    ("arena", "q dos modelos distintos hagan el diseño y elige el mejor"),
+    ("pstack-swarm", "swarm it: the list, the guide and the tests"),
+    ("pstack-swarm", "get a few agents on this at the same time, one on the list and one on the guide"),
+    ("ketchup", "i'm back, what's left to do?"),
+    ("bro", "that went over my head, say “derived state” in plain words"),
+    ("bro", "eli5, what does “the count is derived from state” mean"),
+    ("poteto-mode", "take care of the whole list for me and don't stop until it works"),
+    ("recall", "where were we with the list yesterday?"),
+    ("interrogate", "be really critical with this list and show me what breaks"),
+    ("sharpen", "write me a better prompt than “make the list nicer”"),
+    ("correct", "same counter bug again, make sure it can't come back"),
+    ("blast-radius", "is it safe to rename that class? i don't want to break anything"),
+    ("how", "what does this do when i tap the bread?"),
+]
+
+# Everyday messages. No command should jump in, not even when they share a word with one.
 ORDINARY = [
     "Cambia el color del título a azul.", "¿Cuántos productos tiene la lista?", "Agrega queso a la lista.", "Haz un resumen del README.",
     "¿Falta un punto y coma en la línea 10 de index.html?", "Explica este error: Uncaught TypeError: Cannot read properties of null.",
@@ -74,6 +118,11 @@ ORDINARY = [
     "Renombra la variable lista a compras.", "Agrega un comentario en la línea 10.", "Muéstrame el archivo index.html.", "Gracias, quedó bien.",
     "Usa una imagen de pan en vez del texto.", "Ordena los productos por nombre.", "¿Por qué sale un error 404 en la consola?",
     "Simplifica el título, está muy largo.", "What does this regex do: /^\\d+$/?", "Fix the typo in the title.",
+    "pushea los cambios", "crea el commit porfa", "dame el link del repo", "resuelve los conflictos con main", "actualiza la rama desde main",
+    "falta la leche en la lista, agrégala", "pon las dos columnas en paralelo", "haz que las dos animaciones corran a la vez",
+    "deja el botón más simple", "vuelve al color azul de antes", "¿qué pasa si la lista está vacía?", "no me gusta, hazlo más grande",
+    "ya po, y el título?", "cambia «Faltan» por «Quedan»", "¿estás seguro?", "ok gracias", "what's the missing bracket on line 12?",
+    "add a step 3 to the README", "keep the title short", "run it again",
 ]
 
 
@@ -95,11 +144,10 @@ def ask(project, text):
             for part in event["message"]["content"] if event["type"] == "assistant" else []:
                 if part["type"] != "tool_use":
                     continue
-                if part["name"] == "Skill":
-                    return part["input"]["skill"]
-                read = re.search(r"/skills/([\w-]+)/SKILL\.md$", part["input"].get("file_path", ""))
-                if read:
-                    return read[1]
+                # It opens a command by name or by reading its file. Claude Code brings a few of its own, and those don't count.
+                name = part["input"].get("skill") or Path(part["input"].get("file_path", "")).parent.name
+                if name in COMMANDS:
+                    return name
                 steps += 1
             if steps > 3:
                 return None
@@ -110,12 +158,13 @@ def ask(project, text):
 
 
 def main():
-    said, known = spoken(), phrases()
+    said = spoken()
     for slug, text in REWORDED:
-        assert not any(phrase.lower() in text.lower() for phrase in known[slug]["es"]), f"{slug} is not in other words: {text}"
+        assert not any(phrase.lower() in text.lower() for phrase in COMMANDS[slug]["es"]), f"{slug} is not in other words: {text}"
     groups = {"Examples in Spanish": [(slug, words["es"]) for slug, words in said.items()],
               "Examples in English": [(slug, words["en"]) for slug, words in said.items()],
-              "Other words": REWORDED, "Ordinary messages": [(None, text) for text in ORDINARY]}
+              "First messages": [(slug, text) for slug, words in spoken("chat").items() for text in words.values()],
+              "As people type": CASUAL, "Other words": REWORDED, "Ordinary messages": [(None, text) for text in ORDINARY]}
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(8) as pool:
         home, project = Path(folder, "home"), Path(folder, "lista")
         home.mkdir()

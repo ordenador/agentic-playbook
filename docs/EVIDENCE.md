@@ -81,19 +81,25 @@ The recap video of the [shopping list](https://ordenador.cl/agentic-playbook/dem
 
 Does the agent open the right command when nobody types it? I gave real agents a fresh copy of the skills and of the [shopping list](https://ordenador.cl/agentic-playbook/demo/compras.html). They could only read files, and each run stopped as soon as a command opened. It counts only when the first one was the right one.
 
-| 40 messages of each kind, one run per message | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
-|---|---:|---:|---:|
-| Requests from the home page in Spanish | 33 | 40 | 40 |
-| The same requests in English | 31 | 40 | 40 |
-| The same needs in other Spanish words, without any phrase of the dictionary | 13 | 31 | 36 |
-| Everyday messages that need no command, and got none | 40 | 39 | 40 |
+| One run per message | Messages | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---:|---:|---:|---:|
+| Typed the way people do, short and without capitals | 40 | 17 | 40 | 39 |
+| The six phrases to start with on the home page, in Spanish and English | 12 | 11 | 12 | 12 |
+| Requests from the home page in Spanish | 40 | 34 | 40 | 39 |
+| The same requests in English | 40 | 33 | 40 | 40 |
+| The same needs in other Spanish words, without any phrase of the dictionary | 40 | 13 | 31 | 36 |
+| Everyday messages that need no command, and got none | 60 | 60 | 58 | 59 |
 
-A second run with Sonnet gave the same four totals. Before this change the agent could only see 12 of the 40 commands, and Haiku opened the right one for 2 of 8 spoken requests.
+**Everyday phrases.** The first dictionary used words such as “launch a swarm” or “explain this module”. Now it has the ones people say, such as “swarm it”, “what is left” or “eli5”. With the first dictionary, the messages in the top row opened the right command 11 times with Haiku, 33 with Sonnet and 36 with Opus.
 
-**Codex.** Since version 0.176, Codex CLI [only shows the agent the names of the skills](https://learn.chatgpt.com/docs/build-skills.md). With that default, version 0.180.0 opened the right command for 4 of 12 Spanish requests. With `omit_skill_descriptions = false` it opened 38 of 40, and left 4 of 4 everyday messages alone.
+**Long descriptions get cut.** The phrases come at the end of each description. With many skills installed, Claude Code 2.1.358 cut them at 200 characters in my sessions, and 10 of the 40 commands were longer than that. Now they all fit, and [`lint-skills.py`](../scripts/lint-skills.py) rejects a longer one. The manual explains [why the list gets shorter](https://code.claude.com/docs/en/skills).
 
-**Cost.** The 40 descriptions take about 2,660 tokens of every session, against 610 before, according to `/context` in Claude Code.
+**The three messages of the home page.** I pasted the first one into Claude Code (Sonnet 5.6) and Codex 0.180.0, each with an empty home folder. Both installed the 36 commands and took care of the line that Codex needs. The second message opened `/pstack-swarm` in Claude Code. Three agents worked at the same time and I got one report in 55 seconds, with the bug and the broken link I had planted.
 
-**Limits.** I chose the wording of the descriptions by comparing seven versions on 20 of the reworded requests, so those 20 favor it. Sonnet opened the right command for 18 of them and for 13 of the 20 I wrote afterwards. The project is small and the requests are one or two sentences long. This counts which command opens. It does not say whether the command improves the answer.
+**Codex.** Since version 0.176, Codex CLI [only shows the agent the names of the skills](https://learn.chatgpt.com/docs/build-skills.md). With that default, version 0.180.0 opened the right command for 4 of 12 Spanish requests. With `omit_skill_descriptions = false` it opened 39 of the 40 from the home page and 39 of the 40 typed the way people do. It left 18 of 20 everyday messages alone.
+
+**Cost.** The 40 descriptions take about 2,660 tokens of every session, against 610 when only 12 commands were visible, according to `/context` in Claude Code.
+
+**Limits.** I wrote both the phrases and the messages, so they sound alike. I chose the wording of the descriptions by comparing seven versions on 20 of the requests in other words, so those 20 favor it. Sonnet opened the right command for 18 of them and for 13 of the 20 I wrote afterwards. The project is small and the messages are one or two sentences long. This counts which command opens. It does not say whether the command improves the answer.
 
 [Reproduce the experiment](../scripts/prueba_frases.py) with `python3 -B scripts/prueba_frases.py sonnet`. It needs Claude Code, takes a minute or two and spends tokens. Agents vary, so expect a few differences.

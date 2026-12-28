@@ -101,7 +101,7 @@ const pace = new Pace();
 function restage() {
   if (workshop?.broken || !pace.size) workshop = null;
   for (const player of players) player.dress();
-  document.querySelectorAll('#goals .prop').forEach((old, i) => old.replaceWith(icon(goals[i].toy)));
+  for (const spot of document.querySelectorAll('[data-toy]')) spot.replaceChildren(icon(spot.dataset.toy));
 }
 if (workshop) workshop.onReady = restage;
 restage();
@@ -361,14 +361,18 @@ class Player {
   }
 }
 
-// A request in plain words. The phrase the agent listens for stands out, and the other ones follow.
+// The phrases the agent listens for stand out in a request. Returns them.
+function markPhrases(node, text, slug) {
+  const heard = commands[slug][lang].filter(phrase => text.toLowerCase().includes(phrase.toLowerCase()));
+  node.replaceChildren(...text.split(RegExp(`(${heard.join('|')})`, 'i')).map((part, i) => i % 2 ? element('mark', part) : part));
+  return heard;
+}
+
+// A request in plain words, and the other phrases that would also work.
 function fillRequest(ask, slug) {
   const [spoken, typed] = ask.querySelectorAll('.request');
-  const text = examples[slug].say[lang], phrases = commands[slug][lang];
-  const place = phrase => text.toLowerCase().indexOf(phrase.toLowerCase());
-  const heard = phrases.find(phrase => place(phrase) >= 0), from = place(heard), to = from + heard.length;
-  const others = new Intl.ListFormat(lang).formatToParts(phrases.filter(phrase => phrase !== heard));
-  spoken.replaceChildren(text.slice(0, from), element('mark', text.slice(from, to)), text.slice(to));
+  const heard = markPhrases(spoken, examples[slug].say[lang], slug);
+  const others = new Intl.ListFormat(lang).formatToParts(commands[slug][lang].filter(phrase => !heard.includes(phrase)));
   ask.querySelector('#phrases').replaceChildren(
     t('Con esa frase el agente abre ', 'That phrase makes the agent open '), element('code', '/' + slug), t('. También entiende ', '. It also understands '),
     ...others.map(({type, value}) => type === 'element' ? element('q', value) : value), '.');
@@ -414,9 +418,11 @@ function setupExplorer() {
   document.addEventListener('visibilitychange', () => player.project());
 
   const tabs = goals.map((goal, i) => {
-    const tab = element('button');
+    const tab = element('button'), toy = element('i');
     tab.type = 'button';
-    tab.append(icon(goal.toy), goal[lang]);
+    toy.dataset.toy = goal.toy;
+    toy.append(icon(goal.toy));
+    tab.append(toy, goal[lang]);
     tab.addEventListener('pointerenter', () => twirl(tab, goal.toy));
     tab.addEventListener('click', () => { filter.value = ''; visit(goal.tasks[0]); });
     tab.addEventListener('keydown', event => {

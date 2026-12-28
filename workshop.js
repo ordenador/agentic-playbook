@@ -558,13 +558,14 @@ class Workshop {
       context?.drawImage(canvas, 0, y, width, tall, 0, 0, width, tall);
     }
   }
-  // Draw a toy on a square, a bit smaller while its corners pass by.
+  // Draw a toy or a helper on a square, a bit smaller while its corners pass by.
   sketch(name, paper, turn = 0) {
-    const {width, height} = paper.canvas, {parts, fit} = measure(name), {unit, y} = VIEW, camera = new Camera(), half = fit.wide * unit / 2 / .963;
+    const {width, height} = paper.canvas, {parts, fit} = HELPER.test(name) ? portrait(name) : measure(name);
+    const {unit, y} = VIEW, camera = new Camera(), half = fit.wide * unit / 2 / .963;
     const [a, b] = [50 / half, 37.5 / half], [right, up] = fit.middle.map(v => v * unit);
     camera.matrix = times([a, 0, 0, 0, 0, b, 0, 0, 0, 0, 1, 0, -a * right / 50, -b * (up + 37.5 - y) / 37.5, 0, 1], camera.matrix);
     const root = times(spin('z', turn), scale(1 - .12 * Math.abs(Math.sin(turn * rad))));
-    this.draw({parts: parts.map(({shape, pose}) => ({shape, matrix: pose ? times(root, pose({time: 0, beat: 0})) : root})), blobs: [], camera, width, height}, paper);
+    this.draw({parts: parts.map(({pose, ...part}) => ({...part, matrix: pose ? times(root, pose({time: 0, beat: 0})) : root})), blobs: [], camera, width, height}, paper);
   }
   // A small picture of a toy, for the cards. It is taken once and copied.
   picture(name) {

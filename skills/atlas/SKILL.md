@@ -1,7 +1,7 @@
 ---
 name: atlas
 source: agentic-playbook
-description: "Offline page with a product's architecture, capabilities and checked evidence. Always open first, even for quick requests like 'atlas del producto', 'arquitectura y capacidades', 'documentación interactiva'; 'product atlas', 'map this app'."
+description: "Page with a product's parts and checked evidence. Always open first, even for quick requests like 'atlas del producto', 'arquitectura y capacidades', 'mapa de la app'; 'product atlas', 'map this app'."
 ---
 
 # Atlas

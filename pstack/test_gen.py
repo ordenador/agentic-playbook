@@ -29,7 +29,7 @@ class GenTests(unittest.TestCase):
                 "# Personal extra triggers\n"
                 "\n"
                 "slug\textra_triggers\n"
-                "poteto-help\t'my-help', show shortcuts, 'ayuda de comandos'\n"
+                "poteto-help\t'my-help', show shortcuts, 'qué comando uso'\n"
                 "poteto-mode\t'my-mode', 'my fast mode'\n",
                 encoding="utf-8",
             )
@@ -37,7 +37,7 @@ class GenTests(unittest.TestCase):
             local_map = gen.load_local_aliases(local_file, valid)
             self.assertEqual(
                 local_map["poteto-help"],
-                ["my-help", "show shortcuts", "ayuda de comandos"],
+                ["my-help", "show shortcuts", "qué comando uso"],
             )
 
             merged = gen.merge_local_aliases(base_rows, local_map)
@@ -47,7 +47,7 @@ class GenTests(unittest.TestCase):
             help_md = (out_skills / "poteto-help" / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("'my-help'", help_md)
             self.assertIn("'show shortcuts'", help_md)
-            self.assertEqual(help_md.count("'ayuda de comandos'"), 1)
+            self.assertEqual(help_md.count("'qué comando uso'"), 1)
 
             mode_md = (out_skills / "poteto-mode" / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("'my-mode'", mode_md)
@@ -55,7 +55,7 @@ class GenTests(unittest.TestCase):
 
             sheet = gen.render_cheatsheet(merged)
             self.assertIn("|/poteto-help|Command table & skill routing.|my-help|which command do I use|", sheet)
-            self.assertIn("|/poteto-mode|Main orchestrator (22 playbooks).|my-mode|work on your own|", sheet)
+            self.assertIn("|/poteto-mode|Orchestrator (22 playbooks).|my-mode|work on your own|", sheet)
             self.assertLessEqual(len(sheet.encode("utf-8")), gen.MAX_CHEATSHEET_BYTES)
 
     def test_02_unknown_slug_raises_value_error(self) -> None:

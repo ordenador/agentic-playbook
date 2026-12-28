@@ -24,7 +24,7 @@
    "role": "Muestra con animaciones qué hace cada comando",
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
-   "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Muestra cómo pedir cada cosa con palabras comunes y qué comando abre", "Muestra cómo instalar"],
+   "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Muestra cómo pedir cada cosa con palabras comunes y qué comando abre", "Te ayuda a partir con tres mensajes"],
    "does_not": ["No muestra las frases que agregas en tu equipo"],
    "evidence": [
     {"claim": "Anima un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "scenes.js#const scenes", "test": "scripts/prueba_portada.py#def check_scenes"},
@@ -38,6 +38,7 @@
     {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
     {"claim": "Al elegir una tarea, la página no se mueve y las categorías siguen a la vista", "code": "app.js#const inside = gallery.contains(link)", "test": "scripts/prueba_portada.py#def check_place"},
+    {"claim": "Para empezar, muestra seis frases de todos los días, el comando que abre cada una y lo que recibe la IA", "code": "app.js#function fillTurn", "test": "scripts/prueba_portada.py#def check_start"},
     {"claim": "Cada pedido marca la frase que abre el comando y muestra las otras", "code": "explore.js#function fillRequest", "test": "scripts/prueba_portada.py#def check_request"},
     {"claim": "El buscador entiende frases completas y propone lo más parecido", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
     {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-28: catalog.py --check pasa con 40 comandos"}
@@ -183,6 +184,7 @@
    "does_not": ["No reemplazan la revisión de una persona"],
    "evidence": [
     {"claim": "Dos comandos no pueden compartir una frase", "code": "scripts/lint-skills.py#Trigger collision between", "checked": "2026-12-28: repetí una frase en una copia y el control falló"},
+    {"claim": "Las frases de cada comando caben en lo que Claude Code alcanza a mostrar", "code": "scripts/lint-skills.py#MAX_DESCRIPTION_CHARS", "checked": "2026-12-28: el diccionario anterior no pasa el control, con 10 comandos sobre 200 caracteres"},
     {"claim": "Instalar, actualizar y desinstalar funciona en un equipo limpio", "code": "scripts/test_install.sh", "checked": "2026-12-28: pasan las 8 pruebas"}
    ],
    "remaining": ["Una prueba con errores de formato en las habilidades"],
@@ -211,9 +213,9 @@
  "flows": [
   {
    "name": "Instalar",
-   "summary": "De la terminal a un comando que el agente entiende.",
+   "summary": "De un mensaje a un comando que el agente entiende.",
    "steps": [
-    {"node": "person", "text": "Ejecuta install.sh con --dry-run y revisa qué hará."},
+    {"node": "person", "text": "Se lo pide a su agente o ejecuta install.sh."},
     {"node": "installer", "text": "Copia las skills y conserva lo ajeno."},
     {"node": "skills", "text": "Quedan en una sola carpeta."},
     {"node": "agents", "text": "Las leen en la próxima sesión."}
@@ -268,7 +270,7 @@
    "detail": "Pides algo hablando o escribiendo y el agente abre el comando.",
    "nodes": ["aliases", "skills"],
    "evidence": [
-    {"claim": "Con Opus 5.6, los 40 pedidos en español de la portada abrieron su comando", "code": "scripts/prueba_frases.py#def ask", "checked": "2026-12-28: 40 de 40, y 36 de 40 con otras palabras"},
+    {"claim": "Con Opus 5.6, 39 de 40 mensajes escritos como en un chat abrieron su comando", "code": "scripts/prueba_frases.py#def ask", "checked": "2026-12-28: 39 de 40, y 36 de 40 con palabras que no están en el diccionario"},
     {"claim": "Rechaza un comando desconocido", "code": "pstack/gen.py#def load_local_aliases", "test": "pstack/test_gen.py#test_02_unknown_slug_raises_value_error"}
    ]
   },

@@ -4,6 +4,7 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza del r
 
 ## 2026-12-28
 
+- **2026-12-28** · [Empieza en tres mensajes](https://ordenador.cl/agentic-playbook/?lang=es#empezar) · [English version](https://ordenador.cl/agentic-playbook/?lang=en#empezar) — Instalar, repartir un trabajo y seguir conversando, con palabras de todos los días.
 - **2026-12-28** · [ADR-002: Comandos con tus palabras](../adr/ADR-002-comandos-con-tus-palabras.md) — Por qué el agente abre los 40 comandos sin que los escribas, con [la prueba en tres modelos (EN)](EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
 
 ## 2026-12-23

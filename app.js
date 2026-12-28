@@ -37,6 +37,7 @@ function copyButton(source, label) {
   source.after(button);
 }
 for (const request of document.querySelectorAll('#ask .request')) copyButton(request, t('Copiar', 'Copy'));
+for (const message of document.querySelectorAll('#start > :not(:last-child) .said p')) copyButton(message, t('Copiar', 'Copy'));
 copyButton(document.querySelector('#instalar pre'), t('Copiar los comandos', 'Copy the commands'));
 
 // What each search box knows about a command: its phrases, its names and the words of its example.
@@ -79,6 +80,36 @@ function closest(words) {
 }
 
 const {player, openExample} = setupExplorer();
+
+// The first messages. What someone says, the command it opens and the brief that goes to the AI.
+function fillTurn(turn, slug, message) {
+  const opened = turn.querySelector('a');
+  Object.assign(opened, {href: address(slug), textContent: '/' + slug}).dataset.example = slug;
+  markPhrases(turn.querySelector('.said p'), message, slug);
+}
+const [swarm, sample] = document.querySelectorAll('#start .turn:has(a)'), everyday = document.querySelector('#everyday');
+fillTurn(swarm, 'pstack-swarm', swarm.querySelector('.said p').textContent);
+// Each phrase has its own turn. They share one place, so nothing below moves when another one comes to the front.
+const turns = ['bro', 'ketchup', 'recall', 'interrogate', 'poteto-mode', 'sharpen'].map(slug => {
+  const {chat, brief, toy} = examples[slug], turn = sample.cloneNode(true);
+  fillTurn(turn, slug, chat[lang]);
+  const button = element('button', turn.querySelector('mark').textContent);
+  turn.querySelector('.got p').textContent = brief[lang];
+  const spot = turn.querySelector('[data-toy]');
+  spot.dataset.toy = toy;
+  spot.replaceChildren(icon(toy));
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    for (const [i, other] of turns.entries()) {
+      other.classList.toggle('on', other === turn);
+      everyday.children[i].setAttribute('aria-pressed', String(other === turn));
+    }
+  });
+  everyday.append(button);
+  return turn;
+});
+sample.replaceWith(...turns);
+everyday.firstChild.click();
 
 // Every example at once. A card shows how its story ends and plays it under the pointer.
 const cards = new Map(ids.map(slug => {

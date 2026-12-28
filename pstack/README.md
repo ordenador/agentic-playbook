@@ -5,7 +5,7 @@ Optional `--pstack` layer bridging Lauren Tan's [`cursor/plugins/pstack`](https:
 ## Design
 
 - **Single source of truth (`aliases.tsv` → `gen.py`):** 36 wrapper definitions live in [`aliases.tsv`](aliases.tsv) and are generated at install time (`--pstack`), alongside a compact `<= 3.5 KB` index at `~/.agents/pstack/CHEATSHEET.md`.
-- **Commands start from plain words:** each description ends with the command's Spanish and English phrases, so nobody has to type a slash. The agent reads all 40 descriptions in every session, and `scripts/lint-skills.py` keeps them under 8 KB ([decision](../adr/ADR-002-comandos-con-tus-palabras.md), [results](../docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026)).
+- **Commands start from plain words:** each description ends with the command's Spanish and English phrases, so nobody has to type a slash. The agent reads all 40 descriptions in every session. `scripts/lint-skills.py` keeps them under 8 KB, and each one under 200 characters, where Claude Code cuts them when many skills are installed ([decision](../adr/ADR-002-comandos-con-tus-palabras.md), [results](../docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026)).
 - **Lean adapter (`adapter.md` ≤ 4 KB):** replaces per-session multi-file preamble; leaf workers load only `adapter.md` + `upstream/skills/poteto-mode/worker.md`.
 - **Pinned upstream (`upstream.lock`):** `install.sh --pstack` clones the exact pinned SHA from [`upstream.lock`](upstream.lock), verifies all targets with `gen.py --verify-upstream` in a staging directory, and only then updates `~/.agents/pstack/`. Pass `--pstack --update` to fetch `main` and refresh `.upstream-source.json`.
 

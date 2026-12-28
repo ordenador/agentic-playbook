@@ -14,6 +14,8 @@ Quiero pedir las cosas hablando o escribiendo, sin aprenderme comandos. El repos
 - Todas dicen «Always open first, even for quick requests like…». Sin esa instrucción, el agente responde por su cuenta lo que le parece fácil.
 - La portada muestra primero el pedido con palabras comunes, marca la frase que abre el comando y deja el comando para el final.
 - `scripts/catalog.py` rechaza un ejemplo que no contenga una frase de su comando.
+- Las frases son las que uno usa en un chat, como «qué falta», «no entendí» o «swarm it». Salieron las que nadie dice, como «arma el dag».
+- La descripción de cada comando cabe en 200 caracteres. Ahí la corta Claude Code cuando hay muchas habilidades instaladas, y las frases van al final. `scripts/lint-skills.py` rechaza una más larga.
 
 ## Qué comparé
 
@@ -39,6 +41,13 @@ Después comparé siete formas de escribir la instrucción, con Sonnet 5.6 y 20 
 | Always open first, even for quick asks like … | 35 de 40 | 36 de 40 |
 | **Always open first, even for quick requests like …** | **37 de 40** | **39 de 40** |
 
+Con la instrucción elegida cambié las frases. Escribí 40 mensajes cortos, como en un chat, y los probé con los dos diccionarios.
+
+| Diccionario | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---:|---:|---:|
+| El primero, con palabras como «lanza swarm» o «arma el dag» | 11 de 40 | 33 de 40 | 36 de 40 |
+| **El de ahora, con frases de todos los días** | **17 de 40** | **40 de 40** | **39 de 40** |
+
 Los resultados finales, con pedidos nuevos y tres modelos, están en [la evidencia](../docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
 
 ## Costo y límites
@@ -51,5 +60,6 @@ Los resultados finales, con pedidos nuevos y tres modelos, están en [la evidenc
 ## Cuándo revisar
 
 - Si un comando se abre seguido sin que nadie lo pida.
-- Si las descripciones superan los 8 KB que permite `scripts/lint-skills.py`.
+- Si las descripciones superan los 8 KB o los 200 caracteres que permite `scripts/lint-skills.py`.
+- Si las frases dejan de parecerse a lo que uno escribe. Los chats guardados en el equipo sirven para revisarlo.
 - Si Codex vuelve a mostrar las descripciones por defecto.

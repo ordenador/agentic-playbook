@@ -1,5 +1,6 @@
 // What each command is for: how to ask for it in plain words, the same request after the command, the captions of its scene
-// and, when the scene can be used, a hint. The plain words always include a phrase of data/commands.js.
+// and, when the scene can be used, a hint. A few also say how they sound in a chat, the brief that turns into and its toy.
+// The plain words always include a phrase of data/commands.js.
 // All of them are about the same shopping list. The drawings live in scenes.js.
 const examples = {
   "poteto-mode": {
@@ -8,6 +9,10 @@ const examples = {
       en: "Build me a list with bread, milk and apples that counts what’s left. Work on your own and hand it over tested."},
     ask: {es: "Hazme una lista con pan, leche y manzanas que cuente lo que falta. Entrégala probada.",
       en: "Build me a list with bread, milk and apples that counts what’s left. Hand it over tested."},
+    chat: {es: "hazlo tú hasta que quede listo", en: "just do it, keep going until it works"},
+    brief: {es: "Repite el objetivo y busca el cambio más chico que lo cumple. Haz un plan, constrúyelo y pruébalo. Muéstrame la prueba de que funciona.",
+      en: "Restate the goal and find the smallest change that meets it. Make a plan, build it and test it. Show me the proof that it works."},
+    toy: "flag",
     steps: {es: ["Pides lo que necesitas.", "Hace un plan y lo construye.", "Lo prueba antes de entregarlo.", "Queda lista para usar."],
       en: ["You say what you need.", "It makes a plan and builds it.", "It tests it before handing it over.", "It’s ready to use."]},
     hint: {es: "Te toca. Marca el pan.", en: "Your turn. Check the bread."}
@@ -56,6 +61,10 @@ const examples = {
       en: "The docs say “the count is derived from each item’s state”. Tell me that in plain words."},
     ask: {es: "¿Qué es eso de que «el contador se deriva del estado de cada elemento»?",
       en: "What does “the count is derived from each item’s state” mean?"},
+    chat: {es: "no entendí, dímelo en simple", en: "that went over my head, say it in plain words"},
+    brief: {es: "Repite tu último mensaje sin palabras técnicas. Más corto y más claro, como una persona que le habla a otra.",
+      en: "Say your last message again without jargon. Shorter and clearer, like one person talking to another."},
+    toy: "bulb",
     steps: {es: ["Te dan una explicación difícil.", "La dice en simple.", "Con un ejemplo se entiende."],
       en: ["You get a hard explanation.", "It says it in plain words.", "An example makes it click."]}
   },
@@ -185,6 +194,10 @@ const examples = {
       en: "The counter is ready. Try to break it with quick taps and show me what fails."},
     ask: {es: "El contador de la lista, con toques rápidos.",
       en: "The list’s counter, with quick taps."},
+    chat: {es: "sé crítico, ¿qué puede fallar?", en: "be critical, what could go wrong?"},
+    brief: {es: "Que varios revisores intenten romper este cambio. Una falla solo cuenta si trae la prueba que la muestra. No arregles nada todavía.",
+      en: "Have several reviewers try to break this change. A finding only counts if it comes with a run that proves it. Don’t fix anything yet."},
+    toy: "bug",
     steps: {es: ["Tres revisores intentan romperla.", "Uno lo logra con dos toques rápidos.", "Solo cuenta el error que se repite."],
       en: ["Three reviewers try to break it.", "One does, with two quick taps.", "Only a bug that repeats counts."]}
   },
@@ -249,6 +262,10 @@ const examples = {
       en: "Improve this request so I can check whether it works. “Give me an easy shopping list.”"},
     ask: {es: "«Hazme una lista fácil de usar». Quiero poder comprobar si funciona.",
       en: "“Give me an easy shopping list.” I want to be able to check whether it works."},
+    chat: {es: "dame un prompt para hacer una tienda", en: "give me a prompt to build an online shop"},
+    brief: {es: "Di qué haría aquí un experto que yo no pedí, de qué partiría y cómo se comprueba el resultado. Reescribe mi pedido con todo eso.",
+      en: "Say what an expert would do here that I didn’t ask for, what they’d start from and how to check the result. Rewrite my request with all of that."},
+    toy: "gear",
     steps: {es: ["Tu pedido es vago.", "Busca qué falta decir.", "Queda un pedido que puedes probar."],
       en: ["Your request is vague.", "It looks for what’s missing.", "You get a request you can test."]}
   },
@@ -342,6 +359,10 @@ const examples = {
       en: "Catch me up on the shopping list. What can I use and what’s missing?"},
     ask: {es: "¿Qué puedo usar de la lista de compras y qué falta?",
       en: "What can I use in the shopping list and what’s missing?"},
+    chat: {es: "ya volví, ¿qué falta?", en: "i’m back, what is left?"},
+    brief: {es: "Cuéntame qué cambió desde mi último mensaje y qué decisiones me esperan. Palabras simples y frases cortas. Solo mira, no cambies nada.",
+      en: "Tell me what changed since my last message and which decisions are waiting for me. Plain words, short sentences. Only look, don’t change anything."},
+    toy: "ok",
     steps: {es: ["Vuelves después de unos días.", "Ordena lo listo y lo pendiente.", "Te dice qué tienes que decidir."],
       en: ["You come back after a few days.", "It sorts what’s done and what’s left.", "It tells you what you need to decide."]}
   },
@@ -369,6 +390,10 @@ const examples = {
       en: "Where did we leave off with the shopping list? I want to pick up from there."},
     ask: {es: "Quiero seguir con la lista de compras.",
       en: "I want to pick up the shopping list."},
+    chat: {es: "¿en qué quedamos ayer?", en: "where did we leave off yesterday?"},
+    brief: {es: "Busca en los chats y en los cambios de los últimos siete días. Resume cómo quedó, qué se decidió y qué sigue. Di de dónde lo sacaste.",
+      en: "Look through the chats and changes of the last seven days. Sum up where things stand, what was decided and what comes next. Say where you found it."},
+    toy: "books",
     steps: {es: ["Ayer quedó a medias.", "Junta notas, cambios y decisiones.", "Sigues donde quedaste."],
       en: ["Yesterday you stopped halfway.", "It gathers notes, changes and decisions.", "You carry on where you stopped."]}
   }

@@ -10,7 +10,17 @@ Empiezo con un agente. Antes de sumar otro verifico dependencias, rutas de escri
 
 [¿Un agente de IA o dos? Lo que medí en tres tareas](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html)
 
-## Instalación
+## Empieza en tres mensajes
+
+Escríbelos o díctalos en Claude Code o Codex. No tienes que aprenderte los comandos.
+
+1. «Instala el Agentic Playbook en este computador. Está en github.com/ordenador/agentic-playbook»
+2. En un chat nuevo, dentro de tu proyecto: «swarm it: busca errores, textos confusos y enlaces rotos en este proyecto». Tres agentes se reparten el trabajo y recibes un solo informe.
+3. Sigue conversando. Con «no entendí» te lo explica en simple, con «qué falta» te dice qué queda pendiente y con «sé crítico» busca fallas y te muestra la prueba de cada una.
+
+Cada frase abre un comando, que le entrega a la IA un prompt completo. [Mira en qué se convierte cada mensaje](https://ordenador.cl/agentic-playbook/index.html?lang=es#empezar).
+
+## Instalación desde la terminal
 
 Necesitas Git, Bash y Python 3.
 

@@ -2,7 +2,7 @@
 
 ## 1. De una frase a una tarea verificable
 
-1. Digo «ponme al día» o escribo `/ketchup` para revisar el estado sin editar. Para retomar contexto uso «en qué estábamos ayer» o `/recall`.
+1. Digo «ponme al día» o escribo `/ketchup` para revisar el estado sin editar. Para retomar contexto uso «en qué quedamos» o `/recall`.
 2. Defino qué prueba tiene que pasar. Para un arreglo corto mantengo un único ejecutor. Con `/tdd` pido empezar por una prueba que falle.
 3. Si dos tareas tienen rutas distintas, reviso dependencias y recursos exclusivos antes de repartirlas. En el [laboratorio](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador), prueba el puerto compartido incluso con copias de trabajo aisladas.
 4. Verifico el resultado integrado y comparo el tiempo y el costo estimado con un solo agente.
@@ -59,7 +59,7 @@ En [Ritmo 8](https://ordenador.cl/agentic-playbook/demo/index.html), apaga el bo
 
 El video comprueba los 16 botones al final, pero 15 ya estaban en su estado inicial. Por eso hay que cambiar cada uno antes de restablecer. El ejercicio solo cubre omisiones individuales. La calidad del audio y las combinaciones de golpes quedan fuera.
 
-Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Las frases entre comillas bastan para que el agente abra cada comando.
+Con un agente usaría `/tdd` («primero la prueba») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Las frases entre comillas bastan para que el agente abra cada comando.
 
 Para repetir la comparación, ejecuta desde la raíz con Python 3 en un entorno virtual.
 
@@ -71,11 +71,11 @@ python3 -B scripts/prueba_ritmo.py
 
 Si ya tienes Chrome, omite el segundo comando y añade `--chrome` al último. El [experimento](scripts/prueba_ritmo.py) reutiliza la prueba que genera el video y guarda las copias y capturas en una carpeta temporal. Deja intactos el instrumento y el MP4.
 
-Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones con sus sonidos, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas. También prueba la versión con imágenes, que aparece en equipos sin tarjeta gráfica.
+Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa los tres mensajes para empezar, las 40 animaciones con sus sonidos, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas. También prueba la versión con imágenes, que aparece en equipos sin tarjeta gráfica.
 
 ### Mis comandos
 
-Instala con `./install.sh --pstack`, abre una sesión nueva y pide lo que necesitas, escrito o dictado. Si el pedido incluye una frase de un comando, el agente lo abre solo. «Arregla el contador, pero primero la prueba» abre `/tdd`. El [diccionario](https://ordenador.cl/agentic-playbook/index.html#comandos) muestra las frases de cada uno. Con otras palabras también suele acertar, sobre todo con un modelo grande. [Lo medí con tres modelos](docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
+Instala con `./install.sh --pstack` o [pídeselo a tu agente](https://ordenador.cl/agentic-playbook/?lang=es#empezar). Después abre una sesión nueva y pide lo que necesitas, escrito o dictado. Si el pedido incluye una frase de un comando, el agente lo abre solo. «Arregla el contador, pero primero la prueba» abre `/tdd`. El [diccionario](https://ordenador.cl/agentic-playbook/index.html#comandos) muestra las frases de cada uno. Con otras palabras también suele acertar, sobre todo con un modelo grande. [Lo medí con tres modelos](docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
 
 En Codex CLI 0.176 o más nuevo falta un paso. Desde esa versión le muestra al agente [solo el nombre de cada comando](https://learn.chatgpt.com/docs/build-skills.md). Para que también vea las frases, agrega esto en `~/.codex/config.toml` y reinícialo. El instalador te lo recuerda, pero no toca ese archivo.
 

@@ -250,5 +250,11 @@ class Puppet {
     return {parts, clear, blobs};
   }
 }
+// A helper on its own, for a small picture.
+const HELPER = /^helper-/;
+function portrait(name) {
+  const {parts} = new Puppet(name.replace(HELPER, '')).parts([0, 0, 0], 1);
+  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: {wide: 2.2, middle: [0, .98]}};
+}
 // How far a helper walks with two steps, in its own size.
 const STRIDE = 1.16;

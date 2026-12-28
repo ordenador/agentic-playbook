@@ -438,10 +438,21 @@ def check_opening(browser, base, width):
 
 
 def check_widths(page):
-    """From a small phone to a desktop, nothing sticks out and the goals never touch each other."""
-    for width in (320, 375, 768, 900, 1024, 1280):
+    """From a small phone to a desktop, nothing sticks out, the menu takes one row and the goals never touch each other."""
+    for width in (320, 360, 390, 768, 900, 960, 1024, 1280):
         page.set_viewport_size({"width": width, "height": 844})
         no_sideways_scroll(page)
+        # The address in the first message breaks between its words, never inside one.
+        cut = page.locator("#start .said p").first.evaluate("""({firstChild: text}) => {
+          const range = document.createRange();
+          return [...text.data.matchAll(/[^ /-]+/g)].map(({0: word, index}) => {
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return range.getClientRects().length > 1 && word;
+          }).filter(Boolean);
+        }""")
+        assert not cut, (width, cut)
+        assert page.locator(".nav-actions a").evaluate_all("links => new Set(links.map(link => link.offsetTop)).size") == 1, width
         room = page.evaluate("""() => {
           const spans = [...document.querySelectorAll('#goals button')].map(goal => {
             const range = document.createRange();
@@ -479,13 +490,13 @@ def check_request(page, slug, lang):
     """Each request comes first in plain words, with the phrase the agent listens for, and then with the command."""
     phrases = page.evaluate("([slug, lang]) => commands[slug][lang]", [slug, lang])
     said, typed = page.locator("#ask .request").all_inner_texts()
-    heard = page.locator("#ask mark").inner_text()
-    assert "/" + slug not in said and heard in said and heard.lower() in [phrase.lower() for phrase in phrases], (slug, said, heard)
-    assert typed.startswith(f"/{slug} ") and heard not in typed and len(typed) > len(slug) + 15, (slug, typed)
+    heard = [text.lower() for text in page.locator("#ask mark").all_inner_texts()]
+    assert set(heard) == {phrase.lower() for phrase in phrases if phrase.lower() in said.lower()} != set() and "/" + slug not in said, (slug, said, heard)
+    assert typed.startswith(f"/{slug} ") and not all(text in typed.lower() for text in heard) and len(typed) > len(slug) + 15, (slug, typed)
     others = page.locator("#phrases")
     expect(others).to_contain_text("/" + slug)
     for phrase in phrases:
-        expect(others).to_contain_text(phrase) if phrase.lower() != heard.lower() else expect(others).not_to_contain_text(phrase)
+        expect(others).to_contain_text(phrase) if phrase.lower() not in heard else expect(others).not_to_contain_text(phrase)
 
 
 def check_motion(page):
@@ -1010,7 +1021,7 @@ def check_finder(page, lang, quiet):
         expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
         expect(page.locator("#count")).to_have_text("1 comando" if lang == "es" else "1 command")
     # With other words, the page offers the closest ones.
-    for term, slug in ([("no entiendo cómo baja el número cuando marco algo", "how"), ("divide el trabajo entre varios agentes", "pstack-swarm"),
+    for term, slug in ([("no entiendo cómo baja el número cuando marco algo", "how"), ("divide la tarea entre dos agentes", "pstack-swarm"),
                         ("los videos", "ketchup-video")] if lang == "es" else
                        [("explain what this function does", "how"), ("split this between several agents", "pstack-swarm"),
                         ("the videos", "ketchup-video")]):
@@ -1027,6 +1038,57 @@ def check_finder(page, lang, quiet):
     page.locator('#results a[data-example="recall"]').click()
     expect(page.locator("#stage")).to_have_attribute("data-scene", "recall")
     expect(page.locator("#stage")).to_be_in_viewport()
+
+
+def check_start(page, lang):
+    """Three everyday messages get someone started. Next to each one is the brief it turns into."""
+    page.evaluate("scrollTo(0, 0)")
+    page.locator('.nav-actions a[href="#empezar"]').click()
+    expect(page.locator("#empezar h2")).to_be_in_viewport()
+    steps = page.locator("#start > li")
+    expect(steps).to_have_count(3)
+    expect(steps.first.locator(".said p")).to_contain_text("github.com/ordenador/agentic-playbook")
+    expect(steps.nth(1).locator("mark")).to_have_text("swarm it")
+    # The helpers fit in their pictures, hat included.
+    cut = page.locator("#start li li canvas").evaluate_all("""pictures => pictures.filter(picture => {
+      const {width, height} = picture, pixels = picture.getContext('2d').getImageData(0, 0, width, height).data;
+      const solid = (x, y) => pixels[(y * width + x) * 4 + 3] > 40;
+      return [...Array(width).keys()].some(n => solid(n, 0) || solid(n, height - 1) || solid(0, n) || solid(width - 1, n));
+    }).length""")
+    assert not cut, cut
+    # Each agent of the swarm gets its own part, and says when it is done.
+    parts = [text.strip() for text in steps.nth(1).locator(".got li").all_inner_texts()]
+    assert len(parts) == 3 and all(len(part.split("\n")) == 2 for part in parts), parts
+    for i in range(2):
+        steps.nth(i).locator(".copy-request").click()
+        assert page.evaluate("navigator.clipboard.readText()") == steps.nth(i).locator(".said p").inner_text()
+
+    phrases = page.locator("#everyday button")
+    assert phrases.count() >= 6
+    place = page.locator("#comandos").evaluate("el => el.getBoundingClientRect().top + scrollY")
+    for turn in [steps.nth(1), *phrases.all()]:
+        if turn.evaluate("el => el.matches('button')"):
+            turn.click()
+            expect(turn).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("#everyday [aria-pressed=true]")).to_have_count(1)
+            expect(steps.nth(2).locator(".turn:visible")).to_have_count(1)
+            said, turn = turn.inner_text(), steps.nth(2).locator(".turn:visible")
+            assert said in turn.locator("mark").all_inner_texts(), said
+        # What someone says never names a command, and always holds a phrase the agent listens for.
+        opened, message = turn.locator("a[data-example]"), turn.locator(".said p").inner_text()
+        slug = opened.get_attribute("data-example")
+        assert "/" not in message and opened.inner_text() == "/" + slug, message
+        known = page.evaluate("([slug, lang]) => commands[slug][lang].map(phrase => phrase.toLowerCase())", [slug, lang])
+        marks = [text.lower() for text in turn.locator("mark").all_inner_texts()]
+        assert marks and all(text in known for text in marks), (slug, marks)
+        assert page.evaluate("message => findTasks(message).found[0]", message) == slug, message
+        # The brief says a good deal more than the message, and nothing below moves to make room for it.
+        assert len(turn.locator(".got").inner_text().split()) > 2 * len(message.split()), message
+        assert abs(page.locator("#comandos").evaluate("el => el.getBoundingClientRect().top + scrollY") - place) < 1, slug
+    no_sideways_scroll(page)
+    opened.click()
+    expect(page.locator("#stage")).to_have_attribute("data-scene", slug)
+    expect(page.locator("#stage")).to_be_in_viewport(ratio=.5)
 
 
 def check_cards(page):
@@ -1179,7 +1241,7 @@ def check_old_links(page, base, lang):
         page.goto(f"{base}/index.html{anchor}")
         expect(page.locator("#stage")).to_have_attribute("data-scene", slug)
         expect(page.locator("#stage")).to_be_in_viewport()
-    for anchor in ("instalar", "comandos", "flujo", "mediciones", "plan"):
+    for anchor in ("empezar", "instalar", "comandos", "flujo", "mediciones", "plan"):
         page.goto("about:blank")
         page.goto(f"{base}/index.html#{anchor}")
         expect(page.locator("#" + anchor)).to_be_in_viewport()
@@ -1242,6 +1304,7 @@ def check(browser, base, lang, width, scheme, live):
     check_voice(page, lang, live)
     check_hands_on(page, lang)
     check_video(page, lang, quiet)
+    check_start(page, lang)
     check_finder(page, lang, quiet)
     check_cards(page)
     check_cases(page, lang)

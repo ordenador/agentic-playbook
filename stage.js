@@ -55,6 +55,11 @@ function icon(name) {
     Object.assign(node, {width: print.width, height: print.height}).getContext('2d').drawImage(print, 0, 0);
     return node;
   }
+  if (HELPER.test(name)) {
+    const node = element('i', undefined, 'skin');
+    node.style.cssText = `--c: 0; --r: 0; background-image: url(assets/stage/${name}.webp)`;
+    return node;
+  }
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;

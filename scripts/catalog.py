@@ -19,9 +19,10 @@ def phrases():
     return {slug: gen.read_phrases(text) for slug, text in described.items()}
 
 
-def spoken():
-    """How each example asks for its command in plain words."""
-    found = re.findall(r'"([\w-]+)": \{\s+task: .+\s+say: \{es: (".+"),\s+en: (".+")\},', (root / "data/examples.js").read_text(encoding="utf8"))
+def spoken(field="say"):
+    """How each example asks for its command in plain words. A few also have a "chat", the way it sounds in a conversation."""
+    found = re.findall(r'"([\w-]+)": \{(?:\n    .+)*?\n    ' + field + r': \{es: (".+"),\s+en: (".+")\},',
+                       (root / "data/examples.js").read_text(encoding="utf8"))
     return {slug: {"es": json.loads(es), "en": json.loads(en)} for slug, es, en in found}
 
 
@@ -35,6 +36,10 @@ if __name__ == "__main__":
             options.sort(key=lambda phrase: phrase.lower() not in heard)  # The page starts with the one its example says
             if options[0].lower() not in heard:
                 sys.exit(f"The example of {slug} ({lang}) does not say any of {options}")
+    for slug, words in spoken("chat").items():
+        for lang, text in words.items():
+            if not any(phrase.lower() in text.lower() for phrase in known[slug][lang]):
+                sys.exit(f"The chat of {slug} ({lang}) does not say any of {known[slug][lang]}")
     rows = ",\n".join(f"  {json.dumps(slug)}: {json.dumps(words, ensure_ascii=False)}" for slug, words in known.items())
     content = f"// python3 scripts/catalog.py\nconst commands = {{\n{rows}\n}};\n"
     if "--check" not in sys.argv:
