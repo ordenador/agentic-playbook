@@ -59,7 +59,7 @@ const scenes = {
       return button;
     });
     const panel = s.note([box, draft], {title: t('¿Qué compramos?', 'What do we need?'), x: 4, y: 7, w: 60});
-    const heard = s.bubble('', {x: 67, y: 17, w: 30, tail: 'right'});
+    const heard = s.bubble('', {by: robot, x: 67, y: 17, w: 30, tail: 'right'});
     function pick(button, on = button.getAttribute('aria-pressed') !== 'true') {
       button.setAttribute('aria-pressed', String(on));
       const names = picks.filter(item => item.getAttribute('aria-pressed') === 'true').map(item => item.textContent.toLowerCase());
@@ -134,7 +134,7 @@ const scenes = {
     const drawer = s.prop('drawer', {x: 32, y: 69, w: 19});
     const label = s.chip(t('Guardada en overrides.md', 'Saved in overrides.md'), {x: 10, y: 43, tone: 'ok'});
     const next = s.you(t('Cambia el color del botón.', 'Change the button color.'), {x: 5, y: 6, w: 42});
-    const answer = s.bubble(t('Listo. También lo probé en el teléfono.', 'Done. I tested it on a phone too.'), {x: 53, y: 14, w: 42, tail: 'right'});
+    const answer = s.bubble(t('Listo. También lo probé en el teléfono.', 'Done. I tested it on a phone too.'), {by: green, x: 53, y: 14, w: 42, tail: 'right'});
     return [
       async () => {
         for (const ask of asks) await ask.show('pop', 380).then(() => s.wait(260));
@@ -205,7 +205,7 @@ const scenes = {
     const list = s.list({x: 56, y: 13});
     const amber = s.helper('amber', {x: 17, y: 65});
     const green = s.helper('green', {x: 45, y: 68, look: 'left'});
-    const plain = s.bubble(t('Cuenta los que no has marcado.', 'Count the ones you haven’t checked.'), {x: 10, y: 11, w: 39, tail: 'right'});
+    const plain = s.bubble(t('Cuenta los que no has marcado.', 'Count the ones you haven’t checked.'), {by: green, x: 10, y: 11, w: 39, tail: 'right'});
     const idea = s.prop('bulb', {x: 17, y: 39, w: 9, flat: true});
     return [
       async () => {
@@ -320,7 +320,7 @@ const scenes = {
     const counted = s.list({compact: true, title: t('Contar cada vez', 'Count every time'), x: 53, y: 7, w: 42, done: [0]});
     const green = s.helper('green', {x: 40, y: 67});
     const amber = s.helper('amber', {x: 76, y: 67, look: 'left'});
-    const lesson = s.bubble(t('Un solo dato no se contradice.', 'One source can’t contradict itself.'), {x: 3, y: 43, w: 35.5, tail: 'right'});
+    const lesson = s.bubble(t('Un solo dato no se contradice.', 'One source can’t contradict itself.'), {by: green, x: 3, y: 43, w: 35.5, tail: 'right'});
     s.prop('books', {x: 90, y: 69, w: 13, hidden: false});
     return [
       async () => {
@@ -600,9 +600,9 @@ const scenes = {
   'in-your-own-words': s => {
     const ask = s.you(t('Quiero marcar lo comprado y ver qué me falta.', 'I want to check off purchases and see what’s left.'), {w: 47});
     const green = s.helper('green', {x: 40, y: 67});
-    const echo = s.bubble(t('Marcas el pan y el contador baja a 2. ¿Es eso?', 'You check bread and the count drops to 2. Right?'), {x: 48, y: 25, w: 46, tail: 'left'});
+    const echo = s.bubble(t('Marcas el pan y el contador baja a 2. ¿Es eso?', 'You check bread and the count drops to 2. Right?'), {by: green, x: 48, y: 25, w: 48, tail: 'left'});
     const yes = s.you(t('Sí.', 'Yes.'), {x: 4, y: 30, w: 15});
-    const doubt = s.bubble(t('¿Lo oculto o lo tacho?', 'Hide it or cross it out?'), {x: 25, y: 28, w: 41, tail: 'right'});
+    const doubt = s.bubble(t('¿Lo oculto o lo tacho?', 'Hide it or cross it out?'), {by: green, x: 23, y: 28, w: 43, tail: 'right'});
     const hide = s.note([line(icon('milk'), t('Leche', 'Milk')), line(icon('apples'), t('Manzanas', 'Apples'))], {title: t('Ocultar', 'Hide'), kind: 'rows', x: 4, y: 5, w: 33});
     const strike = s.note([line(icon('bread'), element('s', t('Pan', 'Bread'))), line(icon('milk'), t('Leche', 'Milk'))], {title: t('Tachar', 'Cross out'), kind: 'rows', x: 63, y: 5, w: 33});
     return [
@@ -1320,7 +1320,7 @@ const scenes = {
   ketchup: s => {
     const amber = s.helper('amber', {x: 9, y: 67});
     const green = s.helper('green', {x: 78, y: 67, look: 'left'});
-    const ask = s.you(t('¿Cómo va la lista?', 'How’s the list going?'), {w: 36});
+    const ask = s.you(t('¿Cómo va la lista?', 'How’s the list going?'), {by: amber, w: 36});
     const items = [[t('Marcar', 'Check'), 0], [t('Contar', 'Count'), 0], [t('Deshacer', 'Undo'), 0], [t('Guardar para mañana', 'Save for tomorrow'), 1], [t('Usarla sin internet', 'Use it offline'), 1]];
     const loose = [[48, 6], [70, 11], [47, 17], [58, 24], [62, 31.5]];
     const chips = items.map(([text], i) => s.chip(text, {x: loose[i][0], y: loose[i][1]}));
@@ -1392,7 +1392,7 @@ const scenes = {
     const list = s.list({x: 57, y: 13});
     const amber = s.helper('amber', {x: 44, y: 68});
     const green = s.helper('green', {x: 14, y: 65});
-    const doubt = s.bubble(t('¿Qué hago con esto?', 'What do I do with this?'), {x: 14, y: 22, w: 37, tail: 'right'});
+    const doubt = s.bubble(t('¿Qué hago con esto?', 'What do I do with this?'), {by: amber, x: 14, y: 22, w: 37, tail: 'right'});
     const guide = s.note([t('Busca el producto.', 'Find the item.'), t('Toca su nombre.', 'Tap its name.'), t('Tócalo de nuevo si te equivocas.', 'Tap again if you slip.')].map((text, i) => line(element('b', String(i + 1)), text)), {title: t('Guía', 'Guide'), kind: 'rows guide', x: 4, y: 5, w: 47});
     const point = n => guide.node.querySelectorAll('.line').forEach((row, i) => row.toggleAttribute('data-tone', i === n) || i === n && row.setAttribute('data-tone', 'ok'));
     return [

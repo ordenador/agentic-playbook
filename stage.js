@@ -26,6 +26,9 @@ const PROPS = ['bread', 'milk', 'apples', 'cheese', 'eggs', 'clip', 'crate', 'gr
 const FOOD = [['bread', t('Pan', 'Bread')], ['milk', t('Leche', 'Milk')], ['apples', t('Manzanas', 'Apples')],
   ['cheese', t('Queso', 'Cheese')], ['eggs', t('Huevos', 'Eggs')]];
 
+// The same letters, without accents or capitals.
+const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -55,6 +58,41 @@ function icon(name) {
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;
+}
+
+// How a text sounds when someone says it. Each vowel opens the mouth, makes a syllable and lasts longer than the other
+// letters. Every letter has its moment, so the words can appear as they are heard.
+function speech(text) {
+  // Letters that nobody says keep their place.
+  let plain = normalize(text).replace(/([qg])u(?=[ei])/g, '$1-').replace(/y(?=[aeiou])/g, 'j');
+  if (en) plain = plain.replace(/([aeiouy][a-z]*[^\Waeiouy])e\b/g, '$1-');
+  const when = [], beats = [];
+  let ms = 0;
+  for (const letter of plain) {
+    when.push(ms);
+    ms += /[aeiouy\d]/.test(letter) ? 58 : /[.,:?]/.test(letter) ? 200 : letter === ' ' ? 14 : 32;
+  }
+  for (const {0: sentence, index: start} of plain.matchAll(/[^.?]+[.?]*/g)) {
+    const mine = [];
+    for (const {0: word, index} of sentence.matchAll(/[\w-]+/g)) {
+      const parts = [...word.matchAll(/([^aeiouy\d]*)([aeiouy\d]+)/g)].map(({1: before, 2: vowels, index: i}) =>
+        ({hard: /[bcdgkpqt]/.test(before), vowels, at: start + index + i + before.length, lead: Math.min(1, before.length)}));
+      // The syllable that carries the weight is higher and louder: the one with an accent, or the usual one.
+      const marked = parts.findIndex(({vowels, at}) => /[áéíóú]/i.test(text.slice(at, at + vowels.length)));
+      const usual = word.length < 4 ? -1 : en || !parts[1] ? 0 : parts.length - (/[aeiouns]$/.test(word) ? 2 : 1);
+      parts.forEach(({hard, vowels, at, lead}, i) => mine.push({
+        at: when[at - lead], mouth: vowels.replace(/y/g, 'i').replace(/\d/g, 'o'), hard, strong: i === (marked < 0 ? usual : marked)
+      }));
+    }
+    // One note slides into the next. The sentence sinks little by little and ends low, or high if it asks something.
+    mine.forEach((beat, i) => {
+      beat.from = i ? mine[i - 1].to : 1;
+      beat.to = i < mine.length - 1 ? 2 * beat.strong - Math.floor(2 * i / mine.length) : sentence.endsWith('?') ? 3 : -2;
+    });
+    beats.push(...mine);
+  }
+  beats.forEach((beat, i) => { beat.ms = Math.min(190, (beats[i + 1]?.at ?? ms) - beat.at); });
+  return {when, beats, ms};
 }
 
 // Anything on stage. Positions use a 100 × 75 board, so a scene fits a phone or a thumbnail.
@@ -157,6 +195,34 @@ class Tag extends Actor {
   }
 }
 
+// What someone says. The words appear as they are heard.
+class Bubble extends Actor {
+  constructor(scene, node, {by, ...place}) {
+    super(scene, node, place);
+    this.by = by;
+  }
+  async show(way, ms) {
+    await Promise.all([super.show(way, ms), this.say()]);
+  }
+  // Every letter is in its place from the start, hidden until someone says it. So nothing moves.
+  async say() {
+    const {scene, by, node: {lastChild: line}} = this, {when, beats, ms} = speech(line.textContent);
+    const letters = [...line.textContent].map(letter => element('span', letter)), who = by ? by.who || by.name : 'you';
+    const write = now => letters.forEach((letter, i) => { letter.style.visibility = when[i] > now ? 'hidden' : ''; });
+    let said = 0;
+    line.replaceChildren(...letters);
+    write(-1);
+    await scene.wait(160);
+    await scene.tween(ms, p => {
+      const now = p * ms;
+      write(now);
+      for (; beats[said]?.at <= now; said++) (by || this).cue('say', {who, ...beats[said]});
+      const beat = beats[said - 1], along = (now - beat?.at) / beat?.ms;
+      by?.open(along < .7 ? beat.mouth.at(along < .35 ? 0 : -1) : '');
+    }, curves.line);
+  }
+}
+
 // Anything made of wood stands on the table, or floats above it.
 class Wooden extends Actor {
   get middle() {
@@ -197,6 +263,10 @@ class Toy extends Wooden {
     if (this.name === 'robot') this.cue('beep');
     if (SHUTS[this.name]) this.scene.wait(ms * 1.6 * SHUTS[this.name]).then(() => this.arrive());
     await Promise.all([super.pulse(by, ms), this.scene.tween(ms * 1.6, p => { this.beat = Math.sin(p * Math.PI); }, curves.line)]);
+  }
+  // A toy that talks only opens and closes its mouth.
+  open(vowel) {
+    this.beat = Number(Boolean(vowel));
   }
   // A switch slides from one side to the other.
   flick(on, ms = 160) {
@@ -271,6 +341,10 @@ class Helper extends Wooden {
     this.frame(name);
     if (this.puppet) this.puppet.mood = name;
     return this;
+  }
+  // Its mouth takes the shape of a vowel, or closes.
+  open(vowel) {
+    if (this.puppet) this.puppet.mouth = vowel;
   }
   face(way) {
     this.flip = way === 'left' ? -1 : 1;
@@ -598,11 +672,12 @@ class Scene {
   part(picture, name, place) {
     return this.note(name, {picture, kind: 'part', w: 21, ...place});
   }
+  // The helper or the toy that talks says it `by` itself. Otherwise it is the person watching.
   bubble(text, {tail = 'left', who, ...place} = {}) {
     const node = element('div', undefined, 'bubble text ' + tail);
     if (who) node.append(element('b', who));
     node.append(element('p', text));
-    return new Actor(this, node, {z: 90, ...place});
+    return new Bubble(this, node, {z: 90, ...place});
   }
   // What you say comes from the person watching, not from an actor.
   you(text, place) {

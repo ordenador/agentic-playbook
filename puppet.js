@@ -27,6 +27,11 @@ const MOODS = {
   walk: {turn: 58, lean: 7, rx: .47, ry: -.08, rz: .58, lx: -.47, ly: -.08, lz: .58, watch: .15},
   build: {turn: 30, rx: .74, ry: -.5, rz: 1.05, gx: .05, gz: -.03, mallet: 1, lean: 8, nod: 7, watch: 0}
 };
+// How the mouth looks with each vowel, and closed. The rest of the face keeps its mood.
+const LIPS = {
+  a: {jaw: 1, lips: 1}, e: {jaw: .6, lips: 1.1}, i: {jaw: .4, lips: 1.2},
+  o: {jaw: .85, lips: .62, smile: .1}, u: {jaw: .5, lips: .42, smile: .1}, '': {jaw: 0}
+};
 // How fast each spring is and how soon it stops swinging.
 const SPRINGS = {turn: [3, .8], look: [2.6, .7], nod: [3, .62], tip: [2.6, .55], lean: [2.8, .5], sway: [2.6, .5], rise: [4, .5],
   eyes: [9, 1], happy: [9, 1], smile: [6, 1], jaw: [8, .8], lips: [7, 1], gx: [6, .9], gz: [6, .9],
@@ -80,6 +85,13 @@ class Puppet {
     this.speed = Object.fromEntries(Object.keys(this.now).map(key => [key, 0]));
     Object.assign(this, {order, mood: 'idle', way: 1, time: order * 730, life: 0, steps: 0, going: [1, 0], peg: 1, next: 1, blow: 0});
   }
+  // With a new mood comes a new face, and whatever it was saying is over.
+  get mood() {
+    return this.feels;
+  }
+  set mood(name) {
+    Object.assign(this, {feels: name, mouth: undefined});
+  }
   // Where every joint wants to be. Facing left is the same pose in a mirror.
   goals() {
     const {way} = this, goal = {...REST, ...MOODS[this.mood], body: 1, gait: Number(this.mood === 'walk'), aim: Number(Boolean(this.reaching))};
@@ -89,6 +101,8 @@ class Puppet {
       goal.rx *= -1;
       goal.lx *= -1;
     }
+    // Whoever talks looks at the reader.
+    if (this.mouth !== undefined) Object.assign(goal, {watch: .1, look: -.6 * goal.turn}, LIPS[this.mouth]);
     if (this.mood === 'walk') {
       const [x, y] = this.going;
       goal.turn = clamp(Math.atan2(x, -y) / rad, -58, 58);
@@ -140,7 +154,7 @@ class Puppet {
     shift('sway', .8 * wave(.17));
     for (const side of 'rl') shift(side + 'z', .012 * wave(.42, .1));
     if (mood === 'talk') {
-      p.jaw += .45 * wave(3.1) * Math.sin(s * 5.3) - .12 * life;
+      if (this.mouth === undefined) p.jaw += .45 * wave(3.1) * Math.sin(s * 5.3) - .12 * life;
       shift(hand + 'z', .1 * wave(1.1));
       shift(hand + 'x', .07 * way * wave(.8, .3));
       shift('nod', 3 * wave(1.1, .15));

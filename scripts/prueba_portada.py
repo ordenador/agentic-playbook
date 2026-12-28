@@ -13,12 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # Open an example and play it from the start, also when the reader asked for less motion.
 PLAY = "slug => { visit(slug); player.play(); }"
 
+# How many letters of a bubble can be read. The ones that nobody has said yet are in their place, but hidden.
+SAID = """({lastChild: line}) => line.textContent.length - line.querySelectorAll('[style*=hidden]').length"""
+
 # Watch a scene without waiting for it: the clock advances by hand.
 # Returns the texts that leave before anyone can read them, the cards that stretch in plain sight,
-# the helpers that walk in place, the hands that press beside their target and whatever moves without a sound.
+# the helpers that walk in place, the hands that press beside their target, whatever moves without a sound
+# and the bubbles that are not written while they are heard.
 WATCH = """async stage => {
+  const letters = """ + SAID + """;
   const {player} = document.querySelector(stage), frame = player.stage.getBoundingClientRect();
-  const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), rings = new Set(), faults = new Set();
+  const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), talks = new Map(), rings = new Set(), faults = new Set();
   // Start the step again, to hear it from its first moment.
   const first = player.step, loud = new Set(), cues = [];
   player.play(first);
@@ -66,6 +71,21 @@ WATCH = """async stage => {
         if (shown.get(el) < 300 + 200 * words.length) faults.add('no alcanza a leerse: ' + words.join(' ').slice(0, 60) + ' · ' + shown.get(el) + ' ms');
         shown.delete(el);
       }
+    }
+    // The words come out one after the other, in a bubble that already has its size, and stay a moment after the last one.
+    for (const el of player.stage.querySelectorAll('.bubble')) {
+      const text = el.lastChild.textContent, said = letters(el);
+      const size = [el.offsetWidth, el.offsetHeight].join(), talk = talks.get(el) || {said: 0, size, voice: 0, still: 0};
+      if (Number(el.style.opacity) < .1) {
+        if (talk.said && talk.still < 600) faults.add('se va apenas termina de hablar: ' + text);
+        talks.delete(el);
+        continue;
+      }
+      if (said > talk.said + 4) faults.add('se escribe de golpe: ' + text);
+      if (size !== talk.size) faults.add('el globo cambia de tamaño: ' + text);
+      const voice = talk.voice + cues.filter(({name}) => name === 'say').length;
+      if (said === text.length && !voice) faults.add('se escribe sin voz: ' + text);
+      talks.set(el, {said, size, voice, still: said < text.length ? 0 : talk.still + 50});
     }
     for (const el of player.stage.querySelectorAll('.paper.actor')) {
       if (Math.abs(el.offsetWidth - (widths.get(el) ?? el.offsetWidth)) > 1) faults.add('se estira: ' + el.className);
@@ -189,6 +209,45 @@ TAPE = """async slug => {
     half[Math.floor(2 * n / rate)] = (half[Math.floor(2 * n / rate)] || 0) + side[n] ** 2 / rate;
   }
   return {peak, loud: Math.sqrt(Math.max(...half))};
+}"""
+
+# Everything a story says, bubble by bubble: who talks, each syllable with its notes, how far apart the words and
+# the voice begin and end, how much each helper opens the mouth while it lasts and after it, how far from the reader
+# it looks, how much it smiles and how far from its way it looks if it walks after that.
+TALK = """async slug => {
+  const letters = """ + SAID + """;
+  visit(slug);
+  player.play();
+  const {scene} = player, talks = [], jaws = () => scene.helpers.map(({puppet}) => puppet?.now.jaw || 0);
+  let talk;
+  scene.hear = (name, what) => { if (name === 'say') talk?.beats.push({...what, time: scene.time}); };
+  // A little longer than the story, to see its last mouth close.
+  for (let after = 0; after < 30; after += player.state !== 'playing') {
+    const next = [...player.stage.querySelectorAll('.bubble')].find(el => letters(el) < el.lastChild.textContent.length);
+    if (next && next !== talk?.bubble) talks.push(talk = {bubble: next, text: next.lastChild.textContent, beats: [], open: jaws().fill(0)});
+    scene.tick(20);
+    if (workshop) for (const helper of scene.helpers) helper.parts();
+    for (let i = 0; i < 12; i++) await null;
+    if (!talk) continue;
+    if (letters(talk.bubble)) talk.first ??= scene.time;
+    if (letters(talk.bubble) === talk.text.length) talk.last ??= scene.time;
+    if (scene.time > talk.last) for (const {mood, puppet} of scene.helpers) if (puppet && mood === 'walk') talk.astray = Math.max(talk.astray || 0, Math.abs(puppet.now.look));
+    if (!(scene.time > talk.last)) talk.open = talk.open.map((most, i) => Math.max(most, jaws()[i]));
+    if (scene.time > talk.last) talk.aside ??= scene.helpers.map(({puppet}) => puppet && Math.abs(puppet.now.turn + puppet.now.look));
+    if (scene.time > talk.last + 400) talk.after ??= scene.helpers.map(({puppet}) => puppet && {jaw: puppet.now.jaw, smile: puppet.now.smile});
+  }
+  return talks.map(({bubble, ...talk}) => talk);
+}"""
+
+# Say one long "a" into a recorder, or play any other sound. Returns how high it is, in hertz, and how loud.
+VOICE = """async ([name, what]) => {
+  const rate = 44100, tape = new OfflineAudioContext(1, rate / 2, rate), group = new Band(tape);
+  group.play(name, {x: 50, mouth: 'a', from: 0, to: 0, ms: 300, ...what}, .02);
+  const wave = (await tape.startRendering()).getChannelData(0), steady = wave.slice(.12 * rate, .24 * rate), most = rate / 80, least = Math.round(rate / 700);
+  // It repeats itself after one turn. After two it also looks the same, so the first one counts.
+  const alike = Array.from({length: Math.floor(most)}, (_, far) => steady.slice(0, -most).reduce((sum, v, n) => sum + v * steady[n + far], 0));
+  const top = Math.max(...alike.slice(least)), lag = alike.findIndex((v, far) => far >= least && v > .9 * top && v >= alike[far + 1]);
+  return {pitch: rate / lag, loud: Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / rate)};
 }"""
 
 # The same page on a computer without a graphics card.
@@ -680,9 +739,60 @@ def check_sound(page, lang, quiet):
     button.click()
     assert page.evaluate("opened") == 1
     # The busiest stories stay clear of the ceiling, and none is lost in the background.
-    for slug in ("pstack-swarm", "sharpen"):
+    for slug in ("pstack-swarm", "sharpen", "in-your-own-words"):
         level = page.evaluate(TAPE, slug)
         assert .1 < level["peak"] < .8 and .005 < level["loud"] < .2, (slug, level)
+
+
+def check_voice(page, lang, live):
+    """Everyone talks with a voice of their own. The words appear as they are heard, and the mouth follows them."""
+    talks = page.evaluate(TALK, "in-your-own-words")
+    # One sound for each syllable, as anyone would count them.
+    assert [len(talk["beats"]) for talk in talks] == ([14, 16, 1, 8] if lang == "es" else [12, 10, 1, 6]), talks
+    # Nobody says the first u of "quiero".
+    assert talks[0]["beats"][0]["mouth"] == ("ie" if lang == "es" else "i"), talks[0]
+    for talk, who in zip(talks, ("you", "green", "you", "green")):
+        beats = talk["beats"]
+        assert {beat["who"] for beat in beats} == {who}, talk
+        assert abs(beats[0]["time"] - talk["first"]) <= 60 and 0 <= talk["last"] - beats[-1]["time"] <= 300, talk
+        # Questions end going up. The rest comes down.
+        assert (beats[-1]["to"] > beats[-1]["from"]) == talk["text"].endswith("?"), talk
+        if live:
+            assert (talk["open"][0] > .5) == (who == "green") and talk["after"][0]["jaw"] < .15, talk
+            # Whoever talks looks at the reader.
+            assert who == "you" or talk["aside"][0] < 20, talk
+    # The rest of the face keeps its mood: whoever doubts does not end with a smile.
+    assert not live or page.evaluate(TALK, "technical-writing")[0]["after"][0]["smile"] < .3
+    # And whoever has finished looks where it goes.
+    assert not live or page.evaluate(TALK, "bro")[0]["astray"] < 25
+    # Nobody can see a word before it is said, and then it appears in the place it already had.
+    page.evaluate(PLAY, "bro")
+    last, ink = [], []
+    for ready in ("said > 8 && said < all", "said === all && ++still > 20"):
+        last.append(page.evaluate("""async () => {
+          const letters = """ + SAID + """, {scene, stage} = player, bubble = stage.querySelector('.bubble'), line = bubble.lastChild, all = line.textContent.length;
+          if (player.state === 'paused') player.toggle();
+          for (let n = 0, said = 0, still = 0; !(""" + ready + """); said = letters(bubble)) {
+            if (n++ > 500) throw Error('El globo no termina de hablar');
+            scene.tick(20);
+            player.lean(.02);
+            for (let i = 0; i < 12; i++) await null;
+          }
+          player.toggle();
+          const word = new Range();
+          word.setStartBefore(line.children[all - 7]);
+          word.setEndAfter(line.lastChild);
+          const {x, y, width, height} = word.getBoundingClientRect();
+          return {x, y, width, height};
+        }"""))
+        ink.append(len(page.screenshot(clip=last[-1])))
+    assert ink[0] < ink[1] / 2 and all(abs(last[0][side] - last[1][side]) < .5 for side in last[0]), (ink, last)
+    amber, you, green, robot = [page.evaluate(VOICE, ["say", {"who": who}]) for who in ("amber", "you", "green", "robot")]
+    assert 120 < amber["pitch"] * 1.15 < you["pitch"] < green["pitch"] / 1.15 < 400, (amber, you, green)
+    # Talk stays below the work, and nobody whispers.
+    hammer = page.evaluate(VOICE, ["hammer", {"who": "green", "deep": 1}])
+    for voice in (amber, you, green, robot):
+        assert .2 * hammer["loud"] < voice["loud"] < hammer["loud"], (voice, hammer)
 
 
 def check_hands_on(page, lang):
@@ -887,6 +997,7 @@ def check(browser, base, lang, width, scheme, live):
     if not quiet:
         check_player(page, lang)
     check_sound(page, lang, quiet)
+    check_voice(page, lang, live)
     check_hands_on(page, lang)
     check_video(page, lang)
     check_finder(page, lang, quiet)

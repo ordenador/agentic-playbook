@@ -17,8 +17,14 @@ const MADE_OF = {trophy: 'brass', watch: 'brass', bulb: 'glass'};
 
 // Notes come from one scale of five, so whatever sounds together sounds well together. Zero is a C.
 const tune = n => 2 ** (Math.floor(n / 5) + [0, 2, 4, 7, 9][(n % 5 + 5) % 5] / 12);
-// The amber helper is the deepest and the red one the brightest. When they celebrate, they make a chord.
-const VOICES = {amber: {deep: .84, chord: [0, 2, 3]}, green: {deep: 1, chord: [2, 3, 5]}, red: {deep: 1.19, chord: [3, 5, 7]}};
+// The amber helper is the deepest and the red one the brightest. When they celebrate, they make a chord. Each one
+// talks around a note of its own. So does whoever is watching, and the robot never leaves it.
+const VOICES = {
+  amber: {deep: .84, chord: [0, 2, 3], low: -3}, green: {deep: 1, chord: [2, 3, 5], low: 0}, red: {deep: 1.19, chord: [3, 5, 7], low: 2},
+  you: {deep: .92, low: -1}, robot: {deep: 1, low: 0, flat: true}
+};
+// A mouth is three hollows that ring at these pitches. Going from one shape to the next turns a buzz into vowels.
+const MOUTH = {a: [940, 1540, 3050], e: [550, 2300, 3250], i: [350, 2850, 3700], o: [580, 1050, 3050], u: [390, 880, 2950]};
 // The fewer items left on the list, the higher the note.
 const LEFT = [5, 3, 2, 0, -2];
 const side = x => clamp((x - 50) / 55, -.85, .85);
@@ -88,6 +94,12 @@ const CUES = {
   key(band, {x}) {
     band.hit('wood', {x, pitch: 3 + Math.random(), force: .1 + .06 * Math.random()});
   },
+  // Each syllable slides from the last note to its own. Hard letters clap a wooden jaw, and the reader has none.
+  say(band, {x, who, mouth, from, to, ms, hard, strong}) {
+    const {deep, low, flat} = VOICES[who], note = n => tune(flat ? low : n + low);
+    band.talk({x, deep, mouth, hard, ms: ms + 25, force: strong ? .42 : .32, rise: .5, from: note(from), until: note(to)});
+    if (hard && who !== 'you') band.hit('wood', {x, pitch: 2.1 * deep, force: .14});
+  },
   check(band, {x, left, bad}) {
     band.hit('table', {x, pitch: 2.6, force: .2});
     if (bad) CUES.wrong(band, {x});
@@ -123,6 +135,8 @@ class Band {
     this.echo = new ConvolverNode(context, {buffer: this.room()});
     this.echo.connect(new GainNode(context, {gain: .3})).connect(this.desk);
     this.noise = this.fill(1, 1.5, () => 2 * Math.random() - 1);
+    // A reed with some breath in it, on a C. It goes around a whole number of times, so it can play without end.
+    this.reed = this.fill(1, 392 / 261.63, t => 2 * (261.63 * t % 1) - 1 + Math.random() - .5);
     this.struck = Object.fromEntries(Object.entries(MATERIALS).map(([name, material]) => [name, this.strike(material)]));
   }
   // What happens at once is heard one thing right after the other, like a strum. A crowd sounds like a few.
@@ -187,6 +201,18 @@ class Band {
   air(more) {
     const sound = new AudioBufferSourceNode(this.context, {buffer: this.noise, loop: true}), near = new BiquadFilterNode(this.context, {type: 'bandpass', Q: .8});
     this.sweep(sound, sound.connect(near), near.frequency, more);
+  }
+  // Talk is a reed heard through a mouth, which opens at the start and ends in the shape of the last vowel.
+  talk({deep, mouth, hard, ms, ...more}) {
+    const {context, now} = this, sound = new AudioBufferSourceNode(context, {buffer: this.reed, loop: true}), last = new GainNode(context);
+    for (const [i, ring] of MOUTH[mouth[0]].entries()) {
+      const hollow = new BiquadFilterNode(context, {type: 'bandpass', Q: 7 + 2 * i});
+      hollow.frequency.setValueAtTime(deep * ring * (hard && !i ? .3 : .8), now);
+      hollow.frequency.linearRampToValueAtTime(deep * ring, now + .04);
+      hollow.frequency.linearRampToValueAtTime(deep * MOUTH[mouth.at(-1)][i], now + ms / 1000);
+      sound.connect(hollow).connect(new GainNode(context, {gain: .6 ** i})).connect(last);
+    }
+    this.sweep(sound, last, sound.playbackRate, {ms, ...more});
   }
   // Something that travels: its pitch and its place change on the way. It swells and fades like a breath, and
   // `rise` says how far along it is the loudest.

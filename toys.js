@@ -201,7 +201,8 @@ const TOYS = {
     for (let i = -3; i < 4; i++) w.ball(i * .035, -.395, .5 + .0035 * i * i, .02, .015, .02, 'mint');
     w.box(0, 0, .1, .72, .5, .2, 'navy', {bevel: .08});
   }, [w => sides(i => w.ball(i * .19, 0, 0, .065, .03, .085, 'mint')),
-    ({time}) => times(move(0, -.4, .67), scale(1, 1, time % 2900 > 2780 ? .12 : 1))], [w => {
+    ({time}) => times(move(0, -.4, .67), scale(1, 1, time % 2900 > 2780 ? .12 : 1))], [w => w.ball(0, 0, 0, .1, .02, .055, 'mint'),
+    ({beat}) => times(move(0, -.39, .485), scale(clamp(9 * beat, .001), 1, clamp(beat, .001)))], [w => {
     w.stick([0, 0, 0], [0, 0, .24], .03, 'brass');
     w.ball(0, 0, .28, .085, .085, .085, 'rust');
   }, ({time}) => times(move(0, 0, 1.02), spin('y', 9 * Math.sin(time / 260)))]],

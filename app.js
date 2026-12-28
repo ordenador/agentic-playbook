@@ -40,7 +40,6 @@ for (const request of document.querySelectorAll('#ask .request')) copyButton(req
 copyButton(document.querySelector('#instalar pre'), t('Copiar los comandos', 'Copy the commands'));
 
 // What each search box knows about a command: its phrases, its names and the words of its example.
-const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 const filler = new Set(('quiero necesito como puedo un una el la los las de del con para que me crear hacer haz ver algo '
   + 'i want to a an the how can me make create build see something what this that').split(' '));
 const about = new Map(ids.map(slug => {
