@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "39cda9c",
+ "revision": "577b0e2",
  "reviewed": "2026-12-28",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
@@ -38,6 +38,7 @@
     {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
     {"claim": "Al elegir una tarea, la página no se mueve y las categorías siguen a la vista", "code": "app.js#const inside = gallery.contains(link)", "test": "scripts/prueba_portada.py#def check_place"},
+    {"claim": "Cada ejemplo tiene su propio enlace: las 40 tareas, las seis frases para empezar y los tres casos", "code": "app.js#function route", "test": "scripts/prueba_portada.py#def check_links"},
     {"claim": "Para empezar, muestra seis frases de todos los días, el comando que abre cada una y lo que recibe la IA", "code": "app.js#function fillTurn", "test": "scripts/prueba_portada.py#def check_start"},
     {"claim": "Cada pedido marca la frase que abre el comando y muestra las otras", "code": "explore.js#function fillRequest", "test": "scripts/prueba_portada.py#def check_request"},
     {"claim": "El buscador entiende frases completas y propone lo más parecido", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
