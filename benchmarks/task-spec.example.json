@@ -1,6 +1,6 @@
 {
   "suite": "suite-a",
-  "description": "Example anonymized Suite A task manifest comparing single-agent vs. dag-router workflows.",
+  "description": "Example tasks to compare one agent with the split that dag-router.py proposes.",
   "tasks": [
     {
       "id": "proj-alpha-sep-01",

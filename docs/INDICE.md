@@ -1,6 +1,6 @@
 # Índice de documentos, charlas y demos
 
-Ordenado de más reciente a más antiguo para encontrar rápido cada pieza pública del repositorio.
+Ordenado de más reciente a más antiguo para encontrar rápido cada pieza del repositorio.
 
 ## 2026-12-28
 
@@ -12,20 +12,20 @@ Ordenado de más reciente a más antiguo para encontrar rápido cada pieza públ
 
 ## 2026-12-19
 
-- **2026-12-19** · [Mapa de referentes y patrones en ingeniería agéntica](referentes.md) — Resumen público de 10 referentes técnicos y 7 patrones recurrentes para charlas y estudio práctico.
+- **2026-12-19** · [Mapa de referentes y patrones en ingeniería agéntica](referentes.md) — Resumen de 10 referentes técnicos y 7 patrones recurrentes para charlas y estudio práctico.
 
 ## 2026-12-18
 
 - **2026-12-18** · [¿Un agente de IA o dos? Lo que medí en tres tareas (ES)](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html) · [English version](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) — Historia visual y demostración reproducible de Ritmo 8.
-- **2026-12-18** · [Evidencia y límites del piloto Suite A (EN)](EVIDENCE.md) — Rangos del piloto, límites de muestra y el experimento de Restablecer, que sí puedes repetir.
+- **2026-12-18** · [Evidencia y límites del piloto (EN)](EVIDENCE.md) — Resultados del piloto, sus límites y el experimento de Restablecer, que puedes repetir.
 
 ## Base del Playbook
 
 - **Base** · [Guía práctica](../GUIDE.md) — Cómo instalar, repetir el experimento y exportar las láminas.
 - **Base** · [ADR-001: Paralelismo controlado por DAG](../adr/ADR-001-controlled-dag-parallelism.md) — Decisión de arquitectura para `dag-router.py`.
 - **Base** · [Adaptador de pstack (EN)](../pstack/README.md) — Catálogo de alias, adaptador y router DAG sin tokens LLM.
-- **Base** · [Laboratorio](https://ordenador.cl/agentic-playbook/dag-lab.html) — Simulador del router y rangos publicados de Suite A.
+- **Base** · [Laboratorio](https://ordenador.cl/agentic-playbook/dag-lab.html) — Simulador del router, lo que medí al sumar otro agente y cómo medirlo tú.
 - **Base** · [Lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html) — La lista que usan los 40 ejemplos de la portada.
 - **Base** · [Ritmo 8](https://ordenador.cl/agentic-playbook/demo/index.html) — Caja de ritmos para practicar un arreglo y su prueba.
 - **Base** · [Diez láminas](https://ordenador.cl/agentic-playbook/carousel.html) — La historia de Ritmo 8, exportable a PDF y PNG.
-- **Base** · [Kit de Suite A](../benchmarks/README.md) — Cómo comparar uno y dos agentes en tus proyectos.
+- **Base** · [Kit para medir](../benchmarks/README.md) — Cómo comparar uno y dos agentes en tus proyectos.

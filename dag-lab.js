@@ -554,17 +554,12 @@
     return low + " % a +" + high + " %";
   }
 
+  // Same names the home page uses for these cases.
   function formatCategoryLabel(cat) {
-    if (cat === "separable") return "Separable";
-    if (cat === "dag-staged") return "DAG por olas";
-    if (cat === "coupled-short") return "Acoplado corto";
+    if (cat === "separable") return "Dos partes separadas";
+    if (cat === "dag-staged") return "Por etapas";
+    if (cat === "coupled-short") return "Un solo arreglo";
     return cat;
-  }
-
-  function formatStatusLabel(status) {
-    if (status === "powered") return "Diferencia significativa en alguna categoría";
-    if (status === "inconclusive") return "Estado: No concluyente";
-    return "Estado: Piloto inicial (en recolección)";
   }
 
   function initSimulator() {
@@ -801,47 +796,21 @@
   }
 
   function renderBenchmarkDashboard(data) {
-    var statusBadge = document.getElementById("bench-status-badge");
-    var progressLabel = document.getElementById("bench-progress-label");
-    var progressFill = document.getElementById("bench-progress-fill");
-    var progressTrack = document.getElementById("bench-progress-track");
     var catSummaryEl = document.getElementById("bench-category-summary");
 
     if (!data || data.schema_version !== 2 || !catSummaryEl) return;
 
-    var s = data.summary;
-    if (statusBadge) {
-      statusBadge.textContent = formatStatusLabel(s.status);
-      statusBadge.className = "bench-status-note" + (s.status === "powered" ? " is-powered" : "");
-    }
-    if (progressLabel) {
-      progressLabel.textContent =
-        s.paired_tasks_total +
-        " / " +
-        s.target_paired_tasks +
-        " tareas emparejadas (" +
-        s.progress_pct +
-        "%)";
-    }
-    if (progressFill) {
-      progressFill.style.width = s.progress_pct + "%";
-    }
-    if (progressTrack) {
-      progressTrack.setAttribute("aria-valuenow", String(s.paired_tasks_total));
-      progressTrack.setAttribute("aria-valuemax", String(s.target_paired_tasks));
-    }
-
     catSummaryEl.replaceChildren();
     ["separable", "coupled-short", "dag-staged"].forEach(function (cat) {
       var c = data.categories[cat];
+      if (!c.task_count) return;
       var item = el("div", "bench-cat-pill");
-      item.appendChild(el("span", "bench-cat-name", formatCategoryLabel(cat) + " · n = " + c.task_count));
-      if (c.task_count === 0) {
-        item.appendChild(el("strong", null, "Sin mediciones"));
-      } else {
-        item.appendChild(el("strong", null, "Tiempo · " + formatBand(c.time_band_pct)));
-        item.appendChild(el("span", "bench-cat-sub", "Costo estimado · " + formatBand(c.cost_band_pct)));
-      }
+      item.appendChild(el("span", "bench-cat-name", formatCategoryLabel(cat) + " · " + c.task_count + (c.task_count === 1 ? " caso" : " casos")));
+      var figures = item.appendChild(el("dl"));
+      figures.appendChild(el("dt", null, "Tiempo"));
+      figures.appendChild(el("dd", null, formatBand(c.time_band_pct)));
+      figures.appendChild(el("dt", null, "Costo estimado"));
+      figures.appendChild(el("dd", null, formatBand(c.cost_band_pct)));
       catSummaryEl.appendChild(item);
     });
   }

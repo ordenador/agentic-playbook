@@ -143,7 +143,7 @@ def build_schedule(spec: dict[str, Any], repeats: int = 3, arms: list[str] | Non
 
 
 def validate_record_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Validate and normalize a single anonymized benchmark run record."""
+    """Validate and normalize a single benchmark run record."""
     task_id = _check_safe_text("task_id", str(payload.get("task_id") or ""))
     project_alias = _check_safe_text("project_alias", str(payload.get("project_alias") or ""))
     stack = _check_safe_text("stack", str(payload.get("stack") or ""))
@@ -532,7 +532,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sched.add_argument("--arms", default="single,dag-efficient")
     p_sched.add_argument("--format", choices=("markdown", "json"), default="markdown")
 
-    p_rec = sub.add_parser("record", help="Validate and append a single anonymized run to JSONL.")
+    p_rec = sub.add_parser("record", help="Validate and append a single run to JSONL.")
     p_rec.add_argument("--out", type=pathlib.Path, required=True)
     p_rec.add_argument("--task-id", required=True)
     p_rec.add_argument("--project-alias", required=True)
@@ -552,7 +552,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--model-tier", default="same-tier")
     p_rec.add_argument("--harness", default="unknown")
 
-    dashboard = sub.add_parser("dashboard", help="Update public ranges and offline dashboard.")
+    dashboard = sub.add_parser("dashboard", help="Replace the results shown by dag-lab.html and its offline copy.")
     dashboard.add_argument("--input", type=pathlib.Path, required=True)
     dashboard.add_argument("--check", action="store_true")
 

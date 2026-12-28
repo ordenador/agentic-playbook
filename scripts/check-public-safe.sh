@@ -11,7 +11,13 @@ import re
 import subprocess
 import sys
 
-parser = argparse.ArgumentParser(prog="check-public-safe.sh")
+parser = argparse.ArgumentParser(
+    prog="check-public-safe.sh",
+    description="Look for secrets, personal emails, home paths and AI signatures before publishing. "
+    "Add your own regular expressions, one per line, in ~/.agents/private-denylist.txt "
+    "(or the file named by PUBLIC_SAFE_DENYLIST_FILE) and in "
+    "info/playbook-private/denylist.txt inside the shared Git folder.",
+)
 parser.add_argument("--history", action="store_true", help="also scan all locally available Git refs")
 args = parser.parse_args(sys.argv[2:])
 root = pathlib.Path(sys.argv[1])

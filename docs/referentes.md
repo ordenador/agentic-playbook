@@ -1,6 +1,6 @@
 # Referentes y patrones para trabajar con agentes
 
-## Perfiles públicos
+## Perfiles
 
 - [@poteto](https://x.com/poteto)
 - [@zachlloydtweets](https://x.com/zachlloydtweets)

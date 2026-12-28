@@ -1,10 +1,10 @@
 # Empirical Evidence & Limits
 
-Summary of controlled pilots run on **December 16, 2026** to test when multi-agent parallelism helps vs. hurts, how exact hints affect coupled fixes, and how local tree vs. semantic search compare for symbol location. Raw traces were archived outside this public repository to keep internal project details private.
+What I measured about working with agents, and how far each result goes. Sections 1 to 3 come from pilots I ran on **December 16, 2026**.
 
 ---
 
-## 1. Suite A (one vs. two agents)
+## 1. One vs. two agents
 
 I replayed three tasks in isolated worktrees, two that I could split and one short coupled fix. Both configurations used the same model tier and passed the same tests. For the two separable tasks, the record also shows separate write scopes, hidden acceptance tests, equal effort and no human intervention. I have no record of those four details for the coupled fix.
 
@@ -13,7 +13,7 @@ I replayed three tasks in isolated worktrees, two that I could split and one sho
 | Separable | 2 | 30–50% lower | 30–50% higher |
 | Short coupled fix | 1 | Up to 5% higher | 90–95% higher |
 
-Each comparison used one run per configuration. To protect project details, I rounded the observed bounds outward to multiples of five percentage points. The bands describe these runs only. They are not confidence intervals. The [public dashboard](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) omits individual timings, token counts and test counts.
+Each comparison used one run per configuration. The ranges are rounded outward to multiples of five percentage points. They describe these runs only and are not confidence intervals. The [dashboard](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) shows the same ranges, and the [kit](../benchmarks/README.md) lets you compare your own tasks.
 
 ---
 
@@ -39,12 +39,13 @@ Across 20 symbol/file location queries over four codebases (measuring whether th
 
 ---
 
-## 4. Limits of Evidence (Honest Disclosures)
+## 4. Limits
 
 1. **Small separable sample (`n = 2` task pairs):** two time wins yield a two-sided exact sign test `p = 0.50` (`95%` binomial CI `15.8%–100%`). These runs justify heuristics (*default to 1 agent; cap writers; isolate write paths*), not universal numerical thresholds.
 2. **One coupled fix (`n = 1`):** each side ran once and the time gap was under 5%, so it could be run-to-run noise. The cost gap was much larger, but it is still a single case. It needs at least three runs per side.
-3. **Zero measured skill-by-skill uplift:** none of the individual `SKILL.md` files in this repository (`atlas`, `deslop`, `narrate-qa`, `visual-art-direction`, or wrapped `pstack` skills) has a controlled A/B uplift proof showing it outperforms a plain well-scoped frontier prompt on its own. Kept skills earn their spot because upstream `pstack` lacks an equivalent (`atlas`, `narrate-qa`, `visual-art-direction`) or expects a `/deslop` target (`deslop`).
+3. **No proof that a skill beats a plain request:** I have not compared any of the skills or commands in this repository with the same request made without it.
 4. **Scope:** The pilot did not measure the share of tokens spent re-reading context. Ritmo 8 illustrates the workflow and was not part of the timing comparisons.
+5. **No raw logs:** sections 1 to 3 give results without the logs behind them, so you can't recompute those numbers.
 
 ---
 

@@ -59,7 +59,7 @@ Salida esperada: `2 waves` (`Wave 1: [img1, img2, img3] -> [img4]`, `Wave 2: [im
   - **`visual-art-direction`** *(opt-in `--art`)* — Sunlit Patchwork, acuarela con perillas de madera y cables de sintetizador.
 - **[`pstack/`](pstack/README.md)** *(opt-in `--pstack`)* — Fuente única `aliases.tsv` → `gen.py` (36 comandos con frases en español e inglés), adaptador [`adapter.md`](pstack/adapter.md), SHA fijado en [`upstream.lock`](pstack/upstream.lock) y [`dag-router.py`](pstack/dag-router.py).
 - **[`GUIDE.md`](GUIDE.md)** · **[`index.html`](https://ordenador.cl/agentic-playbook/index.html)** · **[`dag-lab.html`](https://ordenador.cl/agentic-playbook/dag-lab.html)** · **[`carousel.html`](https://ordenador.cl/agentic-playbook/carousel.html)** — Guía didáctica, laboratorio interactivo DAG + tablero de métricas y presentación 4:5 exportable a PDF y PNG.
-- **[`benchmarks/`](benchmarks/README.md)** · **[`data/benchmarks.json`](data/benchmarks.json)** — Kit estándar Suite A (validador de manifiestos, calendario alternado, registro JSONL local y rangos públicos por categoría).
-- **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** · **[`adr/`](adr/)** — Mediciones empíricas reales, límites de muestra (`n=2` separables y `n=1` acoplada) y decisiones de arquitectura.
+- **[`benchmarks/`](benchmarks/README.md)** · **[`data/benchmarks.json`](data/benchmarks.json)** — Kit para medir en tus proyectos cuándo conviene sumar otro agente, y los resultados de mis tres comparaciones.
+- **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** · **[`adr/`](adr/)** — Lo que medí, hasta dónde llega cada resultado y las decisiones de arquitectura.
 - **[`docs/INDICE.md`](docs/INDICE.md)** · **[`docs/referentes.md`](docs/referentes.md)** — Índice cronológico y mapa de referentes.
 - **[`LICENSE`](LICENSE)** · **[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)** — Licencia MIT y atribución upstream de `pstack` (`@poteto`).

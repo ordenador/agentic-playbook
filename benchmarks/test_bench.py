@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import contextlib
+import html
 import importlib.util
 import io
 import json
 import pathlib
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -222,6 +225,26 @@ class BenchTests(unittest.TestCase):
             page.write_text(page.read_text().replace("separable", "stale"))
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(bench.write_dashboard(root, report, check=True), 1)
+
+    def test_documented_steps_end_in_the_result_they_announce(self) -> None:
+        """Whoever pastes the steps of the lab page, or of the guide, gets the comparison written there."""
+        page = html.unescape((ROOT / "dag-lab.html").read_text(encoding="utf-8"))
+        guide = (HERE / "README.md").read_text(encoding="utf-8")
+        for name, text, command in (("page", page, r'<pre id="cmd-bench-\d"[^>]*>(.*?)</pre>'),
+                                    ("guide", guide, r"```bash\n(.*?)```")):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                copy = pathlib.Path(tmp, "repo")
+                for folder in ("benchmarks", "pstack", "data"):
+                    shutil.copytree(ROOT / folder, copy / folder)
+                shutil.copy(ROOT / "dag-lab.html", copy)
+                steps = "\n".join(re.findall(command, text, re.S)).replace("/tmp/", f"{tmp}/")
+                run = subprocess.run(["bash", "-ec", steps], cwd=copy, capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                row = "".join(line for line in run.stdout.splitlines() if line.startswith("| `separable` | 1 |"))
+                self.assertTrue(row, "No comparison at the end")
+                for change in re.findall(r"([-+][\d.]+)% \(", row):
+                    self.assertIn(f"{abs(float(change)):g} %".replace(".", ","), text)
+        self.assertIn(row, guide)
 
     def test_05_sign_test_and_powered_status(self) -> None:
         self.assertEqual(bench._exact_sign_test_p(6, 0), 0.03125)

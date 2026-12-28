@@ -156,7 +156,8 @@ h2 code {
 .split-cards > *,
 .concept-grid > *,
 .skills-grid > *,
-.traps-grid > *,
+.steps > *,
+.step > *,
 .sources-grid > *,
 .layer-stack > *,
 .lab-row-split > *,
@@ -499,34 +500,40 @@ h3 {
   white-space: pre-wrap;
 }
 
-.traps-grid {
+/* Steps, each with its command alongside */
+.steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--rule-strong);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   overflow: hidden;
-  margin-top: 28px;
 }
 
-.trap-card {
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 12px 32px;
+  padding: 22px;
   background: var(--surface-deep);
-  padding: 20px 22px;
-  font-size: 0.91rem;
+  font-size: 0.94rem;
   color: var(--ink-secondary);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
-.trap-card h3 {
+.step h3 {
+  margin: 0 0 8px;
   font-size: 1.28rem;
   color: var(--ink);
 }
 
-.trap-card p {
+.step p {
   margin: 0;
+}
+
+.step pre {
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
 .site-footer {
@@ -557,15 +564,6 @@ h3 {
   font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--rule-strong);
   border-bottom: 1px solid var(--rule-strong);
-}
-
-.data-table caption {
-  padding: 12px 0;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: left;
-  color: var(--ink);
 }
 
 .data-table thead th {
@@ -603,7 +601,6 @@ h3 {
 
 @container (width < 640px) {
   .data-table,
-  .data-table caption,
   .data-table thead,
   .data-table tbody,
   .data-table tr,
@@ -1003,78 +1000,27 @@ h3 {
   color: var(--ink-secondary);
 }
 
-/* Suite A Metrics Dashboard (Unified Matrix + Progress) */
-.bench-head-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.bench-head-row h2 {
-  margin-bottom: 0;
-}
-
-.bench-status-note {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: var(--accent);
-}
-
-.bench-status-note.is-powered {
-  color: var(--positive);
-}
-
-.bench-progress-card {
-  background: var(--surface-deep);
+/* What a second agent changed */
+.bench-category-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1px;
+  background: var(--rule);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
   overflow: hidden;
-  margin-bottom: 24px;
 }
 
-.bench-progress-top {
-  padding: 18px 22px;
-  display: grid;
-  gap: 12px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.bench-progress-head {
-  font-size: 0.94rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.bench-progress-track {
-  width: 100%;
-  height: 6px;
-  background: var(--surface-raised);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.bench-progress-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
-}
-
-.bench-category-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--rule);
+.bench-note {
+  max-width: 66ch;
+  margin: 20px 0 0;
+  font-size: 0.91rem;
+  color: var(--ink-secondary);
 }
 
 .bench-cat-pill {
   background: var(--surface-deep);
-  padding: 14px 22px;
-  display: grid;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
+  padding: 18px 22px;
 }
 
 .bench-cat-name {
@@ -1083,9 +1029,21 @@ h3 {
   color: var(--sky);
 }
 
-.bench-cat-sub {
-  font-size: 0.82rem;
+.bench-cat-pill dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bench-cat-pill dt {
   color: var(--muted);
+}
+
+.bench-cat-pill dd {
+  margin: 0;
+  font-weight: 700;
 }
 
 /* Responsive */
@@ -1098,10 +1056,9 @@ h3 {
   .pillar-row,
   .split-cards,
   .skills-grid,
-  .traps-grid,
+  .step,
   .sources-grid,
-  .lab-row-split,
-  .bench-category-summary {
+  .lab-row-split {
     grid-template-columns: minmax(0, 1fr);
   }
 

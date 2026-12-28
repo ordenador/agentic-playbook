@@ -86,17 +86,13 @@ omit_skill_descriptions = false
 
 Sin esas líneas, en Codex escribe `$` y el nombre, como en `$tdd`.
 
-El adaptador usa `pstack/gen.py` para generar los comandos desde [aliases.tsv](pstack/aliases.tsv). Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El adaptador pide leerlas una vez por sesión. Pueden cambiar el estilo y la forma de trabajar, pero no las aprobaciones. El sitio solo lee el índice público. Si editas el TSV público, ejecuta `python3 scripts/catalog.py` para actualizarlo.
+El adaptador usa `pstack/gen.py` para generar los comandos desde [aliases.tsv](pstack/aliases.tsv). Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El adaptador pide leerlas una vez por sesión. Pueden cambiar el estilo y la forma de trabajar, pero no las aprobaciones. Si editas `aliases.tsv`, ejecuta `python3 scripts/catalog.py` para actualizar el diccionario de la portada.
 
-### Verificar el tablero de Suite A
+### Comparar uno y dos agentes
 
-El [tablero](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) muestra rangos redondeados de tres comparaciones. El comando comprueba los datos públicos y la copia sin conexión. Para recalcular los rangos necesitas tus propios registros de ejecución.
+El [tablero](https://ordenador.cl/agentic-playbook/dag-lab.html#metricas) muestra qué cambió en tres tareas al sumar otro agente. Para medirlo en tus proyectos sigue [los cuatro pasos del kit](benchmarks/README.md). Al final tienes una tabla con el cambio de tiempo y de costo. Son pocas tareas, así que revisa también los [límites del piloto](docs/EVIDENCE.md#4-limits).
 
-```sh
-python3 -B -m unittest discover -s benchmarks -p 'test_*.py'
-```
-
-Consulta [el método](benchmarks/README.md) y los [límites del piloto](docs/EVIDENCE.md). La prueba de búsqueda de símbolos es independiente. En 20 consultas, el archivo apareció entre los tres primeros resultados 19 veces con el árbol local, 18 con BM25 y 11 con el índice vectorial.
+También comparé tres formas de encontrar un archivo. En 20 consultas, el correcto apareció entre los tres primeros resultados 19 veces con el árbol local, 18 con BM25 y 11 con el índice vectorial.
 
 ## 2. Prompt vs. `AGENTS.md` vs. Skill vs. DAG Swarm
 
@@ -118,7 +114,7 @@ Consulta [el método](benchmarks/README.md) y los [límites del piloto](docs/EVI
 ### Pilar 2 — La Pirámide Invertida de Confianza (`@poteto`)
 Cuando un error se repite, sube el nivel de defensa en este orden:
 1. **Arquitectura, tipos y rutas** (hacer imposible el estado inválido, ej. rechazar `..` y rutas absolutas en el router).
-2. **Lints, hooks, scripts y tests reales** (`check-public-safe.sh`, `lint-skills.py`, `test_install.sh`, `dag-router.py`).
+2. **Lints, hooks, scripts y tests reales** (`lint-skills.py`, `test_install.sh`, `dag-router.py`).
 3. **Skills y prosa mínima** (principios breves, sin repetir en cada wrapper lo que ya está en un adaptador).
 4. **Revisión humana** (aprobar evidencia ejecutada, no cazar errores mecánicos a ojo).
 
