@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "89a582e",
+ "revision": "d96130d",
  "reviewed": "2026-12-28",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
