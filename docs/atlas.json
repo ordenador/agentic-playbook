@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "0c52c1e",
+ "revision": "890fd8f",
  "reviewed": "2026-12-28",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
@@ -32,6 +32,7 @@
     {"claim": "Sin tarjeta gráfica, cuenta los mismos ejemplos con imágenes", "code": "stage.js#function sprite", "test": "scripts/prueba_portada.py#def check_poses"},
     {"claim": "Cada animación se puede pausar, repetir y ver paso a paso", "code": "explore.js#class Player", "test": "scripts/prueba_portada.py#def check_player"},
     {"claim": "Los sonidos se crean en el navegador y solo se oyen si los activas", "code": "band.js#class Band", "test": "scripts/prueba_portada.py#def check_sound"},
+    {"claim": "Los muñecos hablan mientras aparece su texto y mueven la boca con cada vocal", "code": "stage.js#class Bubble", "test": "scripts/prueba_portada.py#def check_voice"},
     {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
     {"claim": "Cada pedido marca la frase que abre el comando y muestra las otras", "code": "explore.js#function fillRequest", "test": "scripts/prueba_portada.py#def check_request"},
