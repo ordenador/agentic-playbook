@@ -393,7 +393,7 @@ class Workshop {
   prepare() {
     const {gl} = this, news = gl.getExtension('KHR_parallel_shader_compile');
     const programs = [PAINT, NOTHING].map(fragment => this.program(SOLID, fragment));
-    const later = ms => { this.timer = setTimeout(look, ms); };
+    const later = ms => { clearTimeout(this.timer); this.timer = setTimeout(look, ms); };
     const look = () => {
       if (gl.isContextLost()) return;
       if (news && !programs.every(program => gl.getProgramParameter(program, news.COMPLETION_STATUS_KHR))) return later(10);
@@ -408,8 +408,10 @@ class Workshop {
     };
     clearTimeout(this.timer);
     this.ready = false;
-    // Firefox has no such news, and asking too soon would freeze the page. So the page goes first.
-    news ? look() : later(200);
+    // Firefox has no such news, and asking too soon would freeze the page. So the page goes first, however slowly it comes.
+    if (news) look();
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => later(200), {once: true});
+    else later(200);
   }
   setUp(solid, dark) {
     const {gl} = this, {at} = solid;

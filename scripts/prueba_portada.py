@@ -5,6 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import product
 from pathlib import Path
 from threading import Thread
+from time import sleep
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -633,12 +634,14 @@ def check_pace(page):
 
 def check_slow_card(browser, base):
     """The page is ready at once. The story waits for its actors, and then nothing is missing."""
-    for tells in ("true", "false"):
+    for tells, late in (("true", 0), ("false", 0), ("false", .4)):
         page = browser.new_page(viewport={"width": 1280, "height": 844}, locale="es")
         page.set_default_timeout(8000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script(f"({SLOW_CARD})({tells})")
+        # The page may come slowly, too. Its words still go before the card.
+        page.route("**/app.js*", lambda route, _, late=late: (sleep(late), route.continue_()))
         page.goto(base + "/index.html")
         expect(page.locator("#title")).not_to_be_empty()
         if tells == "true":
