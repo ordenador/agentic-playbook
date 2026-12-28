@@ -887,6 +887,9 @@ def check_shared_sound(context, base, lang, quiet):
     open_link(page, link.replace("tdd", "arreglar").replace("ejemplos", "flujo"))
     page.wait_for_function("workshop?.ready !== false")
     assert offer.evaluate(IN_SIGHT)
+    # Both stages offer the same button, with its words on one line.
+    sizes = page.evaluate("[...document.querySelectorAll('.invitation')].map(el => [el.offsetWidth, el.offsetHeight])")
+    assert len(sizes) == 2 and sizes[0] == sizes[1], sizes
     assert page.evaluate("[duo.slug, duo.state, duo.step, band.context.state]") == ["arreglar", "paused", 0, "suspended"]
     offer.click()
     expect(offer).to_have_count(0)

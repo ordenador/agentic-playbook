@@ -185,7 +185,7 @@ mark {
 .case strong { font: 700 1.35rem/1.25 var(--font-display); letter-spacing: -.02em; }
 .case p { margin: 0; padding: 0 16px 14px; color: var(--ink-secondary); }
 .screen { position: relative; }
-.screen .play-button { position: absolute; right: 14px; bottom: 14px; z-index: 1; width: 42px; height: 42px; }
+.screen > .play-button { position: absolute; right: 14px; bottom: 14px; z-index: 1; width: 42px; height: 42px; }
 
 /* Time and cost against one agent, from 50% less to 100% more. */
 #mediciones {
