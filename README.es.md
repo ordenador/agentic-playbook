@@ -21,7 +21,7 @@ cd agentic-playbook
 ./install.sh --pstack
 ```
 
-Esto instala tres habilidades (`atlas`, `deslop`, `narrate-qa`), el planificador y los 36 comandos. Reinicia tu agente y prueba `/poteto-help` (en Codex, `$poteto-help`). Por ejemplo, pregunta «¿Qué comando me sirve para revisar cambios antes de abrir un PR?».
+Esto instala tres habilidades (`atlas`, `deslop`, `narrate-qa`), el planificador y los 36 comandos. Abre una sesión nueva y pide lo que necesitas con tus palabras, escritas o dictadas. Por ejemplo, «ponme al día con este proyecto» abre `/ketchup`. El [diccionario](https://ordenador.cl/agentic-playbook/index.html?lang=es#comandos) muestra las frases de cada comando. En Codex CLI 0.176 o más nuevo falta [una línea de configuración](GUIDE.md#mis-comandos).
 
 Ejecuta `./install.sh` para instalar solo las tres habilidades. Agrega `--art` para incluir dirección visual. El instalador copia a `~/.agents/skills/` y enlaza las herramientas compatibles que encuentra. Para desinstalar las habilidades, usa `./install.sh --uninstall`. Las descargas y tus ajustes quedan en `~/.agents/pstack/`.
 
@@ -57,9 +57,9 @@ Salida esperada: `2 waves` (`Wave 1: [img1, img2, img3] -> [img4]`, `Wave 2: [im
   - **`deslop`** *(default)* — Higiene de código pre-PR con resguardo `git log -S` antes de tocar `IMPORTANT`/`HACK`/`FIXME`.
   - **`narrate-qa`** *(default)* — Walkthroughs narrados → tickets con causa raíz, o variantes numeradas *Roll-Call*.
   - **`visual-art-direction`** *(opt-in `--art`)* — Sunlit Patchwork, acuarela con perillas de madera y cables de sintetizador.
-- **[`pstack/`](pstack/README.md)** *(opt-in `--pstack`)* — Fuente única `aliases.tsv` → `gen.py` (`8` auto-disparo + `28` solo-slash), adaptador [`adapter.md`](pstack/adapter.md), SHA fijado en [`upstream.lock`](pstack/upstream.lock) y [`dag-router.py`](pstack/dag-router.py).
+- **[`pstack/`](pstack/README.md)** *(opt-in `--pstack`)* — Fuente única `aliases.tsv` → `gen.py` (36 comandos con frases en español e inglés), adaptador [`adapter.md`](pstack/adapter.md), SHA fijado en [`upstream.lock`](pstack/upstream.lock) y [`dag-router.py`](pstack/dag-router.py).
 - **[`GUIDE.md`](GUIDE.md)** · **[`index.html`](https://ordenador.cl/agentic-playbook/index.html)** · **[`dag-lab.html`](https://ordenador.cl/agentic-playbook/dag-lab.html)** · **[`carousel.html`](https://ordenador.cl/agentic-playbook/carousel.html)** — Guía didáctica, laboratorio interactivo DAG + tablero de métricas y presentación 4:5 exportable a PDF y PNG.
 - **[`benchmarks/`](benchmarks/README.md)** · **[`data/benchmarks.json`](data/benchmarks.json)** — Kit estándar Suite A (validador de manifiestos, calendario alternado, registro JSONL local y rangos públicos por categoría).
-- **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** · **[`adr/ADR-001-controlled-dag-parallelism.md`](adr/ADR-001-controlled-dag-parallelism.md)** — Mediciones empíricas reales, límites de muestra (`n=2` separables y `n=1` acoplada) y decisiones de arquitectura.
+- **[`docs/EVIDENCE.md`](docs/EVIDENCE.md)** · **[`adr/`](adr/)** — Mediciones empíricas reales, límites de muestra (`n=2` separables y `n=1` acoplada) y decisiones de arquitectura.
 - **[`docs/INDICE.md`](docs/INDICE.md)** · **[`docs/referentes.md`](docs/referentes.md)** — Índice cronológico y mapa de referentes.
 - **[`LICENSE`](LICENSE)** · **[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)** — Licencia MIT y atribución upstream de `pstack` (`@poteto`).

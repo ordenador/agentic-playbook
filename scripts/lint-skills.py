@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Validate all core + generated pstack skills for budget, triggers, and schema."""
+"""Validate all core + generated pstack skills for budget, phrases, and schema."""
 
 from __future__ import annotations
 
 import pathlib
-import re
 import subprocess
 import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_AUTO_CATALOG_BYTES = 2500
+sys.path.insert(0, str(ROOT / "pstack"))
+from gen import CUE, read_phrases
+# The agent reads this much in every session, in exchange for finding a command from plain words.
+MAX_CATALOG_BYTES = 8000
 MAX_SKILL_BODY_BYTES = 4096
 
 NEGATIVE_PROMPTS = [
@@ -26,6 +28,15 @@ NEGATIVE_PROMPTS = [
     "explica este error",
     "optimiza esta función",
     "limpia este archivo",
+    "arregla el contador",
+    "compara estos dos archivos",
+    "divide esta función en dos",
+    "revisa mi código",
+    "qué hace esta línea",
+    "fix this bug",
+    "review my code",
+    "what does this line do",
+    "run the tests",
 ]
 
 
@@ -65,8 +76,7 @@ def main() -> int:
             fm, body = parse_frontmatter(p)
             skills[slug] = (fm, p.parent, body)
 
-        auto_catalog_bytes = 0
-        auto_phrases: list[tuple[str, str]] = []
+        catalog_bytes = 0
         triggers_by_skill: dict[str, list[str]] = {}
 
         for slug, (fm, skill_dir, body) in sorted(skills.items()):
@@ -80,27 +90,22 @@ def main() -> int:
             if len(body.encode("utf-8")) >= MAX_SKILL_BODY_BYTES:
                 raise AssertionError(f"{slug}: body >= {MAX_SKILL_BODY_BYTES} B")
 
-            is_slash_only = fm.get("disable-model-invocation") == "true"
+            if "disable-model-invocation" in fm:
+                raise AssertionError(f"{slug}: hidden from the agent, so plain words cannot start it")
             openai_yaml = skill_dir / "agents" / "openai.yaml"
             if not openai_yaml.is_file():
                 raise AssertionError(f"{slug}: missing agents/openai.yaml")
             yaml_text = openai_yaml.read_text(encoding="utf-8")
-            expected_allow = "allow_implicit_invocation: false" if is_slash_only else "allow_implicit_invocation: true"
-            if expected_allow not in yaml_text:
-                raise AssertionError(f"{slug}: openai.yaml missing {expected_allow!r}")
+            if "allow_implicit_invocation: true" not in yaml_text:
+                raise AssertionError(f"{slug}: openai.yaml missing 'allow_implicit_invocation: true'")
 
-            phrases = [m.strip() for m in re.findall(r"'([^']+)'", desc) if m.strip()]
-            triggers_by_skill[slug] = phrases
+            if CUE not in desc:
+                raise AssertionError(f"{slug}: description needs {CUE.strip()!r} before its phrases")
+            triggers_by_skill[slug] = [phrase for phrases in read_phrases(desc).values() for phrase in phrases]
+            catalog_bytes += len(slug.encode("utf-8")) + len(desc.encode("utf-8"))
 
-            if not is_slash_only:
-                auto_catalog_bytes += len(slug.encode("utf-8")) + len(desc.encode("utf-8"))
-                for ph in phrases:
-                    auto_phrases.append((slug, ph))
-
-        if auto_catalog_bytes > MAX_AUTO_CATALOG_BYTES:
-            raise AssertionError(
-                f"Auto-trigger catalog too large: {auto_catalog_bytes} B > {MAX_AUTO_CATALOG_BYTES} B"
-            )
+        if catalog_bytes > MAX_CATALOG_BYTES:
+            raise AssertionError(f"Catalog too large: {catalog_bytes} B > {MAX_CATALOG_BYTES} B")
 
         # Pairwise collision check across ALL skills
         names = sorted(triggers_by_skill)
@@ -112,11 +117,7 @@ def main() -> int:
                         raise AssertionError(f"Trigger collision: {a} phrase {pa!r} == skill name {b!r}")
                     for pb in triggers_by_skill[b]:
                         pb_l = pb.lower()
-                        if pa_l.startswith("/") and pb_l.startswith("/"):
-                            collides = pa_l == pb_l
-                        else:
-                            collides = pa_l == pb_l or pa_l in pb_l or pb_l in pa_l
-                        if collides:
+                        if pa_l in pb_l or pb_l in pa_l:
                             raise AssertionError(
                                 f"Trigger collision between {a} ({pa!r}) and {b} ({pb!r})"
                             )
@@ -130,8 +131,8 @@ def main() -> int:
                     raise AssertionError(f"Negative prompt {msg!r} falsely matched {slug}: {ph!r}")
 
         print(
-            f"PASS: {len(skills)} skills checked, auto-trigger catalog={auto_catalog_bytes} B "
-            f"(limit {MAX_AUTO_CATALOG_BYTES} B), 0 collisions, {len(NEGATIVE_PROMPTS)} negative tests OK."
+            f"PASS: {len(skills)} skills checked, catalog={catalog_bytes} B "
+            f"(limit {MAX_CATALOG_BYTES} B), 0 collisions, {len(NEGATIVE_PROMPTS)} negative tests OK."
         )
     return 0
 

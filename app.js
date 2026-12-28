@@ -1,7 +1,6 @@
 const language = document.querySelector('#language');
 const gallery = document.querySelector('#ejemplos');
 const query = document.querySelector('#query');
-const mode = document.querySelector('#mode');
 const results = document.querySelector('#results');
 const cases = document.querySelector('#cases');
 
@@ -37,33 +36,47 @@ function copyButton(source, label) {
   });
   source.after(button);
 }
-copyButton(document.querySelector('#ask .request'), t('Copiar', 'Copy'));
+for (const request of document.querySelectorAll('#ask .request')) copyButton(request, t('Copiar', 'Copy'));
 copyButton(document.querySelector('#instalar pre'), t('Copiar los comandos', 'Copy the commands'));
 
-// Match everyday requests as well as exact command names and trigger phrases.
+// What each search box knows about a command: its phrases, its names and the words of its example.
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-const searchWords = value => normalize(value).split(/[^a-z0-9/-]+/).filter(Boolean);
-const filler = new Set(('quiero necesito como puedo un una el la los las de del con para que me crear hacer haz ver '
-  + 'i want to a an the how can me make create build see').split(' '));
-const catalog = new Map(commands.map(item => [item.command.slice(1), item]));
+const filler = new Set(('quiero necesito como puedo un una el la los las de del con para que me crear hacer haz ver algo '
+  + 'i want to a an the how can me make create build see something what this that').split(' '));
+const about = new Map(ids.map(slug => {
+  const {task, say, steps} = examples[slug], phrases = Object.values(commands[slug]).flat().map(normalize);
+  const name = normalize('/' + slug + ' ' + task[lang]);
+  return [slug, {phrases, name, text: normalize([name, ...phrases, say[lang], ...steps[lang]].join(' '))}];
+}));
 
-// Both search boxes rank a command or task name above a mention in a sample request.
-function findTasks(value, pool) {
-  const tokens = searchWords(value);
-  if (!tokens.length) return pool;
-  const keywords = tokens.filter(word => !filler.has(word));
-  const words = keywords.length ? keywords : tokens;
+// The command whose phrase or name was typed comes first, then the tasks, and then a mention in an example.
+function findTasks(value) {
+  const typed = normalize(value), tokens = typed.split(/[^a-z0-9/-]+/).filter(Boolean);
+  if (!tokens.length) return {found: ids};
+  const keywords = tokens.filter(word => !filler.has(word)), words = keywords.length ? keywords : tokens;
   const exact = [], byName = [], byExample = [];
   const matches = text => words.every(word => text.includes(word));
-  for (const slug of pool) {
-    const {task, ask, steps} = examples[slug];
-    const name = normalize('/' + slug + ' ' + task[lang]);
-    const aliases = catalog.get(slug)?.phrases || [];
-    if (words.length === 1 && [slug, '/' + slug].includes(words[0])) exact.push(slug);
+  for (const [slug, {phrases, name, text}] of about) {
+    if (phrases.some(phrase => typed.includes(phrase)) || words.length === 1 && [slug, '/' + slug].includes(words[0])) exact.push(slug);
     else if (matches(name)) byName.push(slug);
-    else if (matches(normalize([name, ...aliases, ask[lang], ...steps[lang]].join(' ')))) byExample.push(slug);
+    else if (matches(text)) byExample.push(slug);
   }
-  return [...exact, ...byName, ...byExample];
+  const found = [...exact, ...byName, ...byExample];
+  return found.length ? {found} : {found: closest(words), near: true};
+}
+
+// Said another way, a request still shares some words, or at least how they begin.
+// The rarest say the most, and count twice when they name the command.
+function closest(words) {
+  const scores = new Map(ids.map(slug => [slug, 0]));
+  for (const root of new Set(words.filter(word => word.length > 2).map(word => word.slice(0, 5)))) {
+    const holders = ids.filter(slug => about.get(slug).text.includes(root)), rare = Math.log(ids.length / holders.length);
+    for (const slug of holders) {
+      const {phrases, name} = about.get(slug);
+      scores.set(slug, scores.get(slug) + rare * ([name, ...phrases].some(own => own.includes(root)) ? 2 : 1));
+    }
+  }
+  return ids.filter(slug => scores.get(slug)).sort((a, b) => scores.get(b) - scores.get(a)).slice(0, 3);
 }
 
 const {player, openExample} = setupExplorer();
@@ -74,11 +87,13 @@ const cards = new Map(ids.map(slug => {
   const thumb = element('div', undefined, 'thumb');
   const stage = element('div', undefined, 'stage');
   const link = element('a', examples[slug].task[lang]);
+  const phrases = element('p');
   link.href = address(slug);
   link.dataset.example = slug;
   thumb.inert = true;
   thumb.append(stage);
-  card.append(thumb, link, element('code', '/' + slug));
+  phrases.append(...commands[slug][lang].map(phrase => element('q', phrase)));
+  card.append(thumb, link, phrases, element('code', '/' + slug));
   const scene = new Player(stage, slug);
   if (!calm.matches) {
     card.addEventListener('pointerenter', event => event.pointerType === 'mouse' && scene.play());
@@ -93,16 +108,14 @@ new ResizeObserver(() => {
   const card = results.firstElementChild;
   if (card) results.style.setProperty('--shrink', card.clientWidth / 640);
 }).observe(results);
-const kind = slug => !catalog.has(slug) ? 'own' : catalog.get(slug).auto ? 'auto' : 'slash';
 
 function updateResults() {
-  const found = findTasks(query.value, ids.filter(slug => !mode.value || kind(slug) === mode.value));
+  const {found, near} = findTasks(query.value);
   results.replaceChildren(...found.map(slug => cards.get(slug)));
-  document.querySelector('#count').textContent = found.length ? found.length + ' ' + (found.length > 1 ? t('ejemplos', 'examples') : t('ejemplo', 'example'))
-    : t('Sin resultados. Prueba con otra palabra.', 'No results. Try another word.');
+  document.querySelector('#count').textContent = !found.length ? t('Sin resultados. Prueba con otra palabra.', 'No results. Try another word.')
+    : near ? t('Lo más parecido', 'Closest matches') : found.length + ' ' + (found.length > 1 ? t('comandos', 'commands') : t('comando', 'command'));
 }
 query.addEventListener('input', updateResults);
-mode.addEventListener('change', updateResults);
 updateResults();
 
 // One agent or two. Every case has its own scene.

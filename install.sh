@@ -21,7 +21,6 @@ DRY_RUN=0
 WITH_PSTACK=0
 UPDATE_UPSTREAM=0
 WITH_ART=0
-ALL_LINKS=0
 UPSTREAM_REPO_OVERRIDE=""
 
 usage() {
@@ -32,7 +31,6 @@ Usage: ./install.sh [options]
   --art                    Include optional visual-art-direction skill
   --pstack                 Stage, verify, and install pstack adapter + 36 wrappers
   --update                 With --pstack: fetch upstream main instead of pinned SHA
-  --all-links              Link all 36 pstack skills (not just 8 auto-trigger) to Antigravity/OpenCode/Copilot
   --upstream-repo <url>    Override upstream git URL (testing or mirrors)
   -h, --help               Show this help
 EOF
@@ -45,7 +43,6 @@ while [ $# -gt 0 ]; do
     --pstack) WITH_PSTACK=1 ;;
     --update) UPDATE_UPSTREAM=1 ;;
     --art) WITH_ART=1 ;;
-    --all-links) ALL_LINKS=1 ;;
     --upstream-repo)
       shift
       [ $# -gt 0 ] || { echo "Missing value for --upstream-repo" >&2; exit 2; }
@@ -153,7 +150,6 @@ install_skill_dir() {
 
 link_skill_to_harnesses() {
   local skill="$1"
-  local link_non_claude="$2"
   local dst="$TARGET_AGENTS/$skill"
 
   if [ "$DRY_RUN" -eq 0 ] && [ -d "$dst" ] && ! is_owned_skill "$dst"; then
@@ -175,11 +171,9 @@ link_skill_to_harnesses() {
   }
 
   link_one "$HOME/.claude" "$TARGET_CLAUDE" "../../.agents/skills/$skill"
-  if [ "$link_non_claude" -eq 1 ]; then
-    link_one "$HOME/.gemini/config" "$TARGET_GEMINI" "../../../.agents/skills/$skill"
-    link_one "$HOME/.config/opencode" "$TARGET_OPENCODE" "../../../.agents/skills/$skill"
-    link_one "$HOME/.copilot" "$TARGET_COPILOT" "../../.agents/skills/$skill"
-  fi
+  link_one "$HOME/.gemini/config" "$TARGET_GEMINI" "../../../.agents/skills/$skill"
+  link_one "$HOME/.config/opencode" "$TARGET_OPENCODE" "../../../.agents/skills/$skill"
+  link_one "$HOME/.copilot" "$TARGET_COPILOT" "../../.agents/skills/$skill"
 }
 
 CORE_SKILLS=()
@@ -200,7 +194,6 @@ PSTACK_STAGE_SKILLS=""
 PSTACK_STAGE_SHEET=""
 PSTACK_STAGE_UPSTREAM=""
 PSTACK_META_JSON=""
-PSTACK_IMPLICIT_LIST=""
 PSTACK_ALL_LIST=""
 
 if [ "$WITH_PSTACK" -eq 1 ]; then
@@ -270,7 +263,6 @@ pathlib.Path(out).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf
 PY
   fi
 
-  PSTACK_IMPLICIT_LIST="$(python3 -B "$PSTACK_SRC/gen.py" --list-implicit)"
   PSTACK_ALL_LIST="$(python3 -B "$PSTACK_SRC/gen.py" --list-all)"
 fi
 
@@ -279,7 +271,7 @@ run_cmd mkdir -p "$TARGET_AGENTS"
 installed_core=""
 for skill in "${CORE_SKILLS[@]}"; do
   if install_skill_dir "$SOURCE_SKILLS/$skill" "$skill"; then
-    link_skill_to_harnesses "$skill" 1
+    link_skill_to_harnesses "$skill"
     installed_core="$installed_core $skill"
   fi
 done
@@ -307,15 +299,7 @@ if [ "$WITH_PSTACK" -eq 1 ]; then
       wrappers_total=$((wrappers_total + 1))
       can_install_skill "$slug" || continue
       wrappers_installed=$((wrappers_installed + 1))
-      is_imp=0
-      if grep -qx "$slug" <<<"$PSTACK_IMPLICIT_LIST"; then
-        is_imp=1
-      fi
-      non_claude=0
-      if [ "$is_imp" -eq 1 ] || [ "$ALL_LINKS" -eq 1 ]; then
-        non_claude=1
-      fi
-      echo "[dry-run] install pstack wrapper $slug (non-claude-link=$non_claude)"
+      echo "[dry-run] install pstack wrapper $slug"
     done <<<"$PSTACK_ALL_LIST"
   else
     cp "$PSTACK_STAGE_SHEET" "$PSTACK_HOME/CHEATSHEET.md"
@@ -332,11 +316,7 @@ if [ "$WITH_PSTACK" -eq 1 ]; then
       wrappers_total=$((wrappers_total + 1))
       if install_skill_dir "$PSTACK_STAGE_SKILLS/$slug" "$slug"; then
         wrappers_installed=$((wrappers_installed + 1))
-        non_claude=0
-        if [ "$ALL_LINKS" -eq 1 ] || grep -qx "$slug" <<<"$PSTACK_IMPLICIT_LIST"; then
-          non_claude=1
-        fi
-        link_skill_to_harnesses "$slug" "$non_claude"
+        link_skill_to_harnesses "$slug"
       fi
     done <<<"$PSTACK_ALL_LIST"
   fi
@@ -347,6 +327,10 @@ echo "  Core skills:${installed_core:- none}"
 status="installed"
 [ "$DRY_RUN" -eq 1 ] && status="to install"
 local_note=""
-[ -f "$PSTACK_HOME/aliases.local.tsv" ] && local_note="; local aliases applied"
-[ "$WITH_PSTACK" -eq 1 ] && echo "  pstack: adapter + $wrappers_installed of $wrappers_total wrappers $status (non-claude links: $([ "$ALL_LINKS" -eq 1 ] && echo 'all' || echo 'auto-trigger only')${local_note})"
+[ -f "$PSTACK_HOME/aliases.local.tsv" ] && local_note=" (local aliases applied)"
+[ "$WITH_PSTACK" -eq 1 ] && echo "  pstack: adapter + $wrappers_installed of $wrappers_total wrappers $status$local_note"
+# Since 0.176.0 Codex only shows the agent the name of each skill, so it cannot match a request in plain words.
+if [ -d "$HOME/.codex" ] && ! grep -Eqs '^[[:space:]]*omit_skill_descriptions[[:space:]]*=[[:space:]]*false' "$HOME/.codex/config.toml"; then
+  echo "  Codex: to start commands with plain words, add omit_skill_descriptions = false under [features] in ~/.codex/config.toml"
+fi
 exit 0

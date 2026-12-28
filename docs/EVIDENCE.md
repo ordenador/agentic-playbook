@@ -73,3 +73,26 @@ The recap video of the [shopping list](https://ordenador.cl/agentic-playbook/dem
 | Check and uncheck each item separately | 6/6 |
 
 [Reproduce the experiment](../GUIDE.md#basta-con-probar-lo-que-sale-en-el-video) with `python3 -B scripts/prueba_compras.py`. The [script](../scripts/prueba_compras.py) stops on an unexpected result.
+
+---
+
+## 7. Commands from plain words · December 28, 2026
+
+Does the agent open the right command when nobody types it? I gave real agents a fresh copy of the skills and of the [shopping list](https://ordenador.cl/agentic-playbook/demo/compras.html). They could only read files, and each run stopped as soon as a command opened. It counts only when the first one was the right one.
+
+| 40 messages of each kind, one run per message | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---:|---:|---:|
+| Requests from the home page in Spanish | 33 | 40 | 40 |
+| The same requests in English | 31 | 40 | 40 |
+| The same needs in other Spanish words, without any phrase of the dictionary | 13 | 31 | 36 |
+| Everyday messages that need no command, and got none | 40 | 39 | 40 |
+
+A second run with Sonnet gave the same four totals. Before this change the agent could only see 12 of the 40 commands, and Haiku opened the right one for 2 of 8 spoken requests.
+
+**Codex.** Since version 0.176, Codex CLI [only shows the agent the names of the skills](https://learn.chatgpt.com/docs/build-skills.md). With that default, version 0.180.0 opened the right command for 4 of 12 Spanish requests. With `omit_skill_descriptions = false` it opened 38 of 40, and left 4 of 4 everyday messages alone.
+
+**Cost.** The 40 descriptions take about 2,660 tokens of every session, against 610 before, according to `/context` in Claude Code.
+
+**Limits.** I chose the wording of the descriptions by comparing seven versions on 20 of the reworded requests, so those 20 favor it. Sonnet opened the right command for 18 of them and for 13 of the 20 I wrote afterwards. The project is small and the requests are one or two sentences long. This counts which command opens. It does not say whether the command improves the answer.
+
+[Reproduce the experiment](../scripts/prueba_frases.py) with `python3 -B scripts/prueba_frases.py sonnet`. It needs Claude Code, takes a minute or two and spends tokens. Agents vary, so expect a few differences.

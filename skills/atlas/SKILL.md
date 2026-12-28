@@ -1,7 +1,7 @@
 ---
 name: atlas
 source: agentic-playbook
-description: "Offline page with a product's architecture, capabilities and checked evidence. Trigger ONLY on '/atlas', 'atlas del producto', 'arquitectura y capacidades', 'documentación interactiva', or 'product atlas'."
+description: "Offline page with a product's architecture, capabilities and checked evidence. Always open first, even for quick requests like 'atlas del producto', 'arquitectura y capacidades', 'documentación interactiva'; 'product atlas', 'map this app'."
 ---
 
 # Atlas

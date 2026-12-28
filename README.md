@@ -10,7 +10,7 @@ I start with one agent. Before adding another, I check which tasks depend on eac
 
 [One AI Agent or Two? What I Measured in Three Tasks](https://ordenador.cl/agentic-playbook/docs/ritmo-8.en.html) · [Leer en español](https://ordenador.cl/agentic-playbook/docs/ritmo-8.es.html)
 
-The examples, command finder, demos and case study are available in English and Spanish. The simulator, slides, guide, architecture map, benchmark kit, design decisions, documentation index and references are in Spanish. So are the phrases that trigger commands. You can [add your own](pstack/README.md).
+The examples, command finder, demos and case study are available in English and Spanish. The simulator, slides, guide, architecture map, benchmark kit, design decisions, documentation index and references are in Spanish. Every command understands phrases in both languages, and you can [add your own](pstack/README.md).
 
 ## Install
 
@@ -23,7 +23,7 @@ cd agentic-playbook
 ./install.sh --pstack
 ```
 
-This installs three skills (`atlas`, `deslop`, `narrate-qa`), the task planner and all 36 commands. Restart your coding agent and try `/poteto-help` (`$poteto-help` in Codex). For example, ask “Which command helps me review a change before opening a pull request?”
+This installs three skills (`atlas`, `deslop`, `narrate-qa`), the task planner and all 36 commands. Open a new session and ask for what you need in your own words, typed or dictated. For example, “catch me up on this project” opens `/ketchup`. The [dictionary](https://ordenador.cl/agentic-playbook/index.html?lang=en#comandos) lists the phrases for each command. Codex CLI 0.176 and later needs [one more line of configuration](pstack/README.md#per-harness-notes).
 
 Run `./install.sh` for just the three skills. Add `--art` for visual direction. The installer copies skills to `~/.agents/skills/` and links them to supported tools it finds. To remove installed skills, run `./install.sh --uninstall`. Downloads and personal settings remain in `~/.agents/pstack/`.
 
@@ -54,6 +54,6 @@ Expect two waves. The default `efficient` profile schedules three images togethe
 
 - [Skills](skills/) and [command adapter](pstack/README.md)
 - [Practical guide](GUIDE.md) and [architecture map](https://ordenador.cl/agentic-playbook/docs/atlas.html)
-- [Benchmark kit](benchmarks/README.md), [pilot results](docs/EVIDENCE.md) and [design decisions](adr/ADR-001-controlled-dag-parallelism.md)
+- [Benchmark kit](benchmarks/README.md), [pilot results](docs/EVIDENCE.md) and [design decisions](adr/)
 - [Documentation index](docs/INDICE.md) and [references](docs/referentes.md)
 - [MIT license](LICENSE) and [third-party credits](THIRD_PARTY_NOTICES.md)

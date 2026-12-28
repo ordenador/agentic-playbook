@@ -1,7 +1,7 @@
 ---
 name: visual-art-direction
 source: agentic-playbook
-description: "Use Sunlit Patchwork for original illustrations, covers and visual explanations. Trigger on /visual-art-direction or requests for illustrated sequences."
+description: "Use Sunlit Patchwork for original illustrations, covers and visual explanations. Always open first, even for quick requests like 'haz una ilustración', 'dibuja una secuencia'; 'make an illustration', 'draw a sequence'."
 ---
 
 # Sunlit Patchwork

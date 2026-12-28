@@ -6,20 +6,26 @@ from __future__ import annotations
 import argparse
 import csv
 import pathlib
+import re
 import sys
 import tempfile
 
-REQUIRED_COLUMNS = ["slug", "upstream", "implicit", "category", "summary", "triggers", "extra"]
-MAX_IMPLICIT_DESC_BYTES = 180
+REQUIRED_COLUMNS = ["slug", "upstream", "category", "summary", "es", "en", "extra"]
+MAX_DESCRIPTION_BYTES = 300  # With room for a few personal phrases
 MAX_SKILL_BODY_BYTES = 4096
-MAX_CHEATSHEET_BYTES = 2560
+MAX_CHEATSHEET_BYTES = 3584
 
 
 def default_aliases_path() -> pathlib.Path:
     return pathlib.Path(__file__).resolve().parent / "aliases.tsv"
 
 
-def load_aliases(path: pathlib.Path) -> list[dict[str, str]]:
+def split_phrases(text: str) -> list[str]:
+    phrases = [phrase.strip().strip("'\"") for phrase in text.split(",")]
+    return [phrase for phrase in phrases if phrase]
+
+
+def load_aliases(path: pathlib.Path) -> list[dict]:
     with path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh, delimiter="\t")
         if reader.fieldnames != REQUIRED_COLUMNS:
@@ -39,9 +45,8 @@ def load_aliases(path: pathlib.Path) -> list[dict[str, str]]:
         if not slug or slug in seen:
             raise ValueError(f"Invalid or duplicate slug: {slug!r}")
         seen.add(slug)
-        if row["implicit"] not in {"y", "n"}:
-            raise ValueError(f"Invalid implicit flag for {slug}: {row['implicit']!r}")
-        for col in ("upstream", "category", "summary", "triggers"):
+        row["es"], row["en"] = split_phrases(row["es"]), split_phrases(row["en"])
+        for col in ("upstream", "category", "summary", "es", "en"):
             if not row[col]:
                 raise ValueError(f"Empty {col} for {slug}")
     return rows
@@ -66,62 +71,55 @@ def load_local_aliases(path: pathlib.Path, valid_slugs: set[str]) -> dict[str, l
         saw_data = True
         if slug not in valid_slugs:
             raise ValueError(f"{path}:{lineno}: unknown pstack slug {slug!r}")
-        phrases = [item.strip().strip("'\"") for item in raw_triggers.split(",")]
-        cleaned = [ph for ph in phrases if ph]
-        if not cleaned:
+        phrases = split_phrases(raw_triggers)
+        if not phrases:
             raise ValueError(f"{path}:{lineno}: empty extra_triggers for {slug!r}")
-        mapping.setdefault(slug, []).extend(cleaned)
+        mapping.setdefault(slug, []).extend(phrases)
     return mapping
 
 
-def merge_local_aliases(
-    rows: list[dict[str, str]],
-    local_map: dict[str, list[str]],
-) -> list[dict[str, str]]:
-    """Append local trigger phrases without duplicates and mark preferred cheatsheet alias."""
-    merged: list[dict[str, str]] = []
+def merge_local_aliases(rows: list[dict], local_map: dict[str, list[str]]) -> list[dict]:
+    """Put personal phrases first, without repeating any."""
+    merged = []
     for row in rows:
-        item = dict(row)
-        extras = local_map.get(item["slug"])
-        if extras:
-            existing = [p.strip().strip("'\"") for p in item["triggers"].split(",") if p.strip()]
-            seen = {p.lower() for p in existing}
-            combined = list(existing)
-            for ph in extras:
-                if ph.lower() not in seen:
-                    combined.append(ph)
-                    seen.add(ph.lower())
-            item["triggers"] = ", ".join(f"'{p}'" for p in combined)
-            item["_local_alias"] = extras[0]
-        merged.append(item)
+        own = list({phrase.lower(): phrase for phrase in local_map.get(row["slug"], [])}.values())
+        seen = {phrase.lower() for phrase in own}
+        es, en = ([phrase for phrase in row[lang] if phrase.lower() not in seen] for lang in ("es", "en"))
+        merged.append({**row, "es": own + es, "en": en})
     return merged
 
 
-def build_description(row: dict[str, str]) -> str:
-    return f"{row['summary']} Trigger ONLY on {row['triggers']}."
+# Agents tend to answer easy requests on their own. Of the wordings I tried, this one opens the most commands
+# when the request uses other words, and still leaves everyday messages alone. Measured in docs/EVIDENCE.md.
+CUE = "Always open first, even for quick requests like "
+
+
+def build_description(row: dict) -> str:
+    """All the agent knows about a command before opening it. A semicolon parts Spanish from English."""
+    phrases = "; ".join(", ".join(f"'{phrase}'" for phrase in row[lang]) for lang in ("es", "en") if row[lang])
+    return f"{row['summary']} {CUE}{phrases}."
+
+
+def read_phrases(description: str) -> dict[str, list[str]]:
+    """The phrases in a description, by language."""
+    es, en = description.split(CUE)[1].split(";")
+    return {"es": re.findall(r"'([^']+)'", es), "en": re.findall(r"'([^']+)'", en)}
 
 
 def _yaml_escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def render_skill_md(row: dict[str, str]) -> str:
-    desc = build_description(row)
+def render_skill_md(row: dict) -> str:
     lines = [
         "---",
         f"name: {row['slug']}",
         "source: agentic-playbook",
-        f'description: "{_yaml_escape(desc)}"',
+        f'description: "{_yaml_escape(build_description(row))}"',
+        "---",
+        "",
+        f"1. Read `~/.agents/pstack/adapter.md` once per session (expand `~` to `$HOME`), then read and execute `~/.agents/pstack/upstream/skills/{row['upstream']}/SKILL.md`.",
     ]
-    if row["implicit"] == "n":
-        lines.append("disable-model-invocation: true")
-    lines.extend(
-        [
-            "---",
-            "",
-            f"1. Read `~/.agents/pstack/adapter.md` once per session (expand `~` to `$HOME`), then read and execute `~/.agents/pstack/upstream/skills/{row['upstream']}/SKILL.md`.",
-        ]
-    )
     extra = row["extra"]
     if extra and extra != "-":
         lines.append(f"2. {extra}")
@@ -129,55 +127,26 @@ def render_skill_md(row: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def render_openai_yaml(row: dict[str, str]) -> str:
+def render_openai_yaml(row: dict) -> str:
     title = " ".join(part.capitalize() for part in row["slug"].split("-"))
-    allow = "true" if row["implicit"] == "y" else "false"
     return (
         "interface:\n"
         f'  display_name: "{_yaml_escape(title)}"\n'
         f'  short_description: "{_yaml_escape(row["summary"])}"\n'
         "policy:\n"
-        f"  allow_implicit_invocation: {allow}\n"
+        "  allow_implicit_invocation: true\n"
     )
 
 
-def _cheatsheet_triggers(row: dict[str, str]) -> str:
-    if row.get("_local_alias"):
-        return row["_local_alias"]
-    parts = [p.strip().strip("'") for p in row["triggers"].split(",")]
-    natural = [p for p in parts if p != f"/{row['slug']}"]
-    return natural[0] if natural else ""
+def render_cheatsheet(rows: list[dict]) -> str:
+    lines = [f"# pstack Commands ({len(rows)})", "", "|Cmd|Summary|ES|EN|", "|---|---|---|---|"]
+    for row in rows:
+        es, en = ((row[lang] or [""])[0] for lang in ("es", "en"))
+        lines.append(f"|/{row['slug']}|{row['summary']}|{es}|{en}|")
+    return "\n".join(lines) + "\n"
 
 
-def render_cheatsheet(rows: list[dict[str, str]]) -> str:
-    core = [r for r in rows if r["implicit"] == "y"]
-    explicit = [r for r in rows if r["implicit"] == "n"]
-
-    lines = [
-        "# pstack Commands (36)",
-        "",
-        f"## Core Auto ({len(core)})",
-        "|Cmd|Summary|Alias|",
-        "|---|---|---|",
-    ]
-    for r in core:
-        lines.append(f"|/{r['slug']}|{r['summary']}|{_cheatsheet_triggers(r)}|")
-
-    lines.extend(
-        [
-            "",
-            f"## Slash-Only ({len(explicit)})",
-            "|Cmd|Summary|Alias|",
-            "|---|---|---|",
-        ]
-    )
-    for r in explicit:
-        lines.append(f"|/{r['slug']}|{r['summary']}|{_cheatsheet_triggers(r)}|")
-    lines.append("")
-    return "\n".join(lines)
-
-
-def write_skills(rows: list[dict[str, str]], out_dir: pathlib.Path) -> None:
+def write_skills(rows: list[dict], out_dir: pathlib.Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for row in rows:
         skill_dir = out_dir / row["slug"]
@@ -186,7 +155,7 @@ def write_skills(rows: list[dict[str, str]], out_dir: pathlib.Path) -> None:
         (skill_dir / "agents" / "openai.yaml").write_text(render_openai_yaml(row), encoding="utf-8")
 
 
-def verify_upstream(rows: list[dict[str, str]], upstream_dir: pathlib.Path) -> None:
+def verify_upstream(rows: list[dict], upstream_dir: pathlib.Path) -> None:
     missing: list[str] = []
     worker = upstream_dir / "skills" / "poteto-mode" / "worker.md"
     if not worker.is_file():
@@ -199,14 +168,11 @@ def verify_upstream(rows: list[dict[str, str]], upstream_dir: pathlib.Path) -> N
         raise FileNotFoundError("Missing upstream targets:\n  " + "\n  ".join(missing))
 
 
-def check_all(rows: list[dict[str, str]]) -> None:
+def check_all(rows: list[dict]) -> None:
     for row in rows:
-        desc = build_description(row)
-        if row["implicit"] == "y" and len(desc.encode("utf-8")) > MAX_IMPLICIT_DESC_BYTES:
-            raise ValueError(
-                f"Implicit description too long for {row['slug']}: "
-                f"{len(desc.encode('utf-8'))} B > {MAX_IMPLICIT_DESC_BYTES} B"
-            )
+        desc_bytes = len(build_description(row).encode("utf-8"))
+        if desc_bytes > MAX_DESCRIPTION_BYTES:
+            raise ValueError(f"Description too long for {row['slug']}: {desc_bytes} B > {MAX_DESCRIPTION_BYTES} B")
         body_bytes = len(render_skill_md(row).encode("utf-8"))
         if body_bytes > MAX_SKILL_BODY_BYTES:
             raise ValueError(f"Generated SKILL.md for {row['slug']} exceeds {MAX_SKILL_BODY_BYTES} B")
@@ -235,7 +201,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-skills", type=pathlib.Path, help="Output directory for generated skill folders")
     parser.add_argument("--out-cheatsheet", type=pathlib.Path, help="Output path for CHEATSHEET.md")
     parser.add_argument("--verify-upstream", type=pathlib.Path, help="Verify all upstream targets exist")
-    parser.add_argument("--list-implicit", action="store_true", help="Print implicit (auto-trigger) slugs")
     parser.add_argument("--list-all", action="store_true", help="Print all slugs")
     parser.add_argument("--check", action="store_true", help="Validate schema, byte budgets, and determinism")
     args = parser.parse_args(argv)
@@ -252,10 +217,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.out_cheatsheet:
         args.out_cheatsheet.parent.mkdir(parents=True, exist_ok=True)
         args.out_cheatsheet.write_text(render_cheatsheet(rows), encoding="utf-8")
-    if args.list_implicit:
-        for r in rows:
-            if r["implicit"] == "y":
-                print(r["slug"])
     if args.list_all:
         for r in rows:
             print(r["slug"])

@@ -346,6 +346,21 @@ class Player {
   }
 }
 
+// A request in plain words. The phrase the agent listens for stands out, and the other ones follow.
+function fillRequest(ask, slug) {
+  const [spoken, typed] = ask.querySelectorAll('.request');
+  const text = examples[slug].say[lang], phrases = commands[slug][lang];
+  const place = phrase => text.toLowerCase().indexOf(phrase.toLowerCase());
+  const heard = phrases.find(phrase => place(phrase) >= 0), from = place(heard), to = from + heard.length;
+  const others = new Intl.ListFormat(lang).formatToParts(phrases.filter(phrase => phrase !== heard));
+  spoken.replaceChildren(text.slice(0, from), element('mark', text.slice(from, to)), text.slice(to));
+  ask.querySelector('#phrases').replaceChildren(
+    t('Con esa frase el agente abre ', 'That phrase makes the agent open '), element('code', '/' + slug), t('. También entiende ', '. It also understands '),
+    ...others.map(({type, value}) => type === 'element' ? element('q', value) : value), '.');
+  typed.firstChild.textContent = '/' + slug;
+  typed.lastChild.textContent = examples[slug].ask[lang];
+}
+
 // The task list, the stage and the request always show the same example.
 function setupExplorer() {
   const nav = document.querySelector('#goals');
@@ -399,7 +414,7 @@ function setupExplorer() {
   });
 
   function listTasks() {
-    const matches = filter.value.trim() ? findTasks(filter.value, ids) : goalOf(shown).tasks;
+    const matches = filter.value.trim() ? findTasks(filter.value).found : goalOf(shown).tasks;
     tasks.replaceChildren(...matches.map(slug => {
       const link = element('a');
       link.href = address(slug);
@@ -441,8 +456,7 @@ function setupExplorer() {
     document.querySelector('#position').textContent = `${place + 1} ${t('de', 'of')} ${ids.length}`;
     document.querySelector('#previous').href = address(ids.at(place - 1));
     document.querySelector('#next').href = address(ids[(place + 1) % ids.length]);
-    ask.querySelector('code').textContent = '/' + slug;
-    ask.querySelector('span').textContent = example.ask[lang];
+    fillRequest(ask, slug);
     hint.textContent = example.hint?.[lang] || '';
     if (workshop) hint.append(turn);
     steps.replaceChildren(...example.steps[lang].map((caption, i) => {

@@ -24,7 +24,7 @@
    "role": "Muestra con animaciones qué hace cada comando",
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
-   "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Busca comandos por nombre o por frase", "Muestra cómo instalar"],
+   "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Muestra cómo pedir cada cosa con palabras comunes y qué comando abre", "Muestra cómo instalar"],
    "does_not": ["No guarda frases ni reglas personales"],
    "evidence": [
     {"claim": "Anima un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "scenes.js#const scenes", "test": "scripts/prueba_portada.py#def check_scenes"},
@@ -34,8 +34,9 @@
     {"claim": "Los sonidos se crean en el navegador y solo se oyen si los activas", "code": "band.js#class Band", "test": "scripts/prueba_portada.py#def check_sound"},
     {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
-    {"claim": "Busca ejemplos en español e inglés", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
-    {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-27: catalog.py --check pasa con 36 comandos"}
+    {"claim": "Cada pedido marca la frase que abre el comando y muestra las otras", "code": "explore.js#function fillRequest", "test": "scripts/prueba_portada.py#def check_request"},
+    {"claim": "El buscador entiende frases completas y propone lo más parecido", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
+    {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-28: catalog.py --check pasa con 40 comandos"}
    ],
    "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "La instalación y los comandos siguen funcionando."}
   },
@@ -143,9 +144,10 @@
    "role": "Una fuente para los 36 comandos",
    "state": "done",
    "purpose": "Evita mantener a mano un archivo por comando.",
-   "does": ["Genera los comandos y su índice", "Suma tus frases sin cambiar la fuente pública"],
+   "does": ["Genera los comandos y su índice", "Le muestra al agente las frases de cada comando", "Suma tus frases sin cambiar la fuente pública"],
    "does_not": ["No permite inventar un comando desconocido"],
    "evidence": [
+    {"claim": "El agente ve los 36 comandos con sus frases en español e inglés", "code": "pstack/gen.py#def build_description", "test": "pstack/test_gen.py#test_03_agent_sees_every_command_with_its_phrases"},
     {"claim": "Une las frases propias sin repetir", "code": "pstack/gen.py#def merge_local_aliases", "test": "pstack/test_gen.py#test_01_local_aliases_merge_dedup_and_cheatsheet_budget"}
    ]
   },
@@ -254,12 +256,13 @@
    ]
   },
   {
-   "name": "Comandos con frases en español",
+   "name": "Abrir un comando con tus palabras",
    "area": "Pedir trabajo",
    "state": "done",
-   "detail": "36 comandos desde una sola tabla.",
+   "detail": "Pides algo hablando o escribiendo y el agente abre el comando.",
    "nodes": ["aliases", "skills"],
    "evidence": [
+    {"claim": "Con Opus 5.6, los 40 pedidos en español de la portada abrieron su comando", "code": "scripts/prueba_frases.py#def ask", "checked": "2026-12-28: 40 de 40, y 36 de 40 con otras palabras"},
     {"claim": "Rechaza un comando desconocido", "code": "pstack/gen.py#def load_local_aliases", "test": "pstack/test_gen.py#test_02_unknown_slug_raises_value_error"}
    ]
   },

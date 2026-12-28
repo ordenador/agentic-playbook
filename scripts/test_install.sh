@@ -87,10 +87,12 @@ assert_missing "$H2/.copilot"
 HOME="$H2" "$REPO_ROOT/install.sh" --art >/dev/null
 assert_exists "$H2/.agents/skills/visual-art-direction/SKILL.md"
 
-# 4. --pstack with present harnesses: Claude gets all 39, Gemini gets 11 implicit-only by default, 39 with --all-links
+# 4. --pstack with present harnesses: each one gets all 39, and Codex users learn how to turn the phrases on
 H4="$TMP_ROOT/home4"
-mkdir -p "$H4/.claude" "$H4/.gemini/config"
-HOME="$H4" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack >/dev/null
+mkdir -p "$H4/.claude" "$H4/.gemini/config" "$H4/.codex"
+HOME="$H4" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack >"$TMP_ROOT/codex.log"
+grep -q 'omit_skill_descriptions = false' "$TMP_ROOT/codex.log"
+assert_missing "$H4/.codex/config.toml"
 assert_exists "$H4/.agents/pstack/adapter.md"
 assert_exists "$H4/.agents/pstack/CHEATSHEET.md"
 assert_exists "$H4/.agents/pstack/dag-router.py"
@@ -99,11 +101,14 @@ assert_exists "$H4/.agents/pstack/upstream/.upstream-source.json"
 claude_count="$(find "$H4/.claude/skills" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
 gemini_count="$(find "$H4/.gemini/config/skills" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
 assert_eq "39" "$claude_count" "Claude should link all 3 core + 36 pstack skills"
-assert_eq "11" "$gemini_count" "Antigravity should link only 3 core + 8 auto-trigger skills by default"
+assert_eq "39" "$gemini_count" "Antigravity should link all 3 core + 36 pstack skills"
 
-HOME="$H4" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack --all-links >/dev/null
-gemini_all_count="$(find "$H4/.gemini/config/skills" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
-assert_eq "39" "$gemini_all_count" "Antigravity --all-links should link all 39 skills"
+printf '[features]\nomit_skill_descriptions = false\n' >"$H4/.codex/config.toml"
+HOME="$H4" PSTACK_UPSTREAM_LOCK="$TEST_LOCK" "$REPO_ROOT/install.sh" --pstack >"$TMP_ROOT/codex.log"
+if grep -q 'omit_skill_descriptions' "$TMP_ROOT/codex.log"; then
+  echo "FAIL: the Codex note should disappear once the phrases are on" >&2
+  exit 1
+fi
 
 # 5. Reinstall preserves edited overrides/models, skips foreign unowned skills (tdd, narrate-qa) and leaves them out of the summary
 H5="$TMP_ROOT/home5"

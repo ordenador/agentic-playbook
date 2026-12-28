@@ -2,6 +2,10 @@
 
 Ordenado de más reciente a más antiguo para encontrar rápido cada pieza pública del repositorio.
 
+## 2026-12-28
+
+- **2026-12-28** · [ADR-002: Comandos con tus palabras](../adr/ADR-002-comandos-con-tus-palabras.md) — Por qué el agente abre los 40 comandos sin que los escribas, con [la prueba en tres modelos (EN)](EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
+
 ## 2026-12-23
 
 - **2026-12-23** · [Agentic Playbook por dentro](https://ordenador.cl/agentic-playbook/docs/atlas.html) — Mapa, capacidades y evidencia del Playbook, armado con la skill [`atlas`](../skills/atlas/SKILL.md).

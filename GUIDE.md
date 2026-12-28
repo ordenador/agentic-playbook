@@ -9,7 +9,7 @@
 
 ### Para empezar · Lista de compras
 
-En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Debajo está el pedido, listo para copiar. Pulsa `/` para buscar entre los 40 ejemplos.
+En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Debajo está el pedido, listo para copiar, primero con palabras comunes y después con el comando. Pulsa `/` y escribe lo que necesitas para buscar entre los 40 ejemplos.
 
 Todos usan la misma [lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html). Marca el pan y faltan dos productos. Desmárcalo y vuelven a faltar tres.
 
@@ -59,7 +59,7 @@ En [Ritmo 8](https://ordenador.cl/agentic-playbook/demo/index.html), apaga el bo
 
 El video comprueba los 16 botones al final, pero 15 ya estaban en su estado inicial. Por eso hay que cambiar cada uno antes de restablecer. El ejercicio solo cubre omisiones individuales. La calidad del audio y las combinaciones de golpes quedan fuera.
 
-Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Ambos requieren escribir el comando.
+Con un agente usaría `/tdd` («test primero») para pedir una prueba que falle en la copia y pase en el original. Con `/show-me-your-work` («deja evidencia») pediría un registro de cada decisión que apunte al resultado por botón. Las frases entre comillas bastan para que el agente abra cada comando.
 
 Para repetir la comparación, ejecuta desde la raíz con Python 3 en un entorno virtual.
 
@@ -75,9 +75,18 @@ Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/p
 
 ### Mis comandos
 
-Instala con `./install.sh --pstack` y abre el [buscador](https://ordenador.cl/agentic-playbook/index.html#comandos). De las 36 entradas de [aliases.tsv](pstack/aliases.tsv), 8 permiten activación por frase cuando la herramienta lo admite. Las otras 28 requieren el comando explícito. Por ejemplo, «hazlo con TDD» ayuda a encontrar `/tdd`.
+Instala con `./install.sh --pstack`, abre una sesión nueva y pide lo que necesitas, escrito o dictado. Si el pedido incluye una frase de un comando, el agente lo abre solo. «Arregla el contador, pero primero la prueba» abre `/tdd`. El [diccionario](https://ordenador.cl/agentic-playbook/index.html#comandos) muestra las frases de cada uno. Con otras palabras también suele acertar, sobre todo con un modelo grande. [Lo medí con tres modelos](docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026).
 
-El adaptador usa `pstack/gen.py` para generar los comandos. Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El adaptador pide leerlas una vez por sesión. Pueden cambiar el estilo y la forma de trabajar, pero no las aprobaciones. El sitio solo lee el índice público. Si editas el TSV público, ejecuta `python3 scripts/catalog.py` para actualizarlo.
+En Codex CLI 0.176 o más nuevo falta un paso. Desde esa versión le muestra al agente [solo el nombre de cada comando](https://learn.chatgpt.com/docs/build-skills.md). Para que también vea las frases, agrega esto en `~/.codex/config.toml` y reinícialo. El instalador te lo recuerda, pero no toca ese archivo.
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+Sin esas líneas, en Codex escribe `$` y el nombre, como en `$tdd`.
+
+El adaptador usa `pstack/gen.py` para generar los comandos desde [aliases.tsv](pstack/aliases.tsv). Para añadir frases sigue el [formato de aliases.local.tsv](pstack/README.md) en `~/.agents/pstack/` y vuelve a ejecutar el instalador con `--pstack`. Guarda reglas propias en `overrides.md` en esa misma carpeta. El adaptador pide leerlas una vez por sesión. Pueden cambiar el estilo y la forma de trabajar, pero no las aprobaciones. El sitio solo lee el índice público. Si editas el TSV público, ejecuta `python3 scripts/catalog.py` para actualizarlo.
 
 ### Verificar el tablero de Suite A
 
@@ -95,7 +104,7 @@ Consulta [el método](benchmarks/README.md) y los [límites del piloto](docs/EVI
 |---|---|---|
 | **Prompt** | El objetivo concreto de este turno | Efímero (muere al cerrar la sesión) |
 | **`AGENTS.md`** | Contrato base y puertas según costo de deshacer | Activo en cada sesión del repositorio |
-| **Skill (`SKILL.md`)** | Receta repetible (`auto-trigger` o `solo-slash`) | Bajo demanda o explícita según alcance |
+| **Skill (`SKILL.md`)** | Receta repetible que se abre con una frase o con `/` | Bajo demanda |
 | **DAG / Swarm** | Grupo acotado de workers en olas sin solapamiento | Solo cuando `>= 2` escritores independientes o lectura pesada justifican el costo |
 
 ---
@@ -137,14 +146,14 @@ Cuando un error se repite, sube el nivel de defensa en este orden:
 - **Opcional arte (`--art`):**
   4. **`visual-art-direction`** — Sunlit Patchwork, acuarela sobre papel con perillas de madera y cables de audio.
 - **Opcional `pstack` (`--pstack`):**
-  - Adaptador único `adapter.md` (`<= 4 KB`), modelo de tiers `models.md`, plantilla `overrides.example.md` nunca sobrescrita al actualizar, `dag-router.py` y **36 comandos** generados desde `pstack/aliases.tsv` (**8** auto-disparo + **28** solo-slash para mantener el catálogo bajo ~1.4 KB).
+  - Adaptador único `adapter.md` (`<= 4 KB`), modelo de tiers `models.md`, plantilla `overrides.example.md` nunca sobrescrita al actualizar, `dag-router.py` y **36 comandos** generados desde `pstack/aliases.tsv`. En cada sesión el agente lee una línea por comando, menos de 8 KB en total, y con eso reconoce sus frases ([por qué](adr/ADR-002-comandos-con-tus-palabras.md)).
 
 ---
 
 ## 5. Multi-proveedor sin duplicar ni pisar instalaciones ajenas
 
 - Instalación única en `~/.agents/skills/` marcada con `source: agentic-playbook` (nunca borra ni pisa skills de terceros, y solo enlaza harnesses que ya existen en tu equipo).
-- Claude Code recibe symlinks de las skills instaladas en `~/.claude/skills/`; Codex lee `~/.agents/skills/` + `agents/openai.yaml` (`allow_implicit_invocation: true|false`); Antigravity/OpenCode/Copilot reciben por defecto solo el núcleo auto-disparo (`--all-links` habilita enlaces directos para los 36 comandos).
+- Claude Code, Antigravity, OpenCode y Copilot reciben enlaces a todas las skills instaladas. Codex lee `~/.agents/skills/` directamente.
 
 ## Exportar
 

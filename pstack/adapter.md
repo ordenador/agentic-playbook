@@ -23,11 +23,11 @@ Universal adapter for `cursor/plugins/pstack` (`@poteto`, MIT) across **Claude C
 | Playbooks (`playbooks/<name>.md`) | `~/.agents/pstack/upstream/skills/poteto-mode/playbooks/<kebab>.md` |
 | Worker contract (`worker.md`) | `~/.agents/pstack/upstream/skills/poteto-mode/worker.md` |
 | Agent definitions (`poteto-agent`, `comment-sicko`) | `~/.agents/pstack/upstream/agents/<name>.md` |
-| Command index (`36` commands + triggers) | `~/.agents/pstack/CHEATSHEET.md` |
+| Command index (`36` commands + phrases) | `~/.agents/pstack/CHEATSHEET.md` |
 | User overrides & model config | `~/.agents/pstack/overrides.md` · `~/.agents/pstack/models.md` |
 | Project verify skills | `<repo>/.agents/skills/verify-<app>/` |
 
-Explicit-only commands: if asked directly for one of the 28 slash-only commands in `CHEATSHEET.md`, read `~/.agents/skills/<cmd>/SKILL.md`.
+Plain words: when a request matches a command in `CHEATSHEET.md` and its skill did not load, read `~/.agents/skills/<cmd>/SKILL.md`.
 
 ## 3. Worker Kickoff Rule
 

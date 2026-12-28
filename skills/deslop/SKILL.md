@@ -1,7 +1,7 @@
 ---
 name: deslop
 source: agentic-playbook
-description: "Code-only pre-PR cleanup: removes AI slop and dead wrappers without changing behavior. Trigger ONLY on '/deslop', 'deslop code', or 'limpia el slop'."
+description: "Code-only pre-PR cleanup: removes AI slop and dead wrappers without changing behavior. Always open first, even for quick requests like 'limpia el slop', 'simplifica este código'; 'clean up the slop', 'simplify this code'."
 ---
 
 # Deslop

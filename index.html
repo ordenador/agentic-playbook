@@ -55,12 +55,12 @@
       <div id="ejemplos" tabindex="-1">
         <div class="mission">
           <h1 id="mission"><span data-en="I want to">Quiero</span> <em id="verb" aria-live="polite" data-en="build.">crear.</em></h1>
-          <p data-en="Pick a task and watch how the agent handles it. Every example uses the same shopping list.">Elige una tarea y mira cómo la resuelve el agente. Todos los ejemplos usan la misma lista de compras.</p>
+          <p data-en="Pick a task, watch how the agent handles it and ask for it in your own words. Every example uses the same shopping list.">Elige una tarea, mira cómo la resuelve el agente y pídela con tus palabras. Todos los ejemplos usan la misma lista de compras.</p>
         </div>
         <div class="pick">
           <label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-            <input type="search" id="quick-search" placeholder="Buscar un ejemplo" data-en-placeholder="Find an example" aria-label="Buscar entre los 40 ejemplos" data-en-label="Search all 40 examples" autocomplete="off">
+            <input type="search" id="quick-search" placeholder="Escribe lo que necesitas" data-en-placeholder="Type what you need" aria-label="Buscar entre los 40 ejemplos" data-en-label="Search all 40 examples" autocomplete="off">
             <kbd>/</kbd>
           </label>
           <nav id="tasks" aria-label="Tareas" data-en-label="Tasks"></nav>
@@ -82,7 +82,10 @@
             <p id="hint" aria-live="polite"></p>
           </div>
           <div id="ask">
-            <strong data-en="Ask for it like this">Pídelo así</strong>
+            <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg> <span data-en="Ask for it like this, typed or dictated">Pídelo así, escrito o dictado</span></strong>
+            <p class="request"></p>
+            <p id="phrases"></p>
+            <strong data-en="Or start with the command">O parte con el comando</strong>
             <p class="request"><code></code> <span></span></p>
           </div>
         </article>
@@ -90,17 +93,13 @@
     </section>
     <section class="section" id="comandos">
       <div class="container">
-        <h2 data-en="All 40 examples at a glance">Los 40 ejemplos de un vistazo</h2>
-        <p><span class="hover" data-en="Hover over a card to see it move.">Pasa por encima de una tarjeta para verla en movimiento.</span> <span data-en="Open an example to follow its steps and copy the request.">Abre un ejemplo para seguir los pasos y copiar el pedido.</span></p>
+        <h2 data-en="What to say for each command">Qué decir para cada comando</h2>
+        <p><span data-en="Put one of these phrases in your request and the agent opens the command on its own. Other words usually work too, especially with a large model.">Pon una de estas frases en tu pedido y el agente abre el comando solo. Con otras palabras también suele acertar, sobre todo con un modelo grande.</span>
+          <a href="https://github.com/ordenador/agentic-playbook/blob/main/docs/EVIDENCE.md#7-commands-from-plain-words--december-28-2026" data-en="See the test with three models.">Ver la prueba con tres modelos.</a>
+          <span class="hover" data-en="Hover over a card to see it move.">Pasa por encima de una tarjeta para verla en movimiento.</span></p>
         <div class="finder">
-          <input id="query" type="search" aria-label="Buscar por frase o comando" data-en-label="Search by phrase or command" placeholder="Prueba «hacer un video» o «ponme al día»" data-en-placeholder="Try “make a video” or “catch me up”">
-          <select id="mode" aria-label="Forma de activación" data-en-label="Activation method">
-            <option value="" data-en="All">Todos</option>
-            <option value="auto" data-en="Start with a phrase">Se activan con una frase</option>
-            <option value="slash" data-en="Start with /">Se activan con /</option>
-            <option value="own" data-en="Made for this playbook">Hechos para este playbook</option>
-          </select>
-          <output id="count" for="query mode"></output>
+          <input id="query" type="search" aria-label="Buscar por frase o comando" data-en-label="Search by phrase or command" placeholder="Escribe o dicta lo que necesitas" data-en-placeholder="Type or dictate what you need">
+          <output id="count" for="query"></output>
         </div>
         <ul id="results"></ul>
         <p class="credit"><span data-en="36 commands are adapted from">36 comandos están adaptados de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=", by Lauren Tan. The other four were made here.">, de Lauren Tan. Los otros cuatro nacieron aquí.</span>
@@ -165,7 +164,8 @@ cd agentic-playbook &amp;&amp;
 ./install.sh --pstack</pre>
         </div>
         <div>
-          <p><span data-en="Then open a new session in your coding agent and type">Después abre una sesión nueva en tu agente y escribe</span> <code>/poteto-help</code> <span data-en="to see the available commands. In Codex, type">para ver los comandos disponibles. En Codex, escribe</span> <code>$poteto-help</code>.</p>
+          <p><span data-en="Then open a new session in your coding agent and ask for what you need in your own words. To see the list, say “show me all the commands” or type">Después abre una sesión nueva en tu agente y pide lo que necesitas con tus palabras. Para ver la lista, di «muéstrame todos los comandos» o escribe</span> <code>/poteto-help</code>.</p>
+          <p><span data-en="Codex CLI 0.176 and later needs one more step. Add">En Codex CLI 0.176 o más nuevo falta un paso. Agrega</span> <code>omit_skill_descriptions = false</code> <span data-en="under">bajo</span> <code>[features]</code> <span data-en="in">en</span> <code>~/.codex/config.toml</code> <span data-en="and restart it. Without that line you have to type each name, such as">y reinícialo. Sin esa línea hay que escribir cada nombre, como</span> <code>$poteto-help</code>.</p>
           <details><summary data-en="More installation options">Otras opciones de instalación</summary>
             <p data-en="Use ./install.sh for atlas, deslop and narrate-qa. Add --art for visual direction. Use --uninstall to remove skills and keep downloads and settings.">Usa ./install.sh para atlas, deslop y narrate-qa. Añade --art para dirección visual. Usa --uninstall para retirar las habilidades y conservar las descargas y tus ajustes.</p>
           </details>

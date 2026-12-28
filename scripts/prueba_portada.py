@@ -348,9 +348,21 @@ def check_scenes(page, lang):
         assert max(starts) - min(starts) < 3, (slug, starts)
         faults += [f"{lang} {slug} {fault}" for fault in story_faults(page, "#stage")]
         assert page.evaluate("player.scene.beats.length") == len(captions), slug
-        assert page.locator("#ask code").inner_text() == "/" + slug
-        assert len(page.locator("#ask .request span").inner_text().strip()) > 20, slug
+        check_request(page, slug, lang)
     assert not faults, "\n".join(faults)
+
+
+def check_request(page, slug, lang):
+    """Each request comes first in plain words, with the phrase the agent listens for, and then with the command."""
+    phrases = page.evaluate("([slug, lang]) => commands[slug][lang]", [slug, lang])
+    said, typed = page.locator("#ask .request").all_inner_texts()
+    heard = page.locator("#ask mark").inner_text()
+    assert "/" + slug not in said and heard in said and heard.lower() in [phrase.lower() for phrase in phrases], (slug, said, heard)
+    assert typed.startswith(f"/{slug} ") and heard not in typed and len(typed) > len(slug) + 15, (slug, typed)
+    others = page.locator("#phrases")
+    expect(others).to_contain_text("/" + slug)
+    for phrase in phrases:
+        expect(others).to_contain_text(phrase) if phrase.lower() != heard.lower() else expect(others).not_to_contain_text(phrase)
 
 
 def check_motion(page):
@@ -699,11 +711,22 @@ def check_hands_on(page, lang):
 
 
 def check_finder(page, lang, quiet):
-    """The overview lists the 36 commands and the four original skills."""
+    """The overview is a dictionary of the 36 commands and the four original skills, with every phrase in this language."""
     cards = page.locator("#results li")
-    query, mode = page.locator("#query"), page.locator("#mode")
+    query = page.locator("#query")
     query.scroll_into_view_if_needed()
     expect(cards).to_have_count(40)
+    missing = page.evaluate("""lang => [...document.querySelectorAll('#results li')].flatMap(card => {
+      const slug = card.querySelector('a').dataset.example;
+      return ['/' + slug, ...commands[slug][lang]].filter(text => !card.innerText.includes(text));
+    })""", lang)
+    assert not missing, missing
+    # The first phrase is the one its example says.
+    unsaid = page.evaluate("""lang => [...document.querySelectorAll('#results li')].flatMap(card => {
+      const slug = card.querySelector('a').dataset.example, phrase = card.querySelector('q').textContent;
+      return examples[slug].say[lang].toLowerCase().includes(phrase.toLowerCase()) ? [] : [slug + ': ' + phrase];
+    })""", lang)
+    assert not unsaid, unsaid
     # Each card shows how its story ends and plays it under the pointer.
     query.hover()
     preview = cards.nth(1).locator(".stage")
@@ -712,18 +735,33 @@ def check_finder(page, lang, quiet):
     expect(preview).to_have_attribute("data-state", "done" if quiet else "playing")
     query.hover()
     expect(preview).to_have_attribute("data-state", "done")
-    for term, command in [("quiero hacer un video" if lang == "es" else "I want to make a video", "/ketchup-video"),
-                          ("ponme al día" if lang == "es" else "catch me up", "/ketchup"), ("sin jerga", "/bro")]:
+    for slug in page.evaluate("ids"):
+        query.fill(page.evaluate("([slug, lang]) => examples[slug].say[lang]", [slug, lang]))
+        expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
+    for term, slug in [("quiero hacer un video" if lang == "es" else "I want to make a video", "ketchup-video"),
+                       ("ponme al día" if lang == "es" else "catch me up", "ketchup")]:
         query.fill(term)
-        expect(cards.first.locator("code")).to_have_text(command)
+        expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
+    # One phrase is enough, whatever else the sentence says. Dictation may skip an accent.
+    for term, slug in [("ya volví del almuerzo, PONME AL DIA porfa", "ketchup"), ("I was away all week, so catch me up please", "ketchup")]:
+        query.fill(term)
+        expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
+        expect(page.locator("#count")).to_have_text("1 comando" if lang == "es" else "1 command")
+    # With other words, the page offers the closest ones.
+    for term, slug in ([("no entiendo cómo baja el número cuando marco algo", "how"), ("divide el trabajo entre varios agentes", "pstack-swarm"),
+                        ("los videos", "ketchup-video")] if lang == "es" else
+                       [("explain what this function does", "how"), ("split this between several agents", "pstack-swarm"),
+                        ("the videos", "ketchup-video")]):
+        query.fill(term)
+        expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
+        assert cards.count() <= 3, term
+        expect(page.locator("#count")).to_have_text("Lo más parecido" if lang == "es" else "Closest matches")
     query.fill("/ketchup-video")
     expect(cards).to_have_count(1)
     query.fill("xxxxzz")
     expect(page.locator("#count")).to_contain_text("Sin resultados" if lang == "es" else "No results")
     query.fill("")
-    for value, count in [("auto", 8), ("slash", 28), ("own", 4), ("", 40)]:
-        mode.select_option(value)
-        expect(cards).to_have_count(count)
+    expect(cards).to_have_count(40)
     page.locator('#results a[data-example="recall"]').click()
     expect(page.locator("#stage")).to_have_attribute("data-scene", "recall")
     expect(page.locator("#stage")).to_be_in_viewport()
@@ -856,9 +894,10 @@ def check(browser, base, lang, width, scheme, live):
     check_cases(page, lang)
 
     page.evaluate("visit('sharpen')")
-    page.locator("#ask .copy-request").click()
-    copied = page.evaluate("navigator.clipboard.readText()")
-    assert copied == page.locator("#ask .request").inner_text(), copied
+    for i in range(2):
+        page.locator("#ask .copy-request").nth(i).click()
+        copied = page.evaluate("navigator.clipboard.readText()")
+        assert copied == page.locator("#ask .request").nth(i).inner_text(), copied
     page.locator("#instalar .copy-request").click()
     assert page.evaluate("navigator.clipboard.readText()") == page.locator("#instalar pre").text_content()
     if width == 1280 and not quiet:

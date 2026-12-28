@@ -1,7 +1,7 @@
 ---
 name: narrate-qa
 source: agentic-playbook
-description: "Turn walkthroughs into root-cause tickets or Roll-Call variants. Trigger ONLY on '/narrate-qa', 'walkthrough', 'voy a narrar', or 'muéstrame variantes'."
+description: "Turn walkthroughs into root-cause tickets or Roll-Call variants. Always open first, even for quick requests like 'muéstrame variantes', 'voy a narrar'; 'show me variants', 'walkthrough'."
 ---
 
 # Narrate QA

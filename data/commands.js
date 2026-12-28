@@ -1,292 +1,43 @@
 // python3 scripts/catalog.py
-const commands = [
-  {
-    "command": "/poteto-mode",
-    "auto": true,
-    "phrases": [
-      "modo autónomo",
-      "autopilot-stack"
-    ]
-  },
-  {
-    "command": "/pstack-swarm",
-    "auto": true,
-    "phrases": [
-      "lanza swarm",
-      "arma el dag"
-    ]
-  },
-  {
-    "command": "/arena",
-    "auto": true,
-    "phrases": [
-      "modo arena",
-      "compitan modelos"
-    ]
-  },
-  {
-    "command": "/interrogate",
-    "auto": true,
-    "phrases": [
-      "interrógalo",
-      "revisión adversarial"
-    ]
-  },
-  {
-    "command": "/figure-it-out",
-    "auto": true,
-    "phrases": [
-      "resuélvelo tú",
-      "hazlo por fases"
-    ]
-  },
-  {
-    "command": "/ketchup",
-    "auto": true,
-    "phrases": [
-      "dame el status",
-      "ponme al día"
-    ]
-  },
-  {
-    "command": "/recall",
-    "auto": true,
-    "phrases": [
-      "en qué estábamos ayer",
-      "reconstruye el contexto"
-    ]
-  },
-  {
-    "command": "/poteto-help",
-    "auto": true,
-    "phrases": [
-      "ayuda de comandos",
-      "muéstrame todos los comandos"
-    ]
-  },
-  {
-    "command": "/show-me-your-work",
-    "auto": false,
-    "phrases": [
-      "deja evidencia",
-      "decisions.tsv"
-    ]
-  },
-  {
-    "command": "/how",
-    "auto": false,
-    "phrases": [
-      "cómo funciona esto",
-      "explícame este módulo"
-    ]
-  },
-  {
-    "command": "/why",
-    "auto": false,
-    "phrases": [
-      "por qué está así",
-      "de dónde salió esto"
-    ]
-  },
-  {
-    "command": "/teach",
-    "auto": false,
-    "phrases": [
-      "explícame cómo funciona",
-      "enséñame esta arquitectura"
-    ]
-  },
-  {
-    "command": "/bro",
-    "auto": false,
-    "phrases": [
-      "dímelo en simple",
-      "sin jerga"
-    ]
-  },
-  {
-    "command": "/in-your-own-words",
-    "auto": false,
-    "phrases": [
-      "dilo en tus palabras",
-      "confirma si me entendiste"
-    ]
-  },
-  {
-    "command": "/sharpen",
-    "auto": false,
-    "phrases": [
-      "mejora este prompt",
-      "refina este prompt"
-    ]
-  },
-  {
-    "command": "/reframe",
-    "auto": false,
-    "phrases": [
-      "qué nombres técnicos tiene",
-      "cómo se llama en la industria"
-    ]
-  },
-  {
-    "command": "/ketchup-video",
-    "auto": false,
-    "phrases": [
-      "dame el video",
-      "resumen en video",
-      "video de estatus"
-    ]
-  },
-  {
-    "command": "/architect",
-    "auto": false,
-    "phrases": [
-      "actúa como arquitecto",
-      "define tipos y módulos"
-    ]
-  },
-  {
-    "command": "/tdd",
-    "auto": false,
-    "phrases": [
-      "hazlo con TDD",
-      "test primero"
-    ]
-  },
-  {
-    "command": "/typescript-best-practices",
-    "auto": false,
-    "phrases": [
-      "revisa este TypeScript",
-      "reglas de TypeScript"
-    ]
-  },
-  {
-    "command": "/no-comments",
-    "auto": false,
-    "phrases": [
-      "sin comentarios",
-      "limpia comentarios"
-    ]
-  },
-  {
-    "command": "/unslop",
-    "auto": false,
-    "phrases": [
-      "sin humo",
-      "pule este texto"
-    ]
-  },
-  {
-    "command": "/technical-writing",
-    "auto": false,
-    "phrases": [
-      "redacta el README",
-      "escribe la documentación"
-    ]
-  },
-  {
-    "command": "/make-bot-ui",
-    "auto": false,
-    "phrases": [
-      "botonera para webhooks",
-      "panel web para bot"
-    ]
-  },
-  {
-    "command": "/blast-radius",
-    "auto": false,
-    "phrases": [
-      "qué puede romper esto",
-      "radio de impacto"
-    ]
-  },
-  {
-    "command": "/benchmark-checklist",
-    "auto": false,
-    "phrases": [
-      "valida este benchmark",
-      "audita estos números"
-    ]
-  },
-  {
-    "command": "/create-verification-skill",
-    "auto": false,
-    "phrases": [
-      "crea skill verify",
-      "crea pruebas e2e"
-    ]
-  },
-  {
-    "command": "/maintain-verification-skill",
-    "auto": false,
-    "phrases": [
-      "actualiza skill verify",
-      "mantiene skill verify"
-    ]
-  },
-  {
-    "command": "/create-formal-verification-skill",
-    "auto": false,
-    "phrases": [
-      "crea verificación formal",
-      "prueba formalmente concurrencia"
-    ]
-  },
-  {
-    "command": "/maintain-formal-verification-skill",
-    "auto": false,
-    "phrases": [
-      "actualiza verificación formal",
-      "revisa el modelo formal"
-    ]
-  },
-  {
-    "command": "/statechart",
-    "auto": false,
-    "phrases": [
-      "diagrama de estados",
-      "dibuja el statechart"
-    ]
-  },
-  {
-    "command": "/correct",
-    "auto": false,
-    "phrases": [
-      "corrige de raíz",
-      "no repitas este error"
-    ]
-  },
-  {
-    "command": "/reflect",
-    "auto": false,
-    "phrases": [
-      "aprende de esta sesión",
-      "reflexiona esta sesión"
-    ]
-  },
-  {
-    "command": "/no-prose",
-    "auto": false,
-    "phrases": [
-      "poda reglas",
-      "convierte reglas en checks"
-    ]
-  },
-  {
-    "command": "/automate-me",
-    "auto": false,
-    "phrases": [
-      "captura mi estilo",
-      "actualiza mis preferencias"
-    ]
-  },
-  {
-    "command": "/setup-pstack",
-    "auto": false,
-    "phrases": [
-      "configura pstack",
-      "configura modelos"
-    ]
-  }
-];
+const commands = {
+  "poteto-mode": {"es": ["encárgate de todo", "modo autónomo", "autopilot-stack"], "en": ["work on your own", "autonomous mode"]},
+  "pstack-swarm": {"es": ["reparte el trabajo", "lanza swarm", "arma el dag", "usa varios agentes"], "en": ["split the work", "launch a swarm"]},
+  "arena": {"es": ["compitan modelos", "modo arena"], "en": ["models compete", "arena mode"]},
+  "interrogate": {"es": ["intenta romperlo", "interrógalo", "revisión adversarial"], "en": ["try to break it", "adversarial review"]},
+  "figure-it-out": {"es": ["hazlo por fases", "resuélvelo tú"], "en": ["do it in phases", "figure it out"]},
+  "ketchup": {"es": ["ponme al día", "dame el status", "qué queda pendiente"], "en": ["catch me up", "give me the status"]},
+  "recall": {"es": ["en qué quedamos", "en qué estábamos ayer", "reconstruye el contexto"], "en": ["where did we leave off", "rebuild the context"]},
+  "poteto-help": {"es": ["qué comando uso", "ayuda de comandos", "muéstrame todos los comandos"], "en": ["which command do I use", "show me all the commands"]},
+  "show-me-your-work": {"es": ["deja evidencia", "registra cada decisión"], "en": ["leave evidence", "log each decision"]},
+  "how": {"es": ["cómo funciona esto", "explícame este módulo"], "en": ["how does this work", "explain this module"]},
+  "why": {"es": ["por qué está así", "de dónde salió esto", "quién decidió esto"], "en": ["why is it like that", "where did this come from"]},
+  "teach": {"es": ["explícame cómo funciona", "enséñame esta arquitectura"], "en": ["teach me how", "teach me this architecture"]},
+  "bro": {"es": ["dímelo en simple", "sin jerga"], "en": ["in plain words", "no jargon"]},
+  "in-your-own-words": {"es": ["dime qué entendiste", "dilo en tus palabras"], "en": ["tell me what you understood", "say it in your own words"]},
+  "sharpen": {"es": ["mejora este pedido", "mejora este prompt"], "en": ["improve this request", "improve this prompt"]},
+  "reframe": {"es": ["cómo se llama en la industria", "qué nombres técnicos tiene"], "en": ["what does the industry call it", "what is the technical term"]},
+  "ketchup-video": {"es": ["resumen en video", "dame el video", "video de estatus", "grábame un video"], "en": ["video recap", "status video"]},
+  "architect": {"es": ["diseña la arquitectura", "actúa como arquitecto", "define tipos y módulos"], "en": ["design the architecture", "act as an architect"]},
+  "tdd": {"es": ["primero la prueba", "hazlo con TDD", "test primero"], "en": ["write the test first", "do it with TDD"]},
+  "typescript-best-practices": {"es": ["revisa este TypeScript", "reglas de TypeScript"], "en": ["review this TypeScript", "TypeScript rules"]},
+  "no-comments": {"es": ["quita los comentarios", "sin comentarios"], "en": ["remove the comments", "strip the comments"]},
+  "unslop": {"es": ["pule este texto", "sin humo", "suena a robot"], "en": ["polish this text", "cut the fluff"]},
+  "technical-writing": {"es": ["escribe la documentación", "redacta el README"], "en": ["write the documentation", "draft the README"]},
+  "make-bot-ui": {"es": ["panel de botones", "botonera para webhooks"], "en": ["panel of buttons", "webhook buttons"]},
+  "blast-radius": {"es": ["qué puede romper esto", "radio de impacto"], "en": ["what could this break", "blast radius"]},
+  "benchmark-checklist": {"es": ["audita estos números", "valida este benchmark"], "en": ["audit these numbers", "check this benchmark"]},
+  "create-verification-skill": {"es": ["crea una prueba repetible", "crea pruebas e2e"], "en": ["create a repeatable check", "create e2e tests"]},
+  "maintain-verification-skill": {"es": ["actualiza la prueba repetible", "actualiza las pruebas e2e"], "en": ["update the repeatable check", "update the e2e tests"]},
+  "create-formal-verification-skill": {"es": ["crea una verificación formal", "demuestra que siempre se cumple"], "en": ["create a formal verification", "prove it always holds"]},
+  "maintain-formal-verification-skill": {"es": ["actualiza la verificación formal", "revisa el modelo formal"], "en": ["update the formal verification", "check the formal model"]},
+  "statechart": {"es": ["diagrama de estados", "dibuja los estados"], "en": ["state diagram", "draw the states"]},
+  "correct": {"es": ["corrígelo de raíz", "no repitas este error", "que no vuelva a pasar"], "en": ["fix the root cause", "stop repeating this mistake"]},
+  "reflect": {"es": ["qué aprendimos", "aprende de esta sesión"], "en": ["what did we learn", "learn from this session"]},
+  "no-prose": {"es": ["convierte la regla en una prueba", "poda reglas"], "en": ["turn the rule into a check", "prune the rules"]},
+  "automate-me": {"es": ["guarda mis preferencias", "captura mi estilo"], "en": ["save my preferences", "capture my style"]},
+  "setup-pstack": {"es": ["configura los modelos", "configura pstack"], "en": ["set up the models", "set up pstack"]},
+  "atlas": {"es": ["atlas del producto", "arquitectura y capacidades", "documentación interactiva"], "en": ["product atlas", "map this app"]},
+  "deslop": {"es": ["simplifica este código", "limpia el slop"], "en": ["simplify this code", "clean up the slop"]},
+  "narrate-qa": {"es": ["muéstrame variantes", "voy a narrar"], "en": ["show me variants", "walkthrough"]},
+  "visual-art-direction": {"es": ["haz una ilustración", "dibuja una secuencia"], "en": ["make an illustration", "draw a sequence"]}
+};
