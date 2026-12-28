@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "f78a1dc",
+ "revision": "0c52c1e",
  "reviewed": "2026-12-28",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
@@ -25,7 +25,7 @@
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
    "does": ["Anima un ejemplo de cada comando con la misma lista de compras", "Muestra cómo pedir cada cosa con palabras comunes y qué comando abre", "Muestra cómo instalar"],
-   "does_not": ["No guarda frases ni reglas personales"],
+   "does_not": ["No muestra las frases que agregas en tu equipo"],
    "evidence": [
     {"claim": "Anima un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "scenes.js#const scenes", "test": "scripts/prueba_portada.py#def check_scenes"},
     {"claim": "Dibuja los muñecos en 3D mientras se mueven y se detiene cuando todo está quieto", "code": "workshop.js#class Workshop", "test": "scripts/prueba_portada.py#def check_drawing"},
@@ -64,11 +64,11 @@
    "role": "Simula repartos y muestra mediciones",
    "state": "done",
    "purpose": "Permite ver un choque entre tareas antes de repartirlas.",
-   "does": ["Simula olas de trabajo", "Muestra los rangos de Suite A"],
+   "does": ["Simula olas de trabajo", "Muestra qué cambió al sumar otro agente", "Explica cómo medirlo en tus proyectos"],
    "does_not": ["No lanza agentes"],
    "evidence": [
     {"claim": "El simulador coincide con el planificador", "code": "dag-lab.js#function routePlan", "test": "pstack/test_dag_router.py#test_17_browser_simulator_matches_the_python_router"},
-    {"claim": "El tablero coincide con los datos públicos", "code": "dag-lab.html", "test": "benchmarks/test_bench.py#test_04_public_pilot_and_offline_copy"}
+    {"claim": "El tablero coincide con sus datos", "code": "dag-lab.html", "test": "benchmarks/test_bench.py#test_04_public_pilot_and_offline_copy"}
    ],
    "deploy": {"layer": "Navegador", "kind": "Página estática", "network": "Sin servidor", "if_it_fails": "El router se puede usar desde la terminal."}
   },
@@ -144,7 +144,7 @@
    "role": "Una fuente para los 36 comandos",
    "state": "done",
    "purpose": "Evita mantener a mano un archivo por comando.",
-   "does": ["Genera los comandos y su índice", "Le muestra al agente las frases de cada comando", "Suma tus frases sin cambiar la fuente pública"],
+   "does": ["Genera los comandos y su índice", "Le muestra al agente las frases de cada comando", "Suma tus frases sin tocar la lista original"],
    "does_not": ["No permite inventar un comando desconocido"],
    "evidence": [
     {"claim": "El agente ve los 36 comandos con sus frases en español e inglés", "code": "pstack/gen.py#def build_description", "test": "pstack/test_gen.py#test_03_agent_sees_every_command_with_its_phrases"},
@@ -154,14 +154,15 @@
   {
    "id": "bench",
    "layer": "rules",
-   "name": "Suite A",
+   "name": "Kit para medir",
    "tech": "Python",
    "role": "Compara uno y dos agentes",
    "state": "progress",
    "purpose": "Mide tiempo, costo y pruebas con la misma tarea.",
-   "does": ["Alterna el orden de las corridas", "Publica solo rangos"],
-   "does_not": ["No publica registros individuales"],
+   "does": ["Alterna el orden de las corridas", "Resume cuánto cambiaron el tiempo y el costo"],
+   "does_not": ["No ejecuta las tareas por ti"],
    "evidence": [
+    {"claim": "Quien sigue los pasos llega al resultado que anuncia la guía", "code": "benchmarks/README.md", "test": "benchmarks/test_bench.py#test_documented_steps_end_in_the_result_they_announce"},
     {"claim": "Cambia cuál configuración parte en cada repetición y en cada tarea", "code": "benchmarks/bench.py#def build_schedule", "test": "benchmarks/test_bench.py#test_02_plan_schedule_alternates_arms_and_flips_per_task"}
    ],
    "remaining": ["Llegar a 10 tareas emparejadas; hay 3"]
@@ -173,11 +174,12 @@
    "tech": "Python y Bash",
    "role": "Frenan errores antes de publicar",
    "state": "progress",
-   "purpose": "Comprueban formato, frases y datos privados en cada cambio.",
-   "does": ["Buscan claves, correos y rutas personales", "Buscan frases que activen dos skills"],
+   "purpose": "Comprueban formato, frases e instalador en cada cambio.",
+   "does": ["Buscan frases que abran dos comandos", "Prueban el instalador en carpetas temporales"],
    "does_not": ["No reemplazan la revisión de una persona"],
    "evidence": [
-    {"claim": "Rechaza siete tipos de claves en archivos y, con --history, en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
+    {"claim": "Dos comandos no pueden compartir una frase", "code": "scripts/lint-skills.py#Trigger collision between", "checked": "2026-12-28: repetí una frase en una copia y el control falló"},
+    {"claim": "Instalar, actualizar y desinstalar funciona en un equipo limpio", "code": "scripts/test_install.sh", "checked": "2026-12-28: pasan las 8 pruebas"}
    ],
    "remaining": ["Una prueba con errores de formato en las habilidades"],
    "deploy": {"layer": "GitHub", "kind": "GitHub Actions", "network": "Sale a GitHub", "if_it_fails": "Hay que correr los controles a mano."}
@@ -197,7 +199,7 @@
   {"from": "agents", "to": "router", "label": "JSON", "purpose": "consultan antes de repartir"},
   {"from": "skills", "to": "atlas", "label": "usa", "purpose": "valida y arma la página"},
   {"from": "home", "to": "aliases", "label": "lee el índice", "purpose": "muestra los comandos"},
-  {"from": "lab", "to": "bench", "label": "lee rangos", "purpose": "muestra las mediciones"},
+  {"from": "lab", "to": "bench", "label": "lee resultados", "purpose": "muestra las mediciones"},
   {"from": "bench", "to": "router", "label": "reutiliza", "purpose": "valida las tareas de cada comparación"},
   {"from": "gates", "to": "skills", "label": "revisa", "purpose": "formato, tamaño y frases"},
   {"from": "gates", "to": "aliases", "label": "revisa", "purpose": "índice y comandos generados"}
@@ -220,7 +222,7 @@
     {"node": "agents", "text": "Describe tareas, rutas y recursos."},
     {"node": "router", "text": "Busca choques y arma las olas."},
     {"node": "bench", "text": "Compara después el tiempo, el costo y las pruebas."},
-    {"node": "lab", "text": "Muestra los rangos."}
+    {"node": "lab", "text": "Muestra cuánto cambió."}
    ]
   }
  ],
@@ -315,16 +317,6 @@
    "evidence": [
     {"claim": "Detecta los 6 fallos de la lista", "code": "demo/compras.html#function recount", "test": "scripts/prueba_compras.py#def compare"},
     {"claim": "Detecta los 16 fallos de Ritmo 8", "code": "demo/index.html", "test": "scripts/prueba_ritmo.py#def compare"}
-   ]
-  },
-  {
-   "name": "Frenar datos privados",
-   "area": "Medir",
-   "state": "done",
-   "detail": "Busca claves, correos, rutas y nombres reservados.",
-   "nodes": ["gates"],
-   "evidence": [
-    {"claim": "Rechaza siete tipos de claves en archivos y, con --history, en el historial", "code": "scripts/check-public-safe.sh", "test": "scripts/test_public_safe.py#test_secrets"}
    ]
   }
  ],
