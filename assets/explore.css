@@ -35,7 +35,8 @@
   grid-template-rows: auto 1fr;
   gap: 18px clamp(24px, 3.5vw, 44px);
   padding-block: 24px 44px;
-  scroll-margin-top: 64px;
+  /* Room for the header that stays on top and for the goals, so a link shows both. */
+  scroll-margin-top: 130px;
 }
 #ejemplos:focus { outline: none; }
 .mission { grid-area: mission; }
@@ -206,6 +207,8 @@ mark {
   .more { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
+  /* Here the header scrolls away. */
+  #ejemplos { scroll-margin-top: 64px; }
   #steps { grid-auto-flow: row; gap: 0; }
   #steps button { min-height: 36px; padding: 6px 0 6px 12px; border-top: 0; border-left: 3px solid var(--rule-strong); font-size: .95rem; }
   #ask { grid-template-columns: 1fr; gap: 8px; }

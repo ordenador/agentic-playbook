@@ -417,6 +417,7 @@ function setupExplorer() {
 
   function listTasks() {
     const matches = filter.value.trim() ? findTasks(filter.value).found : goalOf(shown).tasks;
+    const held = tasks.contains(document.activeElement);
     tasks.replaceChildren(...matches.map(slug => {
       const link = element('a');
       link.href = address(slug);
@@ -429,14 +430,16 @@ function setupExplorer() {
     // On a phone the tasks sit in a row that scrolls sideways.
     const current = tasks.querySelector('[aria-current]');
     if (current) tasks.scrollLeft = current.offsetLeft - tasks.offsetLeft - 16;
+    // The keyboard goes on from the task it chose.
+    if (held) current?.focus({preventScroll: true});
   }
   filter.addEventListener('input', listTasks);
   filter.addEventListener('keydown', event => {
-    if (event.key === 'Enter') tasks.querySelector('a')?.click();
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      tasks.querySelector('a')?.focus();
-    }
+    if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const first = tasks.querySelector('a');
+    first?.focus();
+    if (event.key === 'Enter') first?.click();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;

@@ -164,11 +164,12 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[data-example], .browse a');
   if (!link) return;
   event.preventDefault();
+  // Ask before the visit. It makes the list of tasks again, and this link may no longer be in the page.
+  const inside = gallery.contains(link);
   visit(new URL(link.href).searchParams.get('example'));
-  if (!gallery.contains(link)) {
-    gallery.scrollIntoView();
-    gallery.focus({preventScroll: true});
-  }
+  if (inside) return;
+  gallery.scrollIntoView();
+  gallery.focus({preventScroll: true});
 });
 window.addEventListener('popstate', route);
 pickCase('separar');

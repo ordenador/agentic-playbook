@@ -353,6 +353,53 @@ def check_explorer(page, lang):
     expect(stage).to_have_attribute("data-scene", "bro")
 
 
+# Every goal can be seen and clicked, with nothing on top of it. The header covers whatever scrolls under it.
+GOALS_IN_SIGHT = """[...document.querySelectorAll('#goals button')].every(goal => {
+  const box = goal.getBoundingClientRect();
+  return [box.top + 1, box.bottom - 1].every(y => goal.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+})"""
+
+
+def check_place(context, base, lang):
+    """Choosing a task leaves the page and the keyboard where they were. Every other way in shows the goals too."""
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    home = f"{base}/index.html?lang={lang}"
+    tasks, chosen, search = (page.locator(part) for part in ("#tasks a", "#tasks [aria-current=true]", "#quick-search"))
+    page.goto(home)
+    # Without the smooth ride, a page that moves has already moved when the click returns.
+    page.add_style_tag(content="html { scroll-behavior: auto !important }")
+    page.evaluate("scrollTo(0, 30)")
+
+    def pick(way, slug):
+        way()
+        expect(chosen).to_have_attribute("data-example", slug)
+        assert page.evaluate("scrollY") == 30, (slug, page.evaluate("scrollY"))
+
+    pick(tasks.nth(1).click, "make-bot-ui")
+    tasks.nth(2).focus()
+    pick(lambda: page.keyboard.press("Enter"), "visual-art-direction")
+    expect(chosen).to_be_focused()
+    search.fill("video")
+    pick(lambda: search.press("Enter"), "ketchup-video")
+    expect(chosen).to_be_focused()
+
+    def arrive(way, slug):
+        way()
+        expect(page.locator("#stage")).to_have_attribute("data-scene", slug)
+        page.wait_for_timeout(300)
+        assert page.evaluate(GOALS_IN_SIGHT), (slug, page.evaluate("scrollY"))
+        expect(page.locator("#stage")).to_be_in_viewport(ratio=.9)
+
+    for link, slug in {"#ritmo": "ketchup-video", "&example=tdd&sound=on#ejemplos": "tdd"}.items():
+        page.goto("about:blank")
+        arrive(lambda: page.goto(home + link), slug)
+    arrive(page.reload, "tdd")
+    page.add_style_tag(content="html { scroll-behavior: auto !important }")
+    arrive(page.locator("#results a[data-example=bro]").click, "bro")
+    page.close()
+
+
 def story_faults(page, stage):
     """Watch a scene to its end, then look at every step and compare the ending with the skipped one."""
     faults = page.evaluate(WATCH, stage)
@@ -1035,6 +1082,7 @@ def check(browser, base, lang, width, scheme, live):
     # A busy test machine must not change the size of the drawings.
     page.evaluate("() => { pace.frame = () => false; }")
     check_explorer(page, lang)
+    check_place(context, base, lang)
     check_scenes(page, lang)
     if live:
         check_motion(page)
