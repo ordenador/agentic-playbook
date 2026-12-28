@@ -46,7 +46,7 @@ let band, rest;
 const sound = document.querySelector('#sound');
 const SPEAKER = 'M4 9.5v5h3.6l4.4 4v-13l-4.4 4z';
 function hear(name, what) {
-  if (!band?.on || band.held) return;
+  if (!band?.on) return;
   clearTimeout(rest);
   rest = setTimeout(() => band.context.suspend(), 3000);
   // A phone call can hold the loudspeaker. The next sound tries again.
@@ -394,7 +394,7 @@ function setupExplorer() {
 
   sound.addEventListener('click', () => {
     setSound(!band?.on);
-    visit(shown);
+    visit(shown, 'ejemplos');
     if (!band.on) return;
     hear('mark', {x: 50, tone: 'ok'});
     // With the story already over, there would be nothing else to hear. Unless the reader is watching its film again.
@@ -471,26 +471,23 @@ function setupExplorer() {
     filter.select();
   });
 
-  // A link can ask for sound, but most browsers hold it back until the first touch. The story waits for one, anywhere on the page.
-  function invite() {
+  // A link can ask for sound, but most browsers hold it back until the first touch. Every story waits for one, anywhere on the page.
+  function invite(guest, slug = guest.slug) {
     const button = element('button', t('Ver con sonido', 'Play with sound'), 'play-button invitation');
     button.type = 'button';
-    button.prepend(player.button.firstChild.cloneNode(true));
+    button.prepend(guest.button.firstChild.cloneNode(true));
     button.querySelector('path').setAttribute('d', ICONS.paused);
     button.addEventListener('click', () => {
-      player.play();
-      sound.focus({preventScroll: true});
+      guest.play();
+      (guest === player ? sound : guest.button).focus({preventScroll: true});
     });
-    player.slug = shown;
-    player.show(0);
-    player.stage.append(button);
-    // Until then, whatever moves on the other stage would pile up its sounds and let them out all at once.
-    band.held = true;
+    guest.slug = slug;
+    guest.show(0);
+    guest.stage.append(button);
     const touch = new Promise(resolve => document.addEventListener('click', resolve, {once: true}));
     Promise.race([touch, band.context.resume().catch(() => touch)]).then(() => {
-      band.held = false;
-      hear('mark', {x: 50, tone: 'ok'});
-      if (button.isConnected) player.load(shown);
+      if (guest === player) hear('mark', {x: 50, tone: 'ok'});
+      if (button.isConnected) guest.load(slug);
     });
   }
 
@@ -518,8 +515,8 @@ function setupExplorer() {
       return item;
     }));
     listTasks();
-    if (first && band?.on) invite();
+    if (first && band?.on) invite(player, slug);
     else player.load(slug, {swing: 24 * way});
   }
-  return {player, openExample};
+  return {player, openExample, invite};
 }

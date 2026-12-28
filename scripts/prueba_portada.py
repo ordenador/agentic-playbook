@@ -829,7 +829,8 @@ def check_shared_sound(context, base, lang, quiet):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     stage, button, language = (page.locator(part) for part in ("#stage", "#sound", "#language"))
-    invitation = page.get_by_role("button", name="Ver con sonido" if lang == "es" else "Play with sound")
+    invitation, offer = (page.locator(part).get_by_role("button", name="Ver con sonido" if lang == "es" else "Play with sound")
+                         for part in ("#stage", "#duo"))
     ask, hush = ("Activar sonido", "Silenciar") if lang == "es" else ("Turn sound on", "Mute")
     link = f"{base}/index.html?lang={lang}&example=tdd&sound=on#ejemplos"
 
@@ -845,8 +846,8 @@ def check_shared_sound(context, base, lang, quiet):
     page.wait_for_timeout(300)
     expect(stage).to_have_attribute("data-state", "paused")
     assert page.evaluate("[player.slug, player.step, band.context.state]") == ["tdd", 0, "suspended"]
-    # The other stage can move meanwhile. Its sounds would pile up and come out all at once.
-    assert page.evaluate("() => { let n = 0; band.play = () => { n++; }; hear('step', {x: 50}); delete band.play; return n; }") == 0
+    # The other stage waits as well. Its sounds would pile up and come out all at once.
+    assert page.evaluate("[duo.state, duo.step]") == ["paused", 0]
     stage.click(position={"x": 30, "y": 200})
     expect(invitation).to_have_count(0)
     expect(stage).to_have_attribute("data-state", "playing")
@@ -882,6 +883,17 @@ def check_shared_sound(context, base, lang, quiet):
             continue
         assert page.evaluate("[player.state, player.step]") == ["playing", step], start
         assert page.evaluate(LISTEN, 1500) > .02, start
+    # A link to a case offers its own story, and only that one is heard.
+    open_link(page, link.replace("tdd", "arreglar").replace("ejemplos", "flujo"))
+    page.wait_for_function("workshop?.ready !== false")
+    assert offer.evaluate(IN_SIGHT)
+    assert page.evaluate("[duo.slug, duo.state, duo.step, band.context.state]") == ["arreglar", "paused", 0, "suspended"]
+    offer.click()
+    expect(offer).to_have_count(0)
+    expect(page.locator("#play-case")).to_be_focused()
+    assert page.evaluate("duo.state") == "playing"
+    assert page.evaluate(LISTEN, 1500) > .02
+    assert page.evaluate("player.scene.time") == 0
     # Whoever starts with the loudspeaker wants silence.
     arrive()
     button.click()
@@ -1235,19 +1247,94 @@ def check_video(page, lang, quiet):
     page.wait_for_function("film => film.paused", arg=gone)
 
 
+# Once the page has loaded, the browser goes to the place in the address by itself. Only then is it known where a link lands.
+SETTLE = """() => new Promise(resolve => {
+  let y = scrollY, since = performance.now();
+  const look = now => {
+    if (scrollY !== y) [y, since] = [scrollY, now];
+    if (now - since > 300) resolve();
+    else requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+})"""
+# In sight from top to bottom, and not under the header that stays on top.
+IN_SIGHT = """el => {
+  const {left, right, top, bottom} = el.getBoundingClientRect();
+  return [top + 2, bottom - 2].every(y => el.contains(document.elementFromPoint((left + right) / 2, y)));
+}"""
+
+
+def open_link(page, link):
+    page.goto("about:blank")
+    page.goto(link)
+    page.evaluate(SETTLE)
+
+
 def check_old_links(page, base, lang):
     """Links shared before the redesign still open the right example or section."""
-    for anchor, slug in {"?example=tdd#ejemplos": "tdd", "#ritmo": "ketchup-video", "#reparto": "pstack-swarm",
-                         "#prueba": "show-me-your-work", "#variantes": "narrate-qa", "#casos": "show-me-your-work",
-                         "?example=arena#explorar": "arena"}.items():
-        page.goto("about:blank")
-        page.goto(f"{base}/index.html{anchor}")
-        expect(page.locator("#stage")).to_have_attribute("data-scene", slug)
-        expect(page.locator("#stage")).to_be_in_viewport()
+    stage, duo = page.locator("#stage"), page.locator("#duo")
+    for anchor, slug, place in (("?example=arena#explorar", "arena", stage), ("#ritmo", "ketchup-video", stage), ("#esperar", "esperar", duo)):
+        open_link(page, f"{base}/index.html{anchor}")
+        expect(place).to_have_attribute("data-scene", slug)
+        expect(place).to_be_in_viewport(ratio=.9)
+    assert page.locator("#cases [aria-expanded=true]").evaluate(IN_SIGHT)
+    for anchor, slug, place in (("reparto", "pstack-swarm", stage), ("prueba", "show-me-your-work", stage), ("variantes", "narrate-qa", stage),
+                                ("casos", "show-me-your-work", stage), ("separar", "separar", duo), ("arreglar", "arreglar", duo)):
+        page.evaluate("anchor => { location.hash = anchor; }", anchor)
+        expect(place).to_have_attribute("data-scene", slug)
     for anchor in ("empezar", "instalar", "comandos", "flujo", "mediciones", "plan"):
-        page.goto("about:blank")
-        page.goto(f"{base}/index.html#{anchor}")
-        expect(page.locator("#" + anchor)).to_be_in_viewport()
+        open_link(page, f"{base}/index.html#{anchor}")
+        assert page.locator(f"#{anchor}:is(p), #{anchor} :is(h2, h3)").first.evaluate(IN_SIGHT), anchor
+
+
+def check_links(context, base, lang):
+    """Every example has its own address: the tasks, the first phrases and the cases. Whoever opens it arrives at the same one."""
+    page, visitor = context.new_page(), context.new_page()
+    visitor.set_default_timeout(8000)
+    home, chosen = f"{base}/index.html?lang={lang}", "#frases [aria-pressed=true], #cases [aria-expanded=true]"
+    page.goto(home + "&example=tdd#ejemplos")
+    visits = page.evaluate("history.length")
+    for place, buttons in {"frases": page.locator("#everyday button"), "flujo": page.locator("#cases button")}.items():
+        for button in buttons.all():
+            button.click()
+            slug = button.get_attribute("value")
+            assert f"example={slug}#{place}" in page.url, page.url
+            # What is on the table stays there. It is in another part of the page.
+            assert page.evaluate("player.slug") == "tdd", page.url
+        open_link(visitor, page.url)
+        same = visitor.locator(chosen).and_(visitor.locator(f"[value={slug}]"))
+        assert same.evaluate(IN_SIGHT), page.url
+    assert page.evaluate("history.length") == visits
+    # Leaving a case for the table does not change what was there.
+    page.locator('.nav-actions a[href="#explorar"]').click()
+    expect(page.locator("#stage")).to_be_in_viewport(ratio=.5)
+    assert page.evaluate("player.slug") == "tdd"
+    # The other language opens the same example, too.
+    page.locator("#everyday button").last.click()
+    page.locator("#language").click()
+    expect(page.locator("html")).to_have_attribute("lang", "es" if lang == "en" else "en")
+    expect(page.locator("#everyday button").last).to_have_attribute("aria-pressed", "true")
+    # From a phrase to its command, and back.
+    open_link(visitor, home + "&example=recall#frases")
+    visitor.locator("#frases .turn:visible a").click()
+    expect(visitor.locator("#stage")).to_be_in_viewport(ratio=.9)
+    visitor.go_back()
+    visitor.evaluate(SETTLE)
+    assert visitor.locator("#everyday [value=recall]").evaluate(IN_SIGHT)
+    # A case needs no place. A link that names no example leaves the first phrase as it was.
+    open_link(visitor, home + "&example=arreglar")
+    expect(visitor.locator("#duo")).to_have_attribute("data-scene", "arreglar")
+    expect(visitor.locator("#duo")).to_be_in_viewport(ratio=.9)
+    open_link(visitor, home)
+    visitor.locator('.nav-actions a[href="#empezar"]').click()
+    visitor.evaluate(SETTLE)
+    assert visitor.locator("#empezar h2").evaluate(IN_SIGHT)
+    expect(visitor.locator("#everyday button").first).to_have_attribute("aria-pressed", "true")
+    # Written by hand, any words that find a task will do. The rest open the first one.
+    for words, slug in {"swarm": "pstack-swarm", "video": "ketchup-video", "/ketchup": "ketchup", "no entendí": "bro", "zzz": "poteto-mode"}.items():
+        assert visitor.evaluate("words => { history.replaceState(null, '', '?example=' + words); route(); return player.slug; }", words) == slug
+    page.close()
+    visitor.close()
 
 
 def check(browser, base, lang, width, scheme, live):
@@ -1289,6 +1376,8 @@ def check(browser, base, lang, width, scheme, live):
     page.evaluate("() => { pace.frame = () => false; }")
     check_explorer(page, lang)
     check_place(context, base, lang)
+    if not quiet:
+        check_links(context, base, lang)
     check_scenes(page, lang)
     if live:
         check_motion(page)
@@ -1323,7 +1412,7 @@ def check(browser, base, lang, width, scheme, live):
         check_widths(page)
     page.locator("#language").click()
     expect(page.locator("html")).to_have_attribute("lang", "es" if lang == "en" else "en")
-    if width == 1280 and not quiet:
+    if not quiet:
         check_old_links(page, base, lang)
     if live:
         check_return(page)

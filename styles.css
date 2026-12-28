@@ -1270,11 +1270,11 @@ h3 {
   color: var(--accent);
   margin: 0 0 14px;
 }
-section[id] { scroll-margin-top: 100px; }
+section[id], #frases, #mediciones, #plan { scroll-margin-top: 100px; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .site-header { position: static; }
-  section[id] { scroll-margin-top: 12px; }
+  section[id], #frases, #mediciones, #plan { scroll-margin-top: 12px; }
   .hero-grid { gap: 20px; }
   .nav-bar { flex-wrap: wrap; }
 }

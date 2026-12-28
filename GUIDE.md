@@ -11,6 +11,17 @@
 
 En la [portada](https://ordenador.cl/agentic-playbook/?lang=es#explorar) elige qué quieres hacer y después una tarea. Una animación muestra cómo la resuelve el agente. Puedes pausarla, repetirla o saltar a un paso. Parte en silencio y el botón del parlante activa el sonido. Si copias la dirección con el sonido encendido, quien la abra lo escucha desde su primer toque en la página. Debajo está el pedido, listo para copiar, primero con palabras comunes y después con el comando. Pulsa `/` y escribe lo que necesitas para buscar entre los 40 ejemplos.
 
+Cada ejemplo tiene su propio enlace. Cuando eliges uno, cambia la dirección del navegador. Cópiala y quien la abra llega al mismo ejemplo. También puedes escribirla tú: `example` dice cuál es y lo que va después de `#` dice en qué parte de la página está.
+
+| Para llegar a | Enlace |
+|---|---|
+| Una de las 40 tareas | [`?example=tdd#ejemplos`](https://ordenador.cl/agentic-playbook/?example=tdd#ejemplos) |
+| Una frase para empezar | [`?example=recall#frases`](https://ordenador.cl/agentic-playbook/?example=recall#frases) |
+| Un caso de «¿Un agente o dos?» | [`?example=arreglar#flujo`](https://ordenador.cl/agentic-playbook/?example=arreglar#flujo) |
+| Lo que encuentre una palabra | [`?example=video`](https://ordenador.cl/agentic-playbook/?example=video) |
+
+Agrega `&sound=on` antes de `#` para que la animación parta con sonido.
+
 Todos usan la misma [lista de compras](https://ordenador.cl/agentic-playbook/demo/compras.html). Marca el pan y faltan dos productos. Desmárcalo y vuelven a faltar tres.
 
 El [simulador](https://ordenador.cl/agentic-playbook/dag-lab.html#simulador) parte con esa lista. En la primera ronda van juntas la lista y su guía, porque usan archivos distintos. El video espera a que las dos estén probadas.

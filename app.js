@@ -15,7 +15,7 @@ if (en) {
   language.textContent = 'Español';
 }
 
-const address = slug => `?lang=${lang}&example=${slug}#ejemplos`;
+const address = (slug, place = 'ejemplos') => `?lang=${lang}&example=${slug}#${place}`;
 
 function copyButton(source, label) {
   const button = element('button', label, 'copy-request');
@@ -79,7 +79,7 @@ function closest(words) {
   return ids.filter(slug => scores.get(slug)).sort((a, b) => scores.get(b) - scores.get(a)).slice(0, 3);
 }
 
-const {player, openExample} = setupExplorer();
+const {player, openExample, invite} = setupExplorer();
 
 // The first messages. What someone says, the command it opens and the brief that goes to the AI.
 function fillTurn(turn, slug, message) {
@@ -90,7 +90,7 @@ function fillTurn(turn, slug, message) {
 const [swarm, sample] = document.querySelectorAll('#start .turn:has(a)'), everyday = document.querySelector('#everyday');
 fillTurn(swarm, 'pstack-swarm', swarm.querySelector('.said p').textContent);
 // Each phrase has its own turn. They share one place, so nothing below moves when another one comes to the front.
-const turns = ['bro', 'ketchup', 'recall', 'interrogate', 'poteto-mode', 'sharpen'].map(slug => {
+const turns = new Map(['bro', 'ketchup', 'recall', 'interrogate', 'poteto-mode', 'sharpen'].map(slug => {
   const {chat, brief, toy} = examples[slug], turn = sample.cloneNode(true);
   fillTurn(turn, slug, chat[lang]);
   const button = element('button', turn.querySelector('mark').textContent);
@@ -99,17 +99,18 @@ const turns = ['bro', 'ketchup', 'recall', 'interrogate', 'poteto-mode', 'sharpe
   spot.dataset.toy = toy;
   spot.replaceChildren(icon(toy));
   button.type = 'button';
-  button.addEventListener('click', () => {
-    for (const [i, other] of turns.entries()) {
-      other.classList.toggle('on', other === turn);
-      everyday.children[i].setAttribute('aria-pressed', String(other === turn));
-    }
-  });
+  button.value = slug;
   everyday.append(button);
-  return turn;
-});
-sample.replaceWith(...turns);
-everyday.firstChild.click();
+  return [slug, turn];
+}));
+sample.replaceWith(...turns.values());
+function pickPhrase(slug) {
+  for (const button of everyday.children) {
+    button.setAttribute('aria-pressed', String(button.value === slug));
+    turns.get(button.value).classList.toggle('on', button.value === slug);
+  }
+}
+everyday.addEventListener('click', event => event.target.value && visit(event.target.value, 'frases'));
 
 // Every example at once. A card shows how its story ends and plays it under the pointer.
 const cards = new Map(ids.map(slug => {
@@ -152,46 +153,54 @@ updateResults();
 const duo = new Player(document.querySelector('#duo'), 'separar', {button: document.querySelector('#play-case')});
 function pickCase(slug) {
   for (const item of cases.children) {
-    item.querySelector('button').setAttribute('aria-expanded', String(item.id === slug));
-    item.querySelector('p').hidden = item.id !== slug;
+    const button = item.querySelector('button');
+    button.setAttribute('aria-expanded', String(button.value === slug));
+    item.querySelector('p').hidden = button.value !== slug;
   }
   duo.load(slug);
 }
 cases.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (button) pickCase(button.closest('.case').id);
+  if (button) visit(button.value, 'flujo');
 });
 
-// Links shared before the examples moved onto one stage.
+// Links from before every example had an address like the others.
 const moved = {ritmo: 'ketchup-video', tocar: 'ketchup-video', reparto: 'pstack-swarm', prueba: 'show-me-your-work',
-  casos: 'show-me-your-work', omisiones: 'show-me-your-work', variantes: 'narrate-qa'};
+  casos: 'show-me-your-work', omisiones: 'show-me-your-work', variantes: 'narrate-qa',
+  separar: 'separar', arreglar: 'arreglar', esperar: 'esperar'};
 
+const onTable = place => ['', 'ejemplos', 'explorar'].includes(place);
+
+// The address says which example and where: on the table (#ejemplos), among the phrases (#frases) or among the cases (#flujo).
+// Written by hand, any words that find a task will do.
 function route() {
-  const hash = location.hash.slice(1);
-  const params = new URLSearchParams(location.search);
-  const wanted = moved[hash] || params.get('example');
-  const slug = ids.includes(wanted) ? wanted : ids[0];
-  if (slug !== player.slug || !player.scene) openExample(slug);
+  const hash = location.hash.slice(1), params = new URLSearchParams(location.search);
+  const name = moved[hash] || params.get('example') || '', place = moved[hash] ? '' : hash;
+  const isCase = [...cases.querySelectorAll('button')].some(button => button.value === name);
+  const slug = isCase ? player.slug : ids.includes(name) ? name : findTasks(name).found[0] || ids[0];
+  // A phrase and a case are in other parts of the page. Choosing one leaves the table as it was.
+  if (!player.scene || slug !== player.slug && onTable(place)) openExample(slug);
+  if (turns.has(slug) && place === 'frases') pickPhrase(slug);
+  if (isCase && ['', 'flujo'].includes(place)) pickCase(name);
   params.set('lang', en ? 'es' : 'en');
-  params.set('example', slug);
+  params.set('example', isCase ? name : slug);
   language.href = `?${params}#${hash}`;
-  const target = hash ? document.getElementById(hash) : null;
-  if (target?.matches('.case')) {
-    pickCase(hash);
-    return cases;
-  }
-  return moved[hash] || hash === 'explorar' && params.has('example') ? gallery : target;
+  // The browser goes to the place too, once the page has loaded. Any other landing would last only until then.
+  const target = place || (isCase ? 'flujo' : moved[hash] && 'ejemplos');
+  return target && document.getElementById(target);
 }
 
-// Copying the address shares what is on stage, with sound if it is on.
+// Copying the address shares the last example chosen, with sound if it is on.
 function write(url, how) {
   if (band?.on) url.searchParams.set('sound', 'on');
   else url.searchParams.delete('sound');
   if (url.href !== location.href) history[how](null, '', url);
   route();
 }
-function visit(slug) {
-  write(new URL(address(slug), location.href), slug === player.slug ? 'replaceState' : 'pushState');
+// Another example on the table is one more visit, and so is coming to it from somewhere else. The rest stays in place.
+function visit(slug, place) {
+  const here = place || slug === player.slug && onTable(location.hash.slice(1));
+  write(new URL(address(slug, place), location.href), here ? 'replaceState' : 'pushState');
 }
 
 document.addEventListener('click', event => {
@@ -207,6 +216,7 @@ document.addEventListener('click', event => {
   gallery.focus({preventScroll: true});
 });
 window.addEventListener('popstate', () => write(new URL(location.href), 'replaceState'));
+pickPhrase('bro');
 pickCase('separar');
-const landing = route();
-landing?.scrollIntoView({behavior: 'instant'});
+route()?.scrollIntoView({behavior: 'instant'});
+if (band?.on) invite(duo);
