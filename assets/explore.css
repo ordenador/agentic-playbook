@@ -64,7 +64,7 @@
 #tasks code { padding: 0; background: none; font-size: .79rem; }
 #tasks a:hover { background: var(--sky-soft); }
 #tasks a:focus-visible { outline-offset: 1px; }
-#tasks [aria-current] { background: var(--sky); color: var(--bg); }
+#tasks a[aria-current] { background: var(--sky); color: var(--bg); }
 #tasks [aria-current] code { color: inherit; opacity: .85; }
 
 .play { grid-area: play; min-width: 0; }

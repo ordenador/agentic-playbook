@@ -319,6 +319,13 @@ def check_explorer(page, lang):
     tasks.nth(1).click()
     expect(stage).to_have_attribute("data-scene", "make-bot-ui")
     assert "example=make-bot-ui" in page.url
+    # The pointer rests on the task it just chose, which still looks chosen.
+    chosen = page.locator("#tasks [aria-current=true]")
+    chosen.evaluate("link => link.scrollIntoView({block: 'center', behavior: 'instant'})")
+    page.mouse.move(2, 2)
+    shade = chosen.evaluate("link => getComputedStyle(link).backgroundColor")
+    chosen.hover()
+    expect(page.locator("#tasks [aria-current=true]:hover")).to_have_css("background-color", shade)
     page.locator("#next").click()
     expect(stage).to_have_attribute("data-scene", "visual-art-direction")
     page.go_back()
