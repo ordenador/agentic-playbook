@@ -15,7 +15,8 @@ if (en) {
   language.textContent = 'Español';
 }
 
-const address = slug => `?lang=${lang}&example=${slug}#ejemplos`;
+// Copying the address shares what is on stage, with sound if it is on.
+const address = slug => `?lang=${lang}&example=${slug}${band?.on ? '&sound=on' : ''}#ejemplos`;
 
 function copyButton(source, label) {
   const button = element('button', label, 'copy-request');
@@ -154,7 +155,7 @@ function route() {
 
 function visit(slug) {
   const url = new URL(address(slug), location.href);
-  if (url.href !== location.href) history.pushState(null, '', url);
+  if (url.href !== location.href) history[slug === player.slug ? 'replaceState' : 'pushState'](null, '', url);
   route();
 }
 

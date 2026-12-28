@@ -140,11 +140,12 @@ class Player {
   }
   // Get the stage ready for the workshop or for the pictures, and start the step again.
   dress() {
-    const {stage, scene, state, step} = this;
+    const {stage, scene, state, step} = this, invitation = stage.querySelector('.invitation');
     stage.classList.toggle('live', Boolean(workshop));
     stage.classList.toggle('flat', !workshop);
     if (!workshop) this.view = undefined;
     if (scene) state === 'playing' ? this.play(step) : this.show(step);
+    if (invitation) stage.append(invitation);
   }
   get ready() {
     return this.hands && this.state === 'done' && Boolean(examples[this.slug].hint);
@@ -375,10 +376,11 @@ function setupExplorer() {
 
   sound.addEventListener('click', () => {
     setSound(!band?.on);
+    visit(shown);
     if (!band.on) return;
     hear('mark', {x: 50, tone: 'ok'});
-    // With the story already over, there would be nothing else to hear.
-    if (player.state === 'done' && !calm.matches) player.play();
+    // With the story waiting or already over, there would be nothing else to hear.
+    if (player.stage.querySelector('.invitation') || player.state === 'done' && !calm.matches) player.play();
   });
 
   const player = new Player(document.querySelector('#stage'), ids[0], {
@@ -444,8 +446,23 @@ function setupExplorer() {
     filter.select();
   });
 
+  // A link can ask for sound, but no browser plays any before the first touch. The story waits for it.
+  function invite() {
+    const button = element('button', t('Ver con sonido', 'Play with sound'), 'play-button invitation');
+    button.type = 'button';
+    button.prepend(player.button.firstChild.cloneNode(true));
+    button.querySelector('path').setAttribute('d', ICONS.paused);
+    button.addEventListener('click', () => {
+      sound.click();
+      sound.focus({preventScroll: true});
+    });
+    player.slug = shown;
+    player.show(0);
+    player.stage.append(button);
+  }
+
   function openExample(slug) {
-    const way = shown ? Math.sign(ids.indexOf(slug) - ids.indexOf(shown)) : 1;
+    const first = !shown, way = first ? 1 : Math.sign(ids.indexOf(slug) - ids.indexOf(shown));
     shown = slug;
     const goal = goalOf(slug);
     const example = examples[slug];
@@ -468,7 +485,8 @@ function setupExplorer() {
       return item;
     }));
     listTasks();
-    player.load(slug, {swing: 24 * way});
+    if (first && params.get('sound') === 'on' && window.AudioContext) invite();
+    else player.load(slug, {swing: 24 * way});
   }
   return {player, openExample};
 }

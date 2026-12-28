@@ -751,6 +751,50 @@ def check_sound(page, lang, quiet):
         assert .1 < level["peak"] < .8 and .005 < level["loud"] < .2, (slug, level)
 
 
+def check_shared_sound(context, base, lang):
+    """A link can ask for sound. The story waits for the first touch, and the address follows the loudspeaker."""
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    stage, button, language = (page.locator(part) for part in ("#stage", "#sound", "#language"))
+    invitation = page.get_by_role("button", name="Ver con sonido" if lang == "es" else "Play with sound")
+    link = f"{base}/index.html?lang={lang}&example=tdd&sound=on#ejemplos"
+    page.goto(link)
+    # The invitation is still there once the workshop opens. Until someone accepts, nothing moves or sounds.
+    page.wait_for_function("workshop?.ready !== false")
+    expect(invitation).to_be_in_viewport(ratio=1)
+    page.wait_for_timeout(300)
+    expect(stage).to_have_attribute("data-state", "paused")
+    assert page.evaluate("[player.slug, player.step, opened]") == ["tdd", 0, 0]
+    # A touch anywhere on the stage accepts it.
+    stage.click(position={"x": 30, "y": 200})
+    expect(invitation).to_have_count(0)
+    expect(stage).to_have_attribute("data-state", "playing")
+    expect(button).to_have_accessible_name("Silenciar" if lang == "es" else "Mute")
+    expect(button).to_be_focused()
+    assert page.evaluate(LISTEN, 1500) > .02
+    assert page.url == link, page.url
+    # Copying the address shares the example on stage as it is heard, in either language.
+    page.locator("#next").click()
+    assert "example=interrogate&sound=on" in page.url, page.url
+    visits = page.evaluate("history.length")
+    for on in (False, True):
+        button.click()
+        for address in (page.url, language.get_attribute("href")):
+            assert ("sound=on" in address) == on and "example=interrogate" in address, address
+    assert page.evaluate("history.length") == visits
+    # Whoever starts with something else goes on in silence.
+    for start in ("#play", "#steps li:nth-child(2) button", "#next"):
+        page.goto("about:blank")
+        page.goto(link)
+        page.locator(start).click()
+        expect(invitation).to_have_count(0)
+        assert page.evaluate("opened") == 0, start
+    page.close()
+    assert not errors, errors
+
+
 def check_voice(page, lang, live):
     """Everyone talks with a voice of their own. The words appear as they are heard, and the mouth follows them."""
     talks = page.evaluate(TALK, "in-your-own-words")
@@ -1004,6 +1048,7 @@ def check(browser, base, lang, width, scheme, live):
     if not quiet:
         check_player(page, lang)
     check_sound(page, lang, quiet)
+    check_shared_sound(context, base, lang)
     check_voice(page, lang, live)
     check_hands_on(page, lang)
     check_video(page, lang)
