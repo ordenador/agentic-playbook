@@ -24,7 +24,7 @@
   font: 600 1rem var(--font-sans);
   cursor: pointer;
 }
-#goals img { width: 54px; height: 36px; margin-left: -8px; }
+#goals .prop { width: 40px; margin-left: -8px; }
 #goals button:hover { background: var(--sky-soft); }
 #goals button[aria-pressed=true] { border-color: currentColor; color: var(--accent); }
 
@@ -163,7 +163,7 @@
 @media (max-width: 900px) {
   #goals { grid-template-columns: repeat(6, auto); min-height: 61px; }
   #goals button { flex-direction: column; gap: 0; font-size: clamp(.72rem, 1.9vw, .9rem); }
-  #goals img { width: 48px; height: 32px; margin: 0; }
+  #goals .prop { width: 36px; margin: 0; }
   #ejemplos { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'mission' 'pick' 'play'; grid-template-rows: none; gap: 12px; padding-block: 16px 32px; }
   .mission p { display: none; }
   .mission h1 { font-size: 1.9rem; }
@@ -195,7 +195,7 @@
 @media (max-width: 365px) {
   .playbook .nav-actions { justify-content: space-between; gap: 0; }
   .playbook .nav-actions .btn { padding-inline: 2px; }
-  #goals img { display: none; }
+  #goals .prop { display: none; }
   #goals { min-height: 45px; }
   #goals button { font-size: .66rem; }
 }

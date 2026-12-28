@@ -25,7 +25,8 @@
 .stage[data-goal=test] { --sky-top: light-dark(#dcebd2, #4d7153); --floor: light-dark(#afd0a2, #2c4b34); }
 .stage[data-goal=improve] { --sky-top: light-dark(#e9dff3, #65557f); --floor: light-dark(#cbb9e0, #3e3156); }
 .stage[data-goal=show] { --sky-top: light-dark(#d9e8f5, #45678a); --floor: light-dark(#a9cbe7, #26415d); }
-.stage::before {
+/* Without a graphics card, the table and the actors are pictures. */
+.stage.flat::before {
   content: "";
   position: absolute;
   inset: 51.5% 3% auto;
@@ -33,14 +34,24 @@
   background: url(stage/table.webp) center / 100% 100% no-repeat;
   filter: drop-shadow(0 1.6cqw 1.6cqw #3a170533);
 }
-.layer { position: absolute; inset: 0; font: 500 3.4cqw/1.32 var(--font-sans); }
+/* The reader sits 300 steps away, level with the front of the table. The workshop uses the same chair. */
+.layer { position: absolute; inset: 0; font: 500 3.4cqw/1.32 var(--font-sans); perspective: 300cqw; perspective-origin: 50% 85.333%; }
+.back, .front { position: absolute; inset: 0; transform-origin: 50% 85.333%; }
+.back { z-index: 0; }
+.front { z-index: 75; pointer-events: none; }
+.front > * { pointer-events: auto; }
+.floor, .cast { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; }
+.floor { height: 50%; }
+.cast { height: 100%; z-index: 70; }
+.live[id] { cursor: grab; touch-action: pan-y; }
+.live[id]:active { cursor: grabbing; }
 .layer :is(p, fieldset, legend) { margin: 0; padding: 0; border: 0; min-width: 0; }
 .actor { position: absolute; left: 0; top: 0; }
 
 /* Helpers and props stand on their feet; cards hang from their top left corner. */
 .helper, .thing { translate: -50% -100%; transform-origin: 50% 100%; }
 .helper { width: calc(var(--h) * 1.3724cqw); }
-.skin, .prop { display: block; background-repeat: no-repeat; }
+.skin, .prop { display: block; width: 100%; background-repeat: no-repeat; }
 .skin {
   position: relative;
   aspect-ratio: 398 / 290;
@@ -111,6 +122,7 @@
   white-space: nowrap;
   box-shadow: 0 1.2cqw 2cqw -.8cqw #4a220c66;
 }
+.tag { translate: -50% -50%; }
 [data-tone=ok] { --tone: var(--teal); }
 [data-tone=bad] { --tone: var(--red); }
 [data-tone=hot] { --tone: var(--gold); }
@@ -136,7 +148,7 @@
 .code [data-tone=bad] { background: #e8644a3d; color: #ffd0c2; }
 
 .layer .list { padding: 4.6cqw 3cqw 2.2cqw; }
-.list .clip { position: absolute; width: 11cqw; left: 50%; top: -7.4cqw; translate: -50%; }
+.list .clip { position: absolute; width: 11cqw; left: calc(50% - 5.5cqw); top: -6.1cqw; }
 .layer .list legend { float: left; width: 100%; font: 700 4.7cqw/1.2 var(--font-display); padding-bottom: 1.2cqw; letter-spacing: -.02em; }
 .list label { clear: both; display: flex; align-items: center; gap: 1.6cqw; min-height: 7.4cqw; border-top: .3cqw solid var(--line); cursor: pointer; font-size: 3.7cqw; font-weight: 600; }
 .list label .prop { width: 5.8cqw; flex: none; }

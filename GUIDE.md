@@ -71,7 +71,7 @@ python3 -B scripts/prueba_ritmo.py
 
 Si ya tienes Chrome, omite el segundo comando y añade `--chrome` al último. El [experimento](scripts/prueba_ritmo.py) reutiliza la prueba que genera el video y guarda las copias y capturas en una carpeta temporal. Deja intactos el instrumento y el MP4.
 
-Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas.
+Para comprobar la portada con Chrome y Playwright, ejecuta `python3 -B scripts/prueba_portada.py`. Revisa las 40 animaciones, el buscador y los pedidos en los dos idiomas, con dos anchos de pantalla y dos temas. También prueba la versión con imágenes, que aparece en equipos sin tarjeta gráfica.
 
 ### Mis comandos
 

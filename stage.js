@@ -1,6 +1,8 @@
 // A small theater for the examples: wooden actors, real text and its own clock.
 // Owning the clock lets a scene pause, jump to any step, finish at once for readers
 // who prefer less motion, or advance frame by frame while a video is recorded.
+// The workshop draws the actors live. Without it, the same scenes use pictures of them.
+let workshop = Workshop.open();
 const params = new URLSearchParams(location.search);
 const en = params.get('lang') ? params.get('lang') === 'en' : !navigator.language.startsWith('es');
 const lang = en ? 'en' : 'es';
@@ -10,7 +12,9 @@ const curves = {
   line: p => p,
   out: p => 1 - (1 - p) ** 3,
   both: p => p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2,
-  back: p => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2
+  back: p => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2,
+  // A walk starts and stops softly.
+  stroll: p => p < .15 ? p * p / .255 : p > .85 ? 1 - (1 - p) ** 2 / .255 : (p - .075) / .85
 };
 
 // Frame order in the sprite sheets.
@@ -26,6 +30,8 @@ function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
+  // A drawing says nothing that the text does not say.
+  if (tag === 'canvas') node.setAttribute('aria-hidden', 'true');
   return node;
 }
 
@@ -38,9 +44,14 @@ function sprite(name) {
   return node;
 }
 
-// Inside a card, a picture is raised so its middle lines up with the text.
-const RAISE = {bread: 30, apples: 13, cheese: 18, eggs: 13, on: 25, off: 25, clip: 12, bug: 18, envelope: 14};
+// A small picture inside a card. In the sheet some stand low, so they are raised to line up with the text.
+const RAISE = {bread: 30, apples: 13, cheese: 18, eggs: 13, on: 25, off: 25, clip: 12, bug: 18};
 function icon(name) {
+  if (workshop) {
+    const print = workshop.picture(name), node = element('canvas', undefined, 'prop');
+    Object.assign(node, {width: print.width, height: print.height}).getContext('2d').drawImage(print, 0, 0);
+    return node;
+  }
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;
@@ -53,12 +64,17 @@ class Actor {
     node.classList.add('actor');
     if (w) node.style.width = w + 'cqw';
     if (z !== undefined) node.style.zIndex = z;
-    scene.layer.append(node);
+    // Most cards hang behind the actors. A few float in front of them.
+    (z >= 70 ? scene.front : scene.back).append(node);
     this.draw();
+  }
+  // Helpers look at whatever moved last.
+  notice() {
+    this.scene.focus = [this.x + (parseFloat(this.node.style.width) || 24) / 2, this.y + 9];
   }
   draw() {
     const n = value => Math.round(value * 100) / 100;
-    this.node.style.transform = `translate(${n(this.x)}cqw, ${n(this.y)}cqw) rotate(${n(this.r)}deg) scale(${n(this.s * this.flip)}, ${n(this.s)})`;
+    this.node.style.transform = `translate(${n(this.x + (this.dx || 0))}cqw, ${n(this.y + (this.dy || 0))}cqw) rotate(${n(this.r)}deg) scale(${n(this.s * this.flip)}, ${n(this.s)})`;
     this.node.style.opacity = n(this.o);
   }
   // Nothing written leaves the stage before there has been time to read it.
@@ -70,6 +86,7 @@ class Actor {
   }
   async to(goal, ms = 450, curve = curves.both) {
     if (goal.o === 0) await this.read();
+    else this.notice();
     const from = {};
     for (const key in goal) from[key] = this[key];
     return this.scene.tween(ms, p => {
@@ -93,6 +110,7 @@ class Actor {
   }
   shake(ms = 420) {
     const {x} = this;
+    this.notice();
     return this.scene.tween(ms, p => { this.x = x + Math.sin(p * Math.PI * 6) * (1 - p) * 1.4; this.draw(); }, curves.line);
   }
   pulse(by = 1.14, ms = 360) {
@@ -105,16 +123,101 @@ class Actor {
   }
 }
 
-// A wooden helper. Poses come from one sheet, so changing them never waits for the network.
-class Helper extends Actor {
+// A label stuck to the front of a toy. It goes wherever the toy goes, also when the table turns.
+class Tag extends Actor {
+  constructor(scene, toy, node, place) {
+    super(scene, node, {z: 80, ...place});
+    this.toy = toy;
+    this.follow();
+    scene.tags.push(this);
+  }
+  follow(camera) {
+    [this.dx, this.dy] = this.toy.front(camera);
+    this.draw();
+  }
+}
+
+// Anything made of wood stands on the table, or floats above it.
+class Wooden extends Actor {
+  notice() {
+    this.scene.focus = [this.x, this.y - 10];
+  }
+}
+
+// A prop. It lands, wobbles and hides like a solid thing. It can also stand on another one.
+class Toy extends Wooden {
+  constructor(scene, name, {flat, on, w = 10, ...place} = {}) {
+    const node = element('div', undefined, 'thing');
+    if (!workshop) {
+      if (!flat) node.append(element('i', undefined, 'shade'));
+      node.append(sprite(name));
+    }
+    super(scene, node, {w, z: Math.round(place.y), ...place});
+    // Seals are pinned to the cards. The rest has a place on the table.
+    Object.assign(this, {name, wide: w, on, rest: this.y, base: flat ? 66 : this.y, pinned: place.z > 90, beat: 0});
+    scene.toys.push(this);
+  }
+  async hide(way, ms) {
+    if (way === 'pop') this.scene.burst(this.spot(), 14, ['wood', TOY_CHIPS[this.name] || 'honey'], 1.5);
+    await super.hide(way, ms);
+  }
+  async shake(ms = 420) {
+    await Promise.all([super.shake(ms), this.scene.tween(ms, p => { this.r = Math.sin(p * Math.PI * ms / 70) * (1 - p) * 5; this.draw(); }, curves.line)]);
+  }
+  async pulse(by = 1.14, ms = 360) {
+    await Promise.all([super.pulse(by, ms), this.scene.tween(ms * 1.6, p => { this.beat = Math.sin(p * Math.PI); }, curves.line)]);
+  }
+  // A switch slides from one side to the other.
+  flick(on, ms = 160) {
+    const {beat} = this;
+    if (!workshop) this.node.lastChild.replaceWith(sprite(on ? 'on' : 'off'));
+    return this.scene.tween(ms, p => { this.beat = mix(beat, on, p); });
+  }
+  spot() {
+    if (this.on) return plus(this.on[0].top(this.on[1]), [0, 0, (this.rest - this.y) / VIEW.unit]);
+    const below = this.shape.fit.below * this.size * VIEW.unit, up = Math.max(0, this.base - this.y), y = tread(this.base) - below;
+    return this.pinned ? pin(this.x, this.y - below) : hang(this.x, y - up, ground(this.x, y)[1]);
+  }
+  get shape() {
+    return measure(this.name);
+  }
+  get size() {
+    return this.wide * .963 / VIEW.unit / this.shape.fit.wide;
+  }
+  // The middle of its upper side, or a bit to one side, for whoever wants to stand there.
+  top(side = 0) {
+    return plus(this.spot(), [side * this.size, 0, this.shape.fit.top * this.size]);
+  }
+  // Where the middle of its front looks to be.
+  front(camera = new Camera()) {
+    return workshop ? camera.sheet(plus(this.spot(), this.shape.fit.front, this.size)) : [this.x, this.y - .36 * this.wide];
+  }
+  parts() {
+    const spot = this.spot(), {parts, fit} = this.shape, grown = Math.max(.001, this.size * this.s * Math.min(1, this.o));
+    const root = times(move(...spot), spin('y', this.r), scale(grown));
+    const state = {time: this.scene.time, beat: this.beat};
+    return {
+      solid: true,
+      parts: parts.map(({shape, pose}) => ({shape, matrix: pose ? times(root, pose(state)) : root, air: this.pinned})),
+      clear: [],
+      blobs: this.pinned ? [] : fit.blobs.map(([x, y, z, r]) => [...place(root, [x, y, z]), r * grown])
+    };
+  }
+}
+
+// A wooden helper. The puppet does the moving; without a workshop its poses come from one sheet of pictures.
+class Helper extends Wooden {
   constructor(scene, tone, {h = 23, look = 'right', ...place} = {}) {
     const node = element('div', undefined, 'helper ' + tone);
     node.style.setProperty('--h', h);
     super(scene, node, {hidden: false, ...place});
     this.h = h;
-    this.skin = element('i', undefined, 'skin');
-    node.append(element('i', undefined, 'shade'), this.skin);
     this.offset = scene.helpers.push(this) * 730;
+    if (workshop) this.puppet = new Puppet(tone, scene.helpers.length);
+    else {
+      this.skin = element('i', undefined, 'skin');
+      node.append(element('i', undefined, 'shade'), this.skin);
+    }
     this.pose('idle').face(look);
   }
   draw() {
@@ -124,39 +227,59 @@ class Helper extends Actor {
   frame(name) {
     const i = POSES.indexOf(name);
     if (i < 0) throw Error('Unknown pose ' + name);
-    this.skin.style.setProperty('--c', i % 4);
-    this.skin.style.setProperty('--r', Math.floor(i / 4));
+    this.skin?.style.setProperty('--c', i % 4);
+    this.skin?.style.setProperty('--r', Math.floor(i / 4));
   }
   pose(name) {
     this.mood = name;
     this.frame(name);
+    if (this.puppet) this.puppet.mood = name;
     return this;
   }
   face(way) {
     this.flip = way === 'left' ? -1 : 1;
+    if (this.puppet) this.puppet.way = this.flip;
     this.draw();
     return this;
   }
   lift(height) {
-    this.skin.style.translate = `0 ${Math.round(-height * 100) / 100}cqw`;
+    if (this.puppet) {
+      if (this.up > 0 && height <= 0) this.puppet.land(3.2);
+      this.up = height;
+    } else this.skin.style.translate = `0 ${Math.round(-height * 100) / 100}cqw`;
   }
   blink(time) {
-    if (this.mood === 'idle') this.frame((time + this.offset) % 3100 < 130 ? 'blink' : 'idle');
+    if (this.skin && this.mood === 'idle') this.frame((time + this.offset) % 3100 < 130 ? 'blink' : 'idle');
   }
   async walk(x, y = this.y, pace = 34) {
-    const from = {x: this.x, y: this.y};
-    const ms = Math.max(480, Math.hypot(x - from.x, y - from.y) * pace);
+    const from = {x: this.x, y: this.y}, {puppet} = this, way = Math.hypot(x - from.x, y - from.y);
+    if (way < 1) return;
+    const ms = Math.max(480, way * pace);
     this.mood = 'walk';
+    this.stand = undefined;
     this.face(x < from.x ? 'left' : 'right');
-    await this.scene.tween(ms, p => {
-      this.x = from.x + (x - from.x) * p;
-      this.y = from.y + (y - from.y) * p;
-      const step = p * ms / 150;
-      this.frame(Math.floor(step) % 2 ? 'walk-b' : 'walk-a');
-      this.lift(Math.abs(Math.sin(step * Math.PI)) * 1.1);
-      this.draw();
-    }, curves.line);
-    this.lift(0);
+    if (puppet) {
+      const going = plus(ground(x, tread(y)), ground(from.x, tread(from.y)), -1), far = Math.hypot(...going);
+      Object.assign(puppet, {mood: 'walk', going: unit(going)});
+      let last = 0;
+      await this.scene.tween(ms, p => {
+        this.x = from.x + (x - from.x) * p;
+        this.y = from.y + (y - from.y) * p;
+        puppet.steps += (p - last) * far / STRIDE / this.size;
+        last = p;
+        this.draw();
+      }, curves.stroll);
+    } else {
+      await this.scene.tween(ms, p => {
+        this.x = from.x + (x - from.x) * p;
+        this.y = from.y + (y - from.y) * p;
+        const step = p * ms / 150;
+        this.frame(Math.floor(step) % 2 ? 'walk-b' : 'walk-a');
+        this.lift(Math.abs(Math.sin(step * Math.PI)) * 1.1);
+        this.draw();
+      }, curves.line);
+      this.lift(0);
+    }
     this.pose('idle');
   }
   async hop(times = 1, height = 3.4) {
@@ -164,20 +287,39 @@ class Helper extends Actor {
     this.lift(0);
   }
   async work(ms = 900) {
+    const {puppet, scene} = this, hits = Math.max(1, Math.round(ms / 420));
     this.mood = 'build';
-    await this.scene.tween(ms, p => this.frame(Math.floor(p * ms / 170) % 2 ? 'build-b' : 'build-a'), curves.line);
+    if (puppet) Object.assign(puppet, {mood: 'build', peg: 1, next: 1, blow: 0});
+    let done = 0;
+    await scene.tween(ms, p => {
+      if (!puppet) return this.frame(Math.floor(p * ms / 170) % 2 ? 'build-b' : 'build-a');
+      const u = p * hits % 1, hit = Math.floor(p * hits + .4);
+      // Up slowly, down fast, and a short rest on the peg.
+      puppet.blow = u < .45 ? 1 - curves.both(u / .45) : u < .6 ? ((u - .45) / .15) ** 2 : 1;
+      if (u >= .45) puppet.next = 1 - Math.ceil(p * hits) / hits;
+      if (hit > done) {
+        done = hit;
+        puppet.peg = puppet.next;
+        puppet.land(1.1);
+        scene.burst(puppet.anvil, 4, ['maple', 'honey'], .9);
+      }
+    }, curves.line);
     this.pose('idle');
   }
-  async leap(x, y, height = 9) {
-    const from = {x: this.x, y: this.y};
+  // Jump onto a toy.
+  async leap(toy, side = 0) {
+    const from = {x: this.x, y: this.y}, x = toy.x + side * .87 * toy.wide, y = toy.y - .83 * toy.wide;
+    const start = this.puppet && this.spot(), end = start && toy.top(side);
     this.face(x < from.x ? 'left' : 'right');
     this.pose('cheer');
     await this.scene.tween(560, p => {
-      this.x = from.x + (x - from.x) * p;
-      this.y = from.y + (y - from.y) * p;
-      this.lift(Math.sin(p * Math.PI) * height);
+      this.x = mix(from.x, x, p);
+      this.y = mix(from.y, y, p);
+      if (end) this.stand = plus(start, plus(end, start, -1), p);
+      this.lift(Math.sin(p * Math.PI) * 9);
       this.draw();
     }, curves.line);
+    this.lift(0);
     this.pose('idle');
   }
   async cheer(times = 2) {
@@ -187,16 +329,35 @@ class Helper extends Actor {
   // Jump up to something and press it. The raised hand sits half a body ahead and two thirds up.
   async press([x, y], action) {
     const way = x < this.x ? -1 : 1;
-    const spot = x - way * .49 * this.h;
-    if (Math.abs(spot - this.x) > 1) await this.walk(spot);
+    await this.walk(x - way * .49 * this.h);
     this.face(way < 0 ? 'left' : 'right');
     const height = Math.max(1.5, this.y - .675 * this.h - y);
+    this.scene.focus = this.goal = [x, y];
     this.pose('tap');
     await this.scene.tween(230, p => this.lift(p * height));
+    // The hand lets go as soon as the body starts to fall.
+    this.goal = undefined;
     const done = Promise.all([action?.(), this.scene.touch(x, y)]);
     await this.scene.tween(230, p => this.lift((1 - p) * height), p => p ** 2);
+    this.lift(0);
     await done;
     this.pose('idle');
+  }
+  get size() {
+    return this.h / 22.3;
+  }
+  // Its feet, in the workshop. The board measures from the bottom of the old pictures.
+  spot() {
+    if (this.stand) return this.stand;
+    return ground(this.x, tread(this.y) - .076 * this.h);
+  }
+  parts() {
+    const {puppet, size} = this, spot = this.spot(), up = (this.up || 0) / VIEW.unit;
+    const [x, y] = this.scene.focus || [];
+    puppet.focus = this.scene.focus && [(x - this.x) / 10, (this.y - .62 * this.h - y) / 10];
+    puppet.reaching = this.goal;
+    if (this.goal) puppet.reach(hang(...this.goal, spot[1] - .5), plus(spot, [0, 0, up]), size);
+    return puppet.parts(plus(spot, [0, 0, up]), size);
   }
 }
 
@@ -208,7 +369,7 @@ class List extends Actor {
     super(scene, node, {w, ...place});
     this.compact = compact;
     if (!compact) {
-      const clip = sprite('clip');
+      const clip = icon('clip');
       clip.classList.add('clip');
       node.append(clip);
     }
@@ -244,7 +405,7 @@ class List extends Actor {
   }
   // Where a row's checkbox is, so a helper can press it.
   spot(i) {
-    return this.compact ? [this.x + 5.6 + 8.4 * i, this.y + 18.5] : [this.x + 5.4, this.y + 15.4 + 7.7 * i];
+    return this.compact ? [this.x + 6.6 + 8.4 * i, this.y + 18.1] : [this.x + 5.35, this.y + 15.28 + 7.4 * i];
   }
   // Put the rows up one by one.
   async build(pace = 260) {
@@ -280,16 +441,14 @@ class List extends Actor {
 // One scene, on its own layer. Leaving a scene drops the layer, so nothing it had pending can touch the next one.
 class Scene {
   constructor(layer, story) {
-    this.layer = layer;
-    this.tweens = new Set();
-    this.helpers = [];
-    this.seals = [];
-    this.time = 0;
-    this.instant = true;
+    Object.assign(this, {layer, tweens: new Set(), helpers: [], toys: [], tags: [], seals: [], bits: [], time: 0, instant: true});
+    [this.floor, this.back, this.cast, this.front] = [['canvas', 'floor'], ['div', 'back'], ['canvas', 'cast'], ['div', 'front']]
+      .map(([tag, name]) => element(tag, undefined, name));
+    layer.append(this.floor, this.back, this.cast, this.front);
     this.wires = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.wires.setAttribute('viewBox', '0 0 100 75');
     this.wires.classList.add('wires');
-    layer.append(this.wires);
+    this.back.append(this.wires);
     this.beats = story(this);
   }
   tween(ms, step, curve = curves.out) {
@@ -312,16 +471,58 @@ class Scene {
       this.tweens.delete(tween);
       tween.done();
     }
-    for (const helper of this.helpers) helper.blink(this.time);
+    for (const helper of this.helpers) {
+      helper.blink(this.time);
+      const {puppet} = helper;
+      if (!puppet) continue;
+      puppet.life += (Number(this.lively) - puppet.life) * Math.min(1, ms / 350);
+      puppet.tick(ms);
+    }
+    // Chips fly, bounce once or twice and are gone.
+    const dt = ms / 1000;
+    this.bits = this.bits.filter(bit => (bit.left -= dt) > 0);
+    for (const bit of this.bits) {
+      bit.speed[2] -= 9 * dt;
+      bit.at = plus(bit.at, bit.speed, dt);
+      if (bit.at[2] < .03 && bit.speed[2] < 0) Object.assign(bit, {at: [bit.at[0], bit.at[1], .03], speed: [bit.speed[0] * .5, bit.speed[1] * .5, -bit.speed[2] * .35], twist: bit.twist * .5});
+      bit.angle += bit.twist * dt;
+    }
+  }
+  // A few chips jump out of a point.
+  burst(at, n, finishes, force = 1) {
+    if (this.instant || !workshop || !at) return;
+    for (let i = 0; i < n; i++) {
+      const a = (this.bits.length + i) * 2.4 + this.time, up = 1.6 + (i * 37 % 10) / 7;
+      this.bits.push({at: plus(at, [0, 0, .1]), speed: [Math.cos(a) * .9 * force, Math.sin(a) * .7 * force, up * force], angle: a * 50, twist: 500 - 90 * (i % 9), left: .55 + (i * 13 % 7) / 14, coat: finishes[i % finishes.length]});
+    }
+  }
+  // Every joint goes straight to its place, for a still picture.
+  settle() {
+    for (const {puppet} of this.helpers) puppet?.settle();
+  }
+  // Ask the workshop for a picture as wide as the stage looks on this screen.
+  paint({width, camera, night}) {
+    if (!workshop || !width) return;
+    const height = Math.round(width * .75), {cast, floor} = this;
+    if (cast.width !== width) {
+      Object.assign(cast, {width, height});
+      Object.assign(floor, {width, height: Math.round(height * FLOOR)});
+    }
+    for (const tag of this.tags) tag.follow(camera);
+    const actors = [...this.toys, ...this.helpers].filter(actor => actor.o > .02).map(actor => actor.parts()), blobs = [];
+    for (const actor of actors) {
+      if (actor.solid) for (const part of actor.parts) part.own = [blobs.length, blobs.length + actor.blobs.length];
+      blobs.push(...actor.blobs);
+    }
+    const chips = this.bits.map(({at, angle, coat, left}) => ({shape: CHIP, matrix: times(move(...at), spin('x', angle), spin('z', angle * .7), scale(Math.min(1, left * 5))), coat}));
+    workshop.draw({
+      parts: [...actors.flatMap(actor => actor.parts), ...chips], clear: actors.flatMap(actor => actor.clear), blobs,
+      table: TABLE, camera, width, height, night
+    }, cast.getContext('2d'), floor.getContext('2d'));
   }
   helper(tone, place) { return new Helper(this, tone, place); }
   list(place) { return new List(this, place); }
-  prop(name, {flat = false, ...place} = {}) {
-    const node = element('div', undefined, 'thing');
-    if (!flat) node.append(element('i', undefined, 'shade'));
-    node.append(sprite(name));
-    return new Actor(this, node, {w: 10, z: Math.round(place.y ?? 0), ...place});
-  }
+  prop(name, place) { return new Toy(this, name, place); }
   // Paper with an optional heading and picture. The body takes text or nodes.
   note(body, {title, picture, kind = '', ...place} = {}) {
     const node = element('div', undefined, ('note paper text ' + kind).trim());
@@ -348,6 +549,7 @@ class Scene {
     const actor = new Actor(this, element('span', text, 'chip text'), {z: 80, ...place});
     return tone ? actor.mark(tone) : actor;
   }
+  tag(toy, text, place) { return new Tag(this, toy, element('span', text, 'chip tag text'), place); }
   code(lines, {title, ...place} = {}) {
     const node = element('div', undefined, 'code paper text');
     if (title) node.append(element('b', title));

@@ -205,7 +205,7 @@ const scenes = {
     const amber = s.helper('amber', {x: 17, y: 65});
     const green = s.helper('green', {x: 45, y: 68, look: 'left'});
     const plain = s.bubble(t('Cuenta los que no has marcado.', 'Count the ones you haven’t checked.'), {x: 10, y: 11, w: 39, tail: 'right'});
-    const idea = s.prop('bulb', {x: 17, y: 41, w: 9, flat: true});
+    const idea = s.prop('bulb', {x: 17, y: 39, w: 9, flat: true});
     return [
       async () => {
         list.show('drop');
@@ -337,7 +337,6 @@ const scenes = {
         stored.mark('bad');
         counted.mark('ok');
         await Promise.all([s.verdict(false, {x: 44, y: 13}), s.verdict(true, {x: 92, y: 13})]);
-        await green.walk(47);
         green.pose('talk');
         await lesson.show();
         await amber.cheer(2);
@@ -381,9 +380,8 @@ const scenes = {
 
   reframe: s => {
     const ask = s.you(t('Ese botón que se prende y se apaga.', 'That button that goes on and off.'), {w: 46});
-    const green = s.helper('green', {x: 34, y: 67});
-    const off = s.prop('off', {x: 64, y: 66, w: 27, hidden: false});
-    const on = s.prop('on', {x: 64, y: 66, w: 27, z: 67});
+    const green = s.helper('green', {x: 34, y: 70});
+    const button = s.prop('off', {x: 65, y: 63, w: 27, hidden: false});
     const name = s.note(t('Conmutador', 'Toggle'), {title: t('En inglés, toggle', 'Also called a switch'), kind: 'name', x: 47, y: 24, w: 48});
     const better = s.you(t('Pon un conmutador en cada producto.', 'Put a toggle on every item.'), {w: 46});
     const rows = FOOD.slice(0, 3).map(([picture, text], i) => line(icon(picture), text, icon(i ? 'off' : 'on')));
@@ -391,7 +389,7 @@ const scenes = {
     return [
       async () => {
         await ask.show();
-        for (const o of [1, 0]) await green.press([54, 56], () => { on.o = o; on.draw(); });
+        for (const on of [1, 0]) await green.press([59, 55], () => button.flick(on));
       },
       async () => {
         green.pose('talk');
@@ -399,7 +397,7 @@ const scenes = {
         await s.wait(700);
       },
       async () => {
-        await Promise.all([ask.hide('rise'), name.hide('rise'), off.hide('drop')]);
+        await Promise.all([ask.hide('rise'), name.hide('rise'), button.hide('drop')]);
         await better.show();
         await Promise.all([green.work(1100), list.show('drop')]);
         await green.cheer(2);
@@ -439,14 +437,13 @@ const scenes = {
 
   'figure-it-out': s => {
     const big = s.prop('block-red', {x: 62, y: 66, w: 40, hidden: false});
-    const whole = s.chip(t('Lista de compras', 'Shopping list'), {x: 46, y: 47});
-    const green = s.helper('green', {x: 20, y: 67});
+    const whole = s.tag(big, t('Lista de compras', 'Shopping list'));
+    const green = s.helper('green', {x: 14, y: 67});
     const colors = ['block-green', 'block-amber', 'block-red'];
     const names = [t('1 Mostrar', '1 Show'), t('2 Contar', '2 Count'), t('3 Deshacer', '3 Undo')];
-    const spots = [[37, 69], [60, 62], [83, 55]];
-    const blocks = spots.map(([x, y], i) => s.prop(colors[i], {x, y, w: 23}));
-    const labels = spots.map(([x, y], i) => s.chip(names[i], {x: x - [9.4, 8.6, 10.4][i], y: y - 11}));
-    const flag = s.prop('flag', {x: 92, y: 36.5, w: 14, flat: true, z: 50});
+    const blocks = colors.map((color, i) => s.prop(color, {x: 37 + 23 * i, y: 69 - 7 * i, w: 23}));
+    const labels = blocks.map((block, i) => s.tag(block, names[i]));
+    const flag = s.prop('flag', {x: 92, y: 36.5, w: 14, flat: true, on: [blocks[2], .3], z: 50});
     return [
       async () => {
         await whole.show();
@@ -454,7 +451,7 @@ const scenes = {
         await s.wait(800);
       },
       async () => {
-        await green.walk(32);
+        await green.walk(26);
         await Promise.all([green.work(1000), big.shake(900)]);
         await Promise.all([big.hide('pop', 260), whole.hide('pop', 260)]);
         await Promise.all([green.walk(13), ...blocks.map((block, i) => s.wait(i * 120).then(() => block.show('drop')))]);
@@ -462,8 +459,8 @@ const scenes = {
       },
       async () => {
         await flag.show('drop');
-        for (const [i, [x, y]] of spots.entries()) {
-          await green.leap(x - i * 1.5, y - 19);
+        for (const [i, block] of blocks.entries()) {
+          await green.leap(block, i < 2 ? 0 : -.2);
           await labels[i].mark('ok').pulse();
         }
         await green.cheer(2);
@@ -561,19 +558,22 @@ const scenes = {
   architect: s => {
     const ask = s.you(t('Separa lo que veo, lo que cambia y lo que cuenta.', 'Separate what I see, what changes and what counts.'), {w: 55});
     const whole = s.prop('block-amber', {x: 57, y: 66, w: 38, hidden: false});
-    const name = s.chip(t('Todo junto', 'All in one'), {x: 47, y: 48});
-    const green = s.helper('green', {x: 24, y: 67});
-    const parts = [['block-green', t('Pantalla', 'Screen'), 33], ['block-amber', t('Lista', 'List'), 58], ['block-red', t('Contador', 'Counter'), 83]]
-      .map(([picture, text, x], i) => ({block: s.prop(picture, {x, y: 64, w: 21}), name: s.chip(text, {x: x - [8.6, 5.4, 9.2][i], y: 54})}));
-    const cables = [s.wire([33, 43], [57, 43], {bend: -.4, tone: 'ok'}), s.wire([59, 43], [83, 43], {bend: -.4, tone: 'ok'})];
-    const passes = [s.chip(t('toque', 'tap'), {x: 39.5, y: 27}), s.chip(t('productos', 'items'), {x: 62, y: 27})];
-    const fresh = s.prop('block-green', {x: 83, y: 64, w: 21, z: 65});
+    const name = s.tag(whole, t('Todo junto', 'All in one'));
+    const green = s.helper('green', {x: 21, y: 67});
+    const parts = [['block-green', t('Pantalla', 'Screen'), 36], ['block-amber', t('Lista', 'List'), 60], ['block-red', t('Contador', 'Counter'), 84]]
+      .map(([picture, text, x]) => {
+        const block = s.prop(picture, {x, y: 64, w: 21});
+        return {block, name: s.tag(block, text)};
+      });
+    const cables = [s.wire([36, 43], [59, 43], {bend: -.4, tone: 'ok'}), s.wire([61, 43], [84, 43], {bend: -.4, tone: 'ok'})];
+    const passes = [s.chip(t('toque', 'tap'), {x: 42, y: 27}), s.chip(t('productos', 'items'), {x: 63.5, y: 27})];
+    const fresh = s.prop('block-green', {x: 84, y: 64, w: 21, z: 65});
     return [
       async () => {
         await ask.show();
         await name.show();
         await Promise.all([green.work(900), whole.shake(800)]);
-        await Promise.all([whole.hide('pop', 240), name.hide('pop', 240), green.walk(12)]);
+        await Promise.all([whole.hide('pop', 240), name.hide('pop', 240), green.walk(11)]);
         await Promise.all(parts.map(({block}) => block.show('pop')));
         for (const part of parts) await part.name.show('pop', 220);
       },
@@ -916,11 +916,9 @@ const scenes = {
       async () => {
         for (const card of cases) await card.show('pop', 150);
         green.pose('look');
-        for (const [i, card] of cases.entries()) {
-          if (i % 4 === 0) await green.walk(12, 71, 6);
-          green.pose('look');
-          card.mark('ok');
-          await s.wait(190);
+        for (const card of cases) {
+          card.mark('ok').notice();
+          await s.wait(260);
         }
       },
       async () => {
@@ -1059,7 +1057,7 @@ const scenes = {
         await code.show();
         await s.wait(500);
         code.tone(0, 'bad');
-        await bug.to({x: 50, y: 24, s: .55}, 620);
+        await bug.to({x: 69, y: 23, s: .5}, 620);
       },
       async () => {
         await green.work(700);
@@ -1174,7 +1172,7 @@ const scenes = {
       async () => {
         await rule.show('drop');
         await list.show('drop');
-        await s.wait(400);
+        await s.wait(800);
         name.textContent = '';
         await rule.to({o: .5}, 600);
         green.pose('shrug');
@@ -1246,7 +1244,7 @@ const scenes = {
     const film = element('video');
     Object.assign(film, {playsInline: true, preload: 'metadata', src: `assets/media/compras${en ? '.en' : ''}.mp4`, poster: `assets/media/compras${en ? '.en' : ''}.webp`});
     film.setAttribute('aria-label', t('Resumen narrado de la lista de compras, con subtítulos', 'Narrated recap of the shopping list, with captions'));
-    const screen = s.note([film], {kind: 'film', x: 6, y: 5, w: 88, z: 80});
+    const screen = s.note([film], {kind: 'film', x: 14, y: 3.5, w: 72, z: 80});
     return [
       async () => {
         await ask.show();
@@ -1264,7 +1262,7 @@ const scenes = {
       },
       async () => {
         await Promise.all([frame.hide(), list.hide('pop')]);
-        await Promise.all([screen.show(), green.walk(82, 72)]);
+        await Promise.all([screen.show(), green.walk(80, 73)]);
         green.face('left').pose('point');
       }
     ];
@@ -1300,7 +1298,6 @@ const scenes = {
         }
       },
       async () => {
-        await green.walk(68);
         green.face('left');
         cards[1].mark('ok');
         await cup.show('drop');
@@ -1356,7 +1353,7 @@ const scenes = {
       [t('Tacha', 'Crosses out'), line(icon('bread'), element('s', t('Pan', 'Bread'))), milk()],
       [t('Cuenta', 'Counts'), milk(), line(t('Faltan', 'Left'), element('em', '2'))]
     ].map(([title, ...rows], i) => s.note(rows, {title: 'ABC'[i] + '. ' + title, kind: 'rows pairs', x: 3.5 + i * 32, y: 9, w: 29}));
-    const cup = s.prop('trophy', {x: 50, y: 41, w: 12, flat: true, z: 90});
+    const cup = s.prop('trophy', {x: 50, y: 41.5, w: 9.5, flat: true, z: 90});
     const best = s.note([line(icon('bread'), element('s', t('Pan', 'Bread'))), milk(), line(t('Faltan', 'Left'), element('em', '2'))], {title: t('B más el contador de C', 'B plus C’s counter'), kind: 'rows pairs', x: 29, y: 5, w: 42});
     return [
       async () => {
@@ -1420,9 +1417,9 @@ const scenes = {
     const night = new Actor(s, element('div', undefined, 'night'), {w: 100, z: 98});
     const day = s.chip(t('Ayer', 'Yesterday'), {x: 5, y: 5, z: 99, tone: 'hot'});
     const list = s.list({x: 57, y: 13, items: [0, 1]});
-    const green = s.helper('green', {x: 38, y: 67});
+    const green = s.helper('green', {x: 38, y: 67, h: 21});
     const clues = [[t('Nota', 'Note'), t('Falta agregar manzanas.', 'Apples still to add.')], [t('Cambio', 'Change'), t('Ya se puede marcar.', 'Checking works.')], [t('Decisión', 'Decision'), t('Tachar, no ocultar.', 'Cross out, don’t hide.')]]
-      .map(([title, text], i) => s.note(text, {title, kind: 'slip', x: 4, y: 13 + i * 11.8, w: 48}));
+      .map(([title, text], i) => s.note(text, {title, kind: 'slip', x: 4, y: 12.2 + i * 11.8, w: 48}));
     return [
       async () => {
         await Promise.all([list.show('drop'), day.show()]);

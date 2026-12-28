@@ -20,7 +20,7 @@
    "id": "home",
    "layer": "site",
    "name": "Portada",
-   "tech": "HTML y JavaScript",
+   "tech": "HTML, JavaScript y WebGL",
    "role": "Muestra con animaciones qué hace cada comando",
    "state": "done",
    "purpose": "Muestra qué hace el Playbook antes de instalarlo.",
@@ -28,7 +28,10 @@
    "does_not": ["No guarda frases ni reglas personales"],
    "evidence": [
     {"claim": "Anima un ejemplo para cada uno de los 36 comandos y las cuatro habilidades propias", "code": "scenes.js#const scenes", "test": "scripts/prueba_portada.py#def check_scenes"},
+    {"claim": "Dibuja los muñecos en 3D mientras se mueven y se detiene cuando todo está quieto", "code": "workshop.js#class Workshop", "test": "scripts/prueba_portada.py#def check_drawing"},
+    {"claim": "Sin tarjeta gráfica, cuenta los mismos ejemplos con imágenes", "code": "stage.js#function sprite", "test": "scripts/prueba_portada.py#def check_poses"},
     {"claim": "Cada animación se puede pausar, repetir y ver paso a paso", "code": "explore.js#class Player", "test": "scripts/prueba_portada.py#def check_player"},
+    {"claim": "La mesa gira cuando la arrastras y vuelve sola a su lugar", "code": "explore.js#hold()", "test": "scripts/prueba_portada.py#def check_turn"},
     {"claim": "Agrupa las tareas en seis categorías", "code": "explore.js#function setupExplorer", "test": "scripts/prueba_portada.py#def check_explorer"},
     {"claim": "Busca ejemplos en español e inglés", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
     {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-27: catalog.py --check pasa con 36 comandos"}

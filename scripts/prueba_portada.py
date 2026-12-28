@@ -14,14 +14,39 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAY = "slug => { visit(slug); player.play(); }"
 
 # Watch a scene without waiting for it: the clock advances by hand.
-# Returns the texts that leave before anyone can read them and the cards that stretch in plain sight.
+# Returns the texts that leave before anyone can read them, the cards that stretch in plain sight,
+# the helpers that walk in place and the hands that press beside their target.
 WATCH = """async stage => {
-  const {player} = document.querySelector(stage);
-  const shown = new Map(), widths = new Map(), faults = new Set();
+  const {player} = document.querySelector(stage), frame = player.stage.getBoundingClientRect();
+  const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), rings = new Set(), faults = new Set();
+  const middle = el => {
+    const box = el.getBoundingClientRect();
+    return [(box.left + box.width / 2 - frame.left) / frame.width * 100, (box.top + box.height / 2 - frame.top) / frame.width * 100];
+  };
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > .6;
   for (let n = 0; player.state === 'playing'; n++) {
     if (n > 1200) throw Error('La escena no termina');
     player.scene.tick(50);
+    player.lean(.05);
     for (let i = 0; i < 12; i++) await null;
+    const {matrix} = new Camera(player.view?.yaw, player.view?.pitch), hands = [];
+    for (const helper of player.scene.helpers) {
+      const place = [helper.mood, helper.x, helper.y].join();
+      if (helper.mood === 'walk' && places.get(helper) === place) faults.add('camina sin avanzar');
+      places.set(helper, place);
+      for (const {shape, matrix: at} of workshop ? helper.parts().parts : []) if (shape === PALM && helper.mood === 'tap') {
+        const [x, y, , w] = times(matrix, at).slice(12);
+        hands.push([50 + 50 * x / w, 37.5 - 37.5 * y / w]);
+      }
+    }
+    const boxes = [...player.stage.querySelectorAll('input')], pressed = boxes.filter(box => box.checked !== (marks.get(box) ?? box.checked));
+    for (const box of boxes) marks.set(box, box.checked);
+    // A ring marks every press. The hand of whoever presses is there, and so is the box that changes.
+    for (const ring of [...player.stage.querySelectorAll('.touch')].filter(ring => !rings.has(ring))) {
+      rings.add(ring);
+      if (pressed.length && pressed.every(box => far(middle(box), middle(ring)))) faults.add('aprieta al lado de la casilla');
+      if (hands.length && hands.every(hand => far(hand, middle(ring)))) faults.add('la mano no llega a lo que aprieta');
+    }
     for (const el of player.stage.querySelectorAll('.text.actor')) {
       if (Number(el.style.opacity) > .7) shown.set(el, (shown.get(el) || 0) + 50);
       else if (shown.has(el)) {
@@ -35,10 +60,11 @@ WATCH = """async stage => {
       widths.set(el, el.offsetWidth);
     }
   }
+  player.paint();
   return [...faults];
 }"""
 
-# Text that leaves the stage, is cut, is too small, or lands on other text. Nobody stands on the replay button either.
+# Text that leaves the stage, is cut, is too small, or lands on other text. No drawing covers the text or the replay button.
 LAYOUT = """selector => {
   const stage = document.querySelector(selector);
   const frame = stage.getBoundingClientRect();
@@ -74,8 +100,74 @@ LAYOUT = """selector => {
     if (Number(actor.style.opacity) && w > 0 && h > 0 && w * h > .25 * button.width * button.height)
       faults.push('queda sobre el botón: ' + actor.className);
   }
+  if (!workshop) return faults;
+  // What the workshop draws has no boxes, so its pixels are measured.
+  const {cast, back} = stage.player.scene, k = cast.width / frame.width, ink = cast.getContext('2d');
+  const drawn = box => {
+    const [x, y, w, h] = [box.left - frame.left, box.top - frame.top, box.width, box.height].map(v => Math.round(v * k));
+    return w < 2 || h < 2 ? 0 : ink.getImageData(x, y, w, h).data.filter((v, i) => i % 4 === 3 && v > 100).length / w / h;
+  };
+  if (button && drawn(button) > .25) faults.push('dibujo sobre el botón');
+  for (const el of seen.filter(el => back.contains(el))) {
+    const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      if (getComputedStyle(words.currentNode.parentElement).opacity < .4) continue;
+      const range = document.createRange();
+      range.selectNodeContents(words.currentNode);
+      for (const {left, top, width, height} of range.getClientRects())
+        if (drawn({left, top: top + height * .15, width, height: height * .7}) > .03) faults.push('dibujo sobre el texto: ' + words.currentNode.textContent.trim());
+    }
+  }
   return faults;
 }"""
+
+# How much of a stage has actors drawn on it, and a number that changes with the drawing.
+INK = """selector => {
+  const {cast} = document.querySelector(selector).player.scene;
+  const {data} = cast.getContext('2d').getImageData(0, 0, cast.width, cast.height);
+  let share = 0, print = 7;
+  for (let i = 3; i < data.length; i += 4) {
+    share += data[i] > 100;
+    print = (print * 31 + data[i - 2] * data[i]) % 1000003;
+  }
+  return {share: share / cast.width / cast.height, print};
+}"""
+
+# Every small picture is there, on the goals and on the cards.
+ICONS = """document.querySelectorAll('#goals .prop').length === 6 && [...document.querySelectorAll('#goals canvas, #stage canvas.prop')].every(canvas =>
+  canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v))"""
+
+# The same page on a computer without a graphics card.
+NO_CARD = """(() => {
+  const {getContext} = HTMLCanvasElement.prototype;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return kind === 'webgl2' ? null : getContext.call(this, kind, ...more); };
+})()"""
+
+# Graphics cards need a moment to learn the shaders. Some say when they are done. Asking the others too soon freezes the page.
+# This one also leaves and comes back in the meantime.
+SLOW_CARD = """tells => {
+  const card = WebGL2RenderingContext.prototype, {getExtension, getProgramParameter} = card;
+  card.getExtension = function (name) {
+    return name.includes('shader_compile') ? tells ? {COMPLETION_STATUS_KHR: 1} : null : getExtension.call(this, name);
+  };
+  card.getProgramParameter = function (program, name) {
+    window.asked = (window.asked || 0) + 1;
+    if (name === 1) return Boolean(window.learned);
+    window.frozen ||= !(tells ? window.learned : document.querySelector('#title').textContent);
+    return getProgramParameter.call(this, program, name);
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const away = workshop.gl.getExtension('WEBGL_lose_context');
+    away.loseContext();
+    setTimeout(() => away.restoreContext(), 20);
+  });
+}"""
+
+# A card that opens and then cannot learn the shaders.
+BROKEN_CARD = """(() => {
+  const {shaderSource} = WebGL2RenderingContext.prototype;
+  WebGL2RenderingContext.prototype.shaderSource = function (shader, source) { shaderSource.call(this, shader, source.replace('main', 'oops main')); };
+})()"""
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -202,7 +294,203 @@ def check_scenes(page, lang):
 
 
 def check_motion(page):
-    """Helpers move their feet when they walk and swing a hammer when they work."""
+    """Each foot stays where it lands while the body passes over it, and the mallet drives the peg into its log."""
+    page.evaluate(PLAY, "tdd")
+    seen = page.evaluate("""async () => {
+      const seen = {way: 0, slip: 0, steps: [0, 0], floating: 0, blows: 0, touch: 9, pegs: []}, last = new Map();
+      const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      while (player.state === 'playing') {
+        player.scene.tick(20);
+        for (let i = 0; i < 12; i++) await null;
+        for (const helper of player.scene.helpers) {
+          const {parts} = helper.parts(), at = shape => parts.filter(part => part.shape === shape).map(part => place(part.matrix, shape === PEG ? [0, 0, 0] : [0, 0, shape === FOOT ? 0 : .54]).map(v => v / helper.size));
+          const now = {mood: helper.mood, body: helper.spot().map(v => v / helper.size), feet: at(FOOT)}, old = last.get(helper);
+          last.set(helper, now);
+          if (now.mood === 'walk' && old?.mood === 'walk') {
+            const down = Number(now.feet[1][2] < now.feet[0][2]);
+            seen.way += apart(now.body, old.body);
+            seen.slip += apart(now.feet[down], old.feet[down]);
+            seen.steps = seen.steps.map((high, i) => Math.max(high, now.feet[i][2]));
+            seen.floating = Math.max(seen.floating, now.feet[down][2]);
+          }
+          if (now.mood !== 'build') continue;
+          const [mallet] = at(MALLET.get(helper.puppet.way)), [peg] = at(PEG);
+          if (!mallet) continue;
+          seen.touch = Math.min(seen.touch, mallet[2] - peg[2]);
+          now.high = old?.high && mallet[2] > .9 || mallet[2] > 1.6;
+          if (now.high) seen.pegs.push(peg[2]);
+          seen.blows += Number(Boolean(old?.high && !now.high));
+        }
+      }
+      return seen;
+    }""")
+    assert seen["way"] > 5 and seen["slip"] < .35 * seen["way"], seen
+    assert min(seen["steps"]) > .28 and seen["floating"] < .2, seen
+    assert seen["blows"] >= 3 and .1 < seen["touch"] < .3 and seen["pegs"][-1] < max(seen["pegs"]) - .1, seen
+
+
+def check_drawing(page, quiet):
+    """The actors are drawn live while something moves or the light changes, and not at all once everything is still."""
+    page.locator("#stage").scroll_into_view_if_needed()
+    changed = f"print => ({INK})('#stage').print !== print"
+    assert abs(page.evaluate("() => { visit('atlas'); visit('bro'); return player.view.yaw; }")) == (0 if quiet else 24)
+    page.evaluate(PLAY, "tdd")
+    for _ in range(2):
+        before = page.evaluate(INK, "#stage")
+        assert .02 < before["share"] < .5, before
+        page.wait_for_function(changed, arg=before["print"])
+    assert page.evaluate("[...document.querySelectorAll('.stage canvas')].every(canvas => canvas.ariaHidden === 'true')")
+    page.evaluate("() => player.show()")
+    page.wait_for_function("!player.busy && !player.frame")
+    still = page.evaluate(INK, "#stage")["print"]
+    page.locator("[data-theme-toggle]").click()
+    page.wait_for_function(changed, arg=still)
+    page.locator("[data-theme-toggle]").click()
+    page.wait_for_function(f"print => ({INK})('#stage').print === print", arg=still)
+
+
+def check_goals(page, quiet):
+    """The toy of a goal turns around once when the pointer arrives, and ends as it was."""
+    toy = """() => document.querySelector('#goals button:nth-child(5) canvas').getContext('2d').getImageData(0, 0, 128, 128).data.reduce((a, v, i) => (a * 31 + v * i) % 1000003, 7)"""
+    page.locator("#goals").scroll_into_view_if_needed()
+    page.mouse.move(2, 2)
+    still = page.evaluate(toy)
+    page.locator("#goals button").nth(4).hover()
+    if quiet:
+        page.wait_for_timeout(200)
+        assert page.evaluate(toy) == still
+        return
+    page.wait_for_function(f"still => ({toy})() !== still", arg=still)
+    page.wait_for_function(f"still => ({toy})() === still", arg=still)
+
+
+def check_turn(page, quiet):
+    """The table turns with its cards under the reader's hand, and comes back. The helpers notice the reader."""
+    page.evaluate("async () => { visit('poteto-mode'); await player.show(); }")
+    page.locator("#stage").scroll_into_view_if_needed()
+    board = page.locator("#stage").bounding_box()
+    spot = lambda x, y: (board["x"] + board["width"] * x / 100, board["y"] + board["width"] * y / 100)
+    page.mouse.move(*spot(15, 45))
+    page.mouse.down()
+    page.mouse.move(*spot(60, 45), steps=5)
+    page.wait_for_function("player.view.yaw > 25")
+    gap = page.evaluate("""() => {
+      player.lean(0);
+      const {view, stage, scene} = player, frame = stage.getBoundingClientRect(), {matrix} = new Camera(view.yaw, view.pitch);
+      return Math.max(...[[10, 10], [90, 10], [50, 40], [10, 60], [90, 60]].map(([x, y]) => {
+        const card = element('i');
+        card.style.cssText = `position: absolute; left: ${x}cqw; top: ${y}cqw`;
+        scene.back.append(card);
+        const box = card.getBoundingClientRect();
+        card.remove();
+        const [a, b, , w] = times(matrix, move(...plus(pin(x, y), [0, .3, 0]))).slice(12);
+        return Math.hypot((box.left - frame.left) / frame.width * 100 - 50 - 50 * a / w, (box.top - frame.top) / frame.width * 100 - 37.5 + 37.5 * b / w);
+      }));
+    }""")
+    assert gap < .3, gap
+    page.mouse.up()
+    assert page.evaluate("player.view.aim[0]") == 0
+    # A press that ends outside does not leave the table stuck to the pointer.
+    page.mouse.move(*spot(15, 45))
+    page.mouse.down()
+    page.mouse.move(*spot(15, -4))
+    page.mouse.up()
+    page.mouse.move(*spot(60, 45), steps=3)
+    assert abs(page.evaluate("player.view.aim[0]")) < 5
+    page.mouse.move(*spot(60, -4))
+    page.wait_for_function("!player.busy && !player.frame")
+    assert page.evaluate("player.view.yaw === 0 && player.scene.back.style.transform === 'none'")
+    if quiet:
+        return
+    for x, way in [(98, 1), (2, -1), (98, 1)]:
+        page.mouse.move(*spot(x, 45))
+        page.wait_for_function("way => way * player.scene.helpers[0].puppet.now.look > 5", arg=way)
+    page.mouse.click(*spot(*page.evaluate("(({x, y, h}) => [x, y - h / 2])(player.scene.helpers[0])")))
+    page.wait_for_function("player.scene.helpers[0].up > 1")
+
+
+def check_pace(page):
+    """A slow computer gets a smaller drawing, or none. A screen that only slows down to save battery keeps the full one."""
+    slow, slower, stuck, saving = page.evaluate("""() => [size => 60 * size ** 2, size => 400 * size ** 2, () => 120, () => 33].map(time => {
+      const pace = new Pace();
+      for (let i = 0; i < 300 && pace.size; i++) pace.frame(time(pace.size));
+      return pace.size;
+    })""")
+    assert 0 < slow < 1 and slower == stuck == 0 and saving == 1, (slow, slower, stuck, saving)
+
+
+def check_slow_card(browser, base):
+    """The page is ready at once. The story waits for its actors, and then nothing is missing."""
+    for tells in ("true", "false"):
+        page = browser.new_page(viewport={"width": 1280, "height": 844}, locale="es")
+        page.set_default_timeout(8000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(f"({SLOW_CARD})({tells})")
+        page.goto(base + "/index.html")
+        expect(page.locator("#title")).not_to_be_empty()
+        if tells == "true":
+            page.wait_for_timeout(200)
+            assert page.evaluate(INK, "#stage")["share"] == 0 and page.evaluate("player.scene.time") == 0
+            page.evaluate("() => { learned = true; }")
+        page.wait_for_function(f"player.scene.time > 0 && ({INK})('#stage').share > .02")
+        assert not page.evaluate("window.frozen") and not errors, (tells, errors)
+        # Once it has learned, nobody asks again.
+        asked = page.evaluate("asked")
+        page.evaluate(WATCH, "#stage")
+        page.wait_for_function(ICONS)
+        page.wait_for_timeout(100)
+        assert page.evaluate("asked") == asked, tells
+        page.close()
+
+
+def check_fallback(browser, base):
+    """When the card cannot draw, or is hopelessly slow, the pictures take over and the story goes on."""
+    for broken in (True, False):
+        page = browser.new_page(viewport={"width": 1280, "height": 844}, locale="es")
+        page.set_default_timeout(8000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        if broken:
+            page.add_init_script(BROKEN_CARD)
+        page.goto(base + "/index.html")
+        page.wait_for_function("workshop?.ready !== false")
+        if not broken:
+            page.evaluate("() => { Object.assign(pace, {size: .5, frames: Array(29).fill(100)}); }")
+        page.wait_for_function("!workshop && player.scene.time > 400")
+        assert page.evaluate("[...players].every(({stage}) => stage.matches('.flat:not(.live)'))")
+        expect(page.locator("#hint span")).to_have_count(0)
+        expect(page.locator("#goals i.prop")).to_have_count(6)
+        assert not page.evaluate(WATCH, "#stage") and not page.evaluate(LAYOUT, "#stage")
+        assert page.locator("#stage .helper .skin").count() == page.locator("#stage .helper").count() > 0
+        board = page.locator("#stage").bounding_box()
+        page.mouse.move(board["x"] + 90, board["y"] + 200)
+        page.mouse.down()
+        page.mouse.move(board["x"] + 300, board["y"] + 200, steps=3)
+        page.mouse.up()
+        assert not page.evaluate("player.scene.back.style.transform")
+        page.evaluate("() => { player.scene.helpers[0].pose('idle'); }")
+        page.locator("#stage input").first.click()
+        assert page.evaluate("player.scene.helpers[0].mood") == "idle"
+        assert not errors, errors
+        page.close()
+
+
+def check_return(page):
+    """If the system takes the graphics card away for a moment, nothing is left blank when it comes back."""
+    card = page.evaluate_handle("workshop.gl.getExtension('WEBGL_lose_context')")
+    card.evaluate("card => card.loseContext()")
+    page.wait_for_function("workshop.gl.isContextLost()")
+    page.wait_for_timeout(50)
+    page.evaluate("async () => { workshop.pictures.clear(); visit('recall'); await player.show(); }")
+    assert page.evaluate(INK, "#stage")["share"] == 0
+    card.evaluate("card => card.restoreContext()")
+    page.wait_for_function(f"({INK})('#stage').share > .02")
+    page.wait_for_function(ICONS)
+
+
+def check_poses(page):
+    """Without a graphics card, helpers still move their feet when they walk and swing a hammer when they work."""
     page.evaluate(PLAY, "pstack-swarm")
     frames = page.evaluate("""async () => {
       const seen = new Set();
@@ -392,19 +680,24 @@ def check_old_links(page, base, lang):
         expect(page.locator("#" + anchor)).to_be_in_viewport()
 
 
-def check(browser, base, lang, width, scheme):
+def check(browser, base, lang, width, scheme, live):
     quiet = scheme == "dark"
     context = browser.new_context(viewport={"width": width, "height": 844}, color_scheme=scheme,
                                   locale=lang, reduced_motion="reduce" if quiet else "no-preference")
     context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+    if not live:
+        context.add_init_script(NO_CARD)
     page = context.new_page()
     page.set_default_timeout(8000)
-    errors = []
+    errors, pictures = [], set()
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    # Browsers report a wrong order to the graphics card as a mere warning.
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" or "WebGL" in m.text else None)
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on("request", lambda r: errors.append(r.url) if not r.url.startswith((base + "/", "data:")) else None)
+    page.on("request", lambda r: pictures.add(Path(r.url).stem) if "/assets/stage/" in r.url else None)
     page.goto(base + "/index.html")
+    page.wait_for_function("workshop?.ready !== false")
     expect(page.locator("html")).to_have_attribute("lang", lang)
     expect(page.locator("html")).to_have_css("color-scheme", "light")
     expect(page.locator("#stage")).to_have_attribute("data-scene", "poteto-mode")
@@ -420,10 +713,20 @@ def check(browser, base, lang, width, scheme):
         page.locator("#steps button").first.click()
         expect(page.locator("#steps button").first).to_have_attribute("aria-current", "step")
 
+    page.wait_for_function(ICONS)
+    # A busy test machine must not change the size of the drawings.
+    page.evaluate("() => { pace.frame = () => false; }")
     check_explorer(page, lang)
     check_scenes(page, lang)
-    check_motion(page)
-    check_props(page)
+    if live:
+        check_motion(page)
+        check_drawing(page, quiet)
+        check_goals(page, quiet)
+        check_turn(page, quiet)
+        check_pace(page)
+    else:
+        check_poses(page)
+        check_props(page)
     if not quiet:
         check_player(page, lang)
     check_hands_on(page, lang)
@@ -444,15 +747,22 @@ def check(browser, base, lang, width, scheme):
     expect(page.locator("html")).to_have_attribute("lang", "es" if lang == "en" else "en")
     if width == 1280 and not quiet:
         check_old_links(page, base, lang)
+    if live:
+        check_return(page)
     context.close()
     assert not errors, errors
+    # Live actors need no pictures.
+    assert pictures == (set() if live else {"table", "props", "helper-green", "helper-amber", "helper-red"}), pictures
     if lang == "es" and not quiet:
         check_opening(browser, base, width)
-    return f"OK {lang} {width} {scheme}"
+        if live and width == 1280:
+            check_slow_card(browser, base)
+            check_fallback(browser, base)
+    return f"OK {lang} {width} {scheme} {'live' if live else 'pictures'}"
 
 
 def run(case, base=None):
-    """One process per case keeps the eight combinations independent."""
+    """One process per case keeps the combinations independent."""
     with sync_playwright() as api:
         browser = api.chromium.launch(channel="chrome")
         try:
@@ -471,7 +781,7 @@ def run(case, base=None):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O to enable all checks.")
-    cases = list(product(("es", "en"), (390, 1280), ("light", "dark")))
+    cases = [*product(("es", "en"), (390, 1280), ("light", "dark"), (True,)), ("es", 390, "light", False), ("en", 1280, "dark", False)]
     with ProcessPoolExecutor(4) as pool:
         for line in pool.map(run, cases):
             print(line, flush=True)

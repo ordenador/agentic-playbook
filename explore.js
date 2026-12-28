@@ -1,28 +1,28 @@
 // Each category keeps related tasks together.
 const goals = [
   {
-    id: 'create', es: 'Crear', en: 'Build',
+    id: 'create', es: 'Crear', en: 'Build', toy: 'groceries',
     tasks: ['poteto-mode', 'make-bot-ui', 'visual-art-direction', 'automate-me', 'setup-pstack']
   },
   {
-    id: 'learn', es: 'Entender', en: 'Understand',
+    id: 'learn', es: 'Entender', en: 'Understand', toy: 'books',
     tasks: ['bro', 'how', 'why', 'teach', 'atlas', 'reframe', 'poteto-help']
   },
   {
-    id: 'plan', es: 'Planificar', en: 'Plan',
+    id: 'plan', es: 'Planificar', en: 'Plan', toy: 'sign',
     tasks: ['figure-it-out', 'pstack-swarm', 'statechart', 'architect', 'in-your-own-words', 'blast-radius']
   },
   {
-    id: 'test', es: 'Probar', en: 'Test',
+    id: 'test', es: 'Probar', en: 'Test', toy: 'ok',
     tasks: ['tdd', 'interrogate', 'show-me-your-work', 'benchmark-checklist', 'create-verification-skill',
       'maintain-verification-skill', 'create-formal-verification-skill', 'maintain-formal-verification-skill']
   },
   {
-    id: 'improve', es: 'Mejorar', en: 'Improve',
+    id: 'improve', es: 'Mejorar', en: 'Improve', toy: 'gear',
     tasks: ['sharpen', 'unslop', 'correct', 'deslop', 'typescript-best-practices', 'no-comments', 'no-prose', 'reflect']
   },
   {
-    id: 'show', es: 'Mostrar', en: 'Show',
+    id: 'show', es: 'Mostrar', en: 'Show', toy: 'clapper',
     tasks: ['ketchup-video', 'narrate-qa', 'ketchup', 'arena', 'technical-writing', 'recall']
   }
 ];
@@ -41,15 +41,76 @@ const audience = new IntersectionObserver(entries => {
 const ICONS = {playing: 'M8 5v14M16 5v14', paused: 'M8 5l11 7-11 7z', done: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4'};
 const ACTIONS = {playing: t('Pausar', 'Pause'), paused: t('Seguir', 'Resume'), done: t('Repetir', 'Replay')};
 
+// The lamps go down with the page's dark mode.
+const theme = document.querySelector('meta[name="color-scheme"]');
+const players = new Set();
+new MutationObserver(() => { for (const player of players) player.paint(); }).observe(theme, {attributes: true});
+
+// Slow machines get a smaller drawing, never a slower one, and in the end none at all. A screen can also
+// slow down to save battery. There a smaller drawing does not help, so the size comes back.
+class Pace {
+  constructor() {
+    Object.assign(this, {size: 1, frames: []});
+  }
+  // Takes note of how long a frame took. Says whether the size has just changed.
+  frame(ms) {
+    const {size, frames, before} = this;
+    if (frames.push(ms) < 30) return false;
+    const now = frames.sort((a, b) => a - b)[15];
+    Object.assign(this, {frames: [], before: undefined});
+    if (before && now > .85 * before) Object.assign(this, {size: size + .25, tried: true});
+    else if (now > 22 && size > .5 && !this.tried) Object.assign(this, {size: size - .25, before: now});
+    else if (now > 50 && (size === .5 || this.tried)) this.size = 0;
+    return this.size !== size;
+  }
+}
+const pace = new Pace();
+
+// Every stage starts its step again when the workshop opens, and when it comes back after the system took
+// the graphics card. If the card cannot draw, or only very slowly, the pictures take over.
+function restage() {
+  if (workshop?.broken || !pace.size) workshop = null;
+  for (const player of players) player.dress();
+  document.querySelectorAll('#goals .prop').forEach((old, i) => old.replaceWith(icon(goals[i].toy)));
+}
+if (workshop) workshop.onReady = restage;
+restage();
+
+// The toy on a button turns around once.
+function twirl(button, name) {
+  const paper = button.querySelector('canvas')?.getContext('2d'), start = performance.now();
+  if (!paper || !workshop?.ready || calm.matches) return;
+  const step = now => {
+    const p = clamp((now - start) / 800);
+    workshop?.sketch(name, paper, 360 * curves.both(p));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // Plays one scene on a stage. The reader can pause it, or jump to the finished picture of any step.
 // With a button, the scene can be controlled. With hands, what is on stage can be used once the story ends.
 class Player {
   constructor(stage, slug, {button, hands = false, onChange = () => {}} = {}) {
-    Object.assign(this, {stage, slug, button, hands, onChange, step: 0, state: 'done'});
+    Object.assign(this, {stage, slug, button, hands, onChange, step: 0, state: 'done', restless: 0});
     stage.player = this;
+    players.add(this);
     button?.addEventListener('click', () => this.toggle());
     backstage.observe(stage);
     audience.observe(stage);
+    this.dress();
+    if (!workshop) return;
+    this.view = {yaw: 0, pitch: 0, speed: [0, 0], aim: [0, 0]};
+    new ResizeObserver(() => { this.width = 0; this.paint(); }).observe(stage.closest('.thumb') || stage);
+    if (button) this.hold();
+  }
+  // Get the stage ready for the workshop or for the pictures, and start the step again.
+  dress() {
+    const {stage, scene, state, step} = this;
+    stage.classList.toggle('live', Boolean(workshop));
+    stage.classList.toggle('flat', !workshop);
+    if (!workshop) this.view = undefined;
+    if (scene) state === 'playing' ? this.play(step) : this.show(step);
   }
   get ready() {
     return this.hands && this.state === 'done' && Boolean(examples[this.slug].hint);
@@ -66,6 +127,7 @@ class Player {
     Object.assign(this, {state, step});
     this.stage.dataset.state = state;
     this.scene.layer.inert = !this.ready;
+    this.scene.lively = state === 'playing';
     for (const video of this.scene.layer.querySelectorAll('video')) video.controls = this.ready;
     if (this.button) {
       this.button.setAttribute('aria-label', ACTIONS[state]);
@@ -83,13 +145,21 @@ class Player {
     this.stage.dataset.goal = goalOf(this.slug)?.id || 'plan';
     this.stage.replaceChildren(layer);
     for (const beat of scene.beats.slice(0, n)) await beat();
+    if (scene === this.scene) {
+      this.lean(0);
+      this.paint(true);
+    }
     return scene;
   }
-  load(slug, {play = !calm.matches} = {}) {
+  // The table can arrive turning, from one side or the other.
+  load(slug, {play = !calm.matches, swing = 0} = {}) {
     this.slug = slug;
+    if (play && this.view) this.view.yaw = swing;
     return play ? this.play() : this.show();
   }
+  // A still picture is seen from the front.
   async show(step = Infinity) {
+    if (this.view) Object.assign(this.view, {yaw: 0, pitch: 0, speed: [0, 0]});
     const scene = await this.open(step + 1);
     if (scene !== this.scene) return;
     const last = scene.beats.length - 1;
@@ -112,25 +182,131 @@ class Player {
     if (scene !== this.scene) return;
     for (const helper of scene.helpers) helper.pose(helper.mood);
     this.set('done');
+    this.stir();
   }
   toggle() {
-    if (this.state === 'playing') return this.set('paused');
+    if (this.state === 'playing') {
+      this.set('paused');
+      return this.stir();
+    }
     if (this.state === 'done') return this.play();
     if (this.halted) return this.play(this.step + 1);
     this.set('playing');
     this.wake();
   }
+  get busy() {
+    return this.visible && workshop?.ready !== false && (this.state === 'playing' || performance.now() < this.restless);
+  }
+  // Keep the workshop awake a little longer, so everything settles before it stops.
+  stir(ms = 2400) {
+    if (!workshop) return;
+    this.restless = Math.max(this.restless, performance.now() + ms);
+    this.wake();
+  }
   wake() {
-    if (this.frame || this.state !== 'playing' || !this.visible) return;
+    if (this.frame || !this.busy) return;
     let last = performance.now();
     const next = now => {
       this.frame = 0;
-      if (this.state !== 'playing' || !this.visible) return;
-      this.scene.tick(Math.max(0, Math.min(50, now - last)));
+      if (!this.busy) return;
+      const ms = clamp(now - last, 0, 50);
+      if (workshop && pace.frame(now - last)) {
+        if (!pace.size) return restage();
+        for (const player of players) player.width = 0;
+      }
       last = now;
+      if (this.state === 'playing' || this.state === 'done' && !calm.matches) this.scene.tick(ms);
+      if (workshop) {
+        this.lean(ms / 1000);
+        this.paint();
+      }
       this.frame = requestAnimationFrame(next);
     };
     this.frame = requestAnimationFrame(next);
+  }
+  paint(still = false) {
+    if (!workshop || !this.scene) return;
+    if (still) this.scene.settle();
+    this.width ||= Math.round(this.stage.getBoundingClientRect().width * Math.min(devicePixelRatio, 2) * pace.size);
+    this.scene.paint({width: this.width, camera: new Camera(this.view.yaw, this.view.pitch), night: Number(theme.content === 'dark')});
+  }
+  // The table and its cards turn together.
+  lean(dt) {
+    const {view} = this;
+    if (!view) return;
+    if (calm.matches) [view.yaw, view.pitch] = view.aim;
+    else for (const [i, key] of ['yaw', 'pitch'].entries()) for (let n = 0; n < 4; n++) {
+      view.speed[i] += (70 * (view.aim[i] - view[key]) - 13 * view.speed[i]) * dt / 4;
+      view[key] += view.speed[i] * dt / 4;
+    }
+    const front = Math.abs(view.yaw) + Math.abs(view.pitch) < .02;
+    if (front) view.yaw = view.pitch = 0;
+    for (const sheet of [this.scene.back, this.scene.front]) sheet.style.transform = front ? 'none' : turnSheet(view.yaw, view.pitch);
+  }
+  // Move the pointer and the actors look at it. Drag to turn the table. Touch a helper to say hello.
+  // For readers who prefer less motion, only the drag moves something.
+  hold() {
+    const {stage, view} = this;
+    let start, turned;
+    const spot = event => {
+      const box = stage.getBoundingClientRect();
+      return [(event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 75];
+    };
+    const near = on => {
+      if (!workshop || !this.scene || calm.matches) return;
+      if (this.state === 'done') {
+        this.scene.lively = on;
+        for (const {puppet, mood} of this.scene.helpers) puppet.mood = on ? 'idle' : mood;
+      }
+      this.stir();
+    };
+    stage.addEventListener('pointerdown', event => {
+      if (event.button || event.target.closest('button, label, input, video')) return;
+      stage.setPointerCapture(event.pointerId);
+      start = {x: event.clientX, yaw: view.yaw};
+      turned = false;
+    });
+    stage.addEventListener('pointermove', event => {
+      const [x, y] = spot(event);
+      if (start && (turned ||= Math.abs(event.clientX - start.x) > 6)) {
+        const far = start.yaw + (event.clientX - start.x) / stage.clientWidth * 100;
+        view.aim = [50 * Math.tanh(far / 50), 0];
+        this.stir();
+      } else if (event.pointerType === 'mouse' && !calm.matches) view.aim = [(50 - x) * .09, (y - 40) * .05];
+      if (this.state === 'done' && !calm.matches) this.scene.focus = [x, y];
+      near(true);
+    });
+    const drop = event => {
+      if (start && !turned && this.state === 'done') {
+        const [x, y] = spot(event);
+        const touched = this.scene.helpers.find(helper => Math.abs(helper.x - x) < 7 && helper.y - y > 0 && helper.y - y < helper.h);
+        if (touched) this.greet(touched);
+      }
+      if (turned || event.pointerType !== 'mouse') view.aim = [0, 0];
+      start = undefined;
+      this.stir();
+    };
+    stage.addEventListener('pointerup', drop);
+    stage.addEventListener('pointercancel', drop);
+    stage.addEventListener('pointerleave', () => {
+      if (start) return;
+      view.aim = [0, 0];
+      if (this.state === 'done') this.scene.focus = undefined;
+      near(false);
+    });
+    // They celebrate what you do with the list, too.
+    stage.addEventListener('change', () => this.state === 'done' && this.scene.helpers[0] && this.greet(this.scene.helpers[0]));
+  }
+  async greet(helper) {
+    const {scene} = this, {mood} = helper;
+    if (!workshop || helper.greeting || calm.matches) return;
+    helper.greeting = true;
+    scene.instant = false;
+    this.stir(3000);
+    await helper.cheer(2);
+    helper.greeting = false;
+    helper.pose(mood);
+    if (scene.lively) helper.puppet.mood = 'idle';
   }
 }
 
@@ -142,13 +318,16 @@ function setupExplorer() {
   const steps = document.querySelector('#steps');
   const hint = document.querySelector('#hint');
   const ask = document.querySelector('#ask');
+  const turn = element('span', t(' Arrastra la mesa para girarla.', ' Drag the table to turn it.'));
+  turn.setAttribute('aria-hidden', 'true');
   let shown;
 
   const player = new Player(document.querySelector('#stage'), ids[0], {
     button: document.querySelector('#play'),
     hands: true,
-    onChange({state, step, ready}) {
-      hint.classList.toggle('on', ready);
+    onChange({state, step}) {
+      hint.classList.toggle('on', state === 'done');
+      if (!workshop) turn.remove();
       [...steps.children].forEach((item, i) => {
         item.classList.toggle('seen', i < step || state === 'done');
         if (i === step) item.firstChild.setAttribute('aria-current', 'step');
@@ -159,11 +338,9 @@ function setupExplorer() {
 
   const tabs = goals.map((goal, i) => {
     const tab = element('button');
-    const icon = new Image(96, 64);
-    icon.src = 'assets/stage/' + goal.id + '.webp';
-    icon.alt = '';
     tab.type = 'button';
-    tab.append(icon, goal[lang]);
+    tab.append(icon(goal.toy), goal[lang]);
+    tab.addEventListener('pointerenter', () => twirl(tab, goal.toy));
     tab.addEventListener('click', () => { filter.value = ''; visit(goal.tasks[0]); });
     tab.addEventListener('keydown', event => {
       const way = {ArrowLeft: -1, ArrowRight: 1}[event.key];
@@ -209,6 +386,7 @@ function setupExplorer() {
   });
 
   function openExample(slug) {
+    const way = shown ? Math.sign(ids.indexOf(slug) - ids.indexOf(shown)) : 1;
     shown = slug;
     const goal = goalOf(slug);
     const example = examples[slug];
@@ -222,6 +400,7 @@ function setupExplorer() {
     ask.querySelector('code').textContent = '/' + slug;
     ask.querySelector('span').textContent = example.ask[lang];
     hint.textContent = example.hint?.[lang] || '';
+    if (workshop) hint.append(turn);
     steps.replaceChildren(...example.steps[lang].map((caption, i) => {
       const item = element('li');
       const step = element('button', caption);
@@ -231,7 +410,7 @@ function setupExplorer() {
       return item;
     }));
     listTasks();
-    player.load(slug);
+    player.load(slug, {swing: 24 * way});
   }
   return {player, openExample};
 }
