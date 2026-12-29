@@ -491,9 +491,9 @@ const scenes = {
 
   'pstack-swarm': s => {
     const ask = s.you(t('Necesito la lista y una guía para usarla.', 'I need the list and a guide for it.'), {x: 28, y: 4, w: 45});
-    const red = s.helper('red', {x: 20, y: 66});
-    const amber = s.helper('amber', {x: 80, y: 66, look: 'left'});
-    const green = s.helper('green', {x: 50, y: 68});
+    const red = s.agent('red', {x: 17, y: 66});
+    const green = s.agent('green', {x: 50, y: 68});
+    const amber = s.agent('amber', {x: 83, y: 66, look: 'left'});
     const names = [s.chip(t('Lista', 'List'), {x: 14, y: 33}), s.chip(t('Guía', 'Guide'), {x: 74, y: 33})];
     const app = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: t('Lista', 'List'), x: 5, y: 13, w: 31});
     const guide = s.note([t('1. Búscalo.', '1. Find it.'), t('2. Márcalo.', '2. Check it off.')], {title: t('Guía', 'Guide'), x: 64, y: 13, w: 31});
@@ -515,7 +515,7 @@ const scenes = {
       },
       async () => {
         await clock.hide();
-        await Promise.all([app.to({x: 11}), guide.to({x: 58}), red.walk(28), amber.walk(72)]);
+        await Promise.all([app.to({x: 11}), guide.to({x: 58}), red.walk(22), amber.walk(78)]);
         amber.face('left');
         green.pose('look');
         await s.wait(600);

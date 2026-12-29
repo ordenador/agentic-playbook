@@ -55,10 +55,10 @@
 .skin {
   position: relative;
   aspect-ratio: 398 / 290;
-  background: url(stage/helper-green.webp) calc(var(--c) * 100% / 3) calc(var(--r) * 100% / 3) / 400% 400%;
+  background: calc(var(--c) * 100% / 3) calc(var(--r) * 100% / 3) / 400% 400%;
 }
-.red .skin { background-image: url(stage/helper-red.webp); }
-.amber .skin { background-image: url(stage/helper-amber.webp); }
+/* Agents need more room for their arms and their tools. */
+.skin.agent { left: -12.5%; width: 125%; aspect-ratio: 375 / 248; }
 /* The sheet is 7 × 5 cells of 20 units. Each drawing takes 18, and the rest keeps its neighbors out of sight. */
 .prop {
   aspect-ratio: 1;
@@ -123,6 +123,7 @@
   box-shadow: 0 1.2cqw 2cqw -.8cqw #4a220c66;
 }
 .tag { translate: -50% -50%; }
+.who { padding: .3cqw 1.5cqw .45cqw; font-size: 3.1cqw; line-height: 1.25; }
 [data-tone=ok] { --tone: var(--teal); }
 [data-tone=bad] { --tone: var(--red); }
 [data-tone=hot] { --tone: var(--gold); }

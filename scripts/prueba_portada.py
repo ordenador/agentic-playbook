@@ -45,7 +45,7 @@ WATCH = """async stage => {
       const place = [helper.mood, helper.x, helper.y].join();
       if (helper.mood === 'walk' && places.get(helper) === place) faults.add('camina sin avanzar');
       places.set(helper, place);
-      for (const {shape, matrix: at} of workshop ? helper.parts().parts : []) if (shape === PALM && helper.mood === 'tap') {
+      for (const {shape, matrix: at} of workshop ? helper.parts().parts : []) if ([PALM, FIST, PAW, GLOVE].includes(shape) && helper.mood === 'tap') {
         const [x, y, , w] = times(matrix, at).slice(12);
         hands.push([50 + 50 * x / w, 37.5 - 37.5 * y / w]);
       }
@@ -168,7 +168,7 @@ INK = """selector => {
 }"""
 
 # Every small picture is there, on the goals and on the cards.
-ICONS = """document.querySelectorAll('#goals .prop').length === 6 && [...document.querySelectorAll('#goals canvas, #stage canvas.prop')].every(canvas =>
+ICONS = """document.querySelectorAll('#goals .prop').length === 6 && [...document.querySelectorAll('#goals canvas, #agent canvas, #stage canvas.prop')].every(canvas =>
   canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v))"""
 
 # Count how many times the page opens the loudspeaker. It stays quiet until someone touches the page, as browsers want.
@@ -489,6 +489,83 @@ def check_scenes(page, lang):
     assert not faults, "\n".join(faults)
 
 
+# How much of an agent's portrait has each color, from 0 to 1.
+WEARS = """tool => {
+  const print = workshop.picture('agent-' + tool), {data} = print.getContext('2d').getImageData(0, 0, print.width, print.height);
+  const seen = {white: 0, red: 0, clay: 0, yellow: 0, green: 0, blue: 0};
+  let solid = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 200) continue;
+    const [r, g, b] = data.subarray(i, i + 3), most = Math.max(r, g, b), range = most - Math.min(r, g, b);
+    const hue = (most === r ? (g - b) / range : most === g ? 2 + (b - r) / range : 4 + (r - g) / range) * 60;
+    solid++;
+    if (range < .2 * most) seen.white += most > 150;
+    else seen[hue < 5 ? 'red' : hue < 30 ? 'clay' : hue < 70 ? 'yellow' : hue < 175 ? 'green' : hue < 265 ? 'blue' : 'red']++;
+  }
+  for (const color in seen) seen[color] /= solid;
+  return seen;
+}"""
+
+
+def check_agents(page, lang, live, quiet):
+    """The actors are agents people know, with their names. The reader chooses one, or a different one each."""
+    tools = {"claude": "Claude Code", "codex": "Codex", "antigravity": "Antigravity"}
+    picker = page.get_by_role("group", name="Tu agente" if lang == "es" else "Your agent")
+    options, chosen = picker.get_by_role("button"), picker.locator("[aria-pressed=true]")
+    by_chance = "Al azar" if lang == "es" else "Random"
+    assert [text.strip() for text in options.all_inner_texts()] == [*tools.values(), by_chance]
+    if live:
+        for tool, colors in {"claude": {"clay": .8}, "codex": {"blue": .6, "white": .04}, "antigravity": {"blue": .3, "green": .05, "yellow": .03, "red": .03}}.items():
+            worn = page.evaluate(WEARS, tool)
+            assert all(worn[color] > least for color, least in colors.items()), (tool, worn)
+
+    page.evaluate("async () => { visit('pstack-swarm'); await player.show(); }")
+    # Their names, from left to right.
+    cast = lambda: page.locator("#stage .who").evaluate_all(
+        "names => names.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(name => name.textContent)")
+    places = lambda: page.evaluate("""() => [...document.querySelectorAll('#title, #tasks, #agent button, #stage, #play, #steps, #ask')].map(part => {
+      const {left, top} = part.getBoundingClientRect();
+      return [left, top].join();
+    })""")
+    expect(chosen).to_have_text(by_chance)
+    assert sorted(cast()) == sorted(tools.values()), cast()
+    before, faults = places(), []
+    for i, name in enumerate(tools.values()):
+        # They greet as soon as they arrive, so the page is watched from before the click.
+        page.evaluate("""() => {
+          window.greeted = false;
+          const look = () => (greeted ||= player.scene.agents.every(agent => agent.up > 1)) || requestAnimationFrame(look);
+          look();
+        }""")
+        options.nth(i).click()
+        expect(chosen).to_have_text(name)
+        assert cast() == [f"{name} {n}" for n in (1, 2, 3)], cast()
+        # The story stays where it was, and so does everything around it. The new ones say hello.
+        assert page.evaluate("[player.state, player.step]") == ["done", 3] and places() == before, (name, places(), before)
+        if live and not quiet:
+            page.wait_for_function("greeted")
+        if not live:
+            skins = page.locator("#stage .helper .skin").evaluate_all("skins => skins.map(skin => getComputedStyle(skin).backgroundImage)")
+            assert len(skins) == 3 and all(f"/agent-{list(tools)[i]}.webp" in skin for skin in skins), skins
+        page.evaluate("() => { player.play(); }")
+        faults += [f"{lang} {name} {fault}" for fault in story_faults(page, "#stage")]
+    page.evaluate("() => { player.play(1); }")
+    options.first.click()
+    assert page.evaluate("[player.state, player.step]") == ["playing", 1] and cast()[0] == "Claude Code 1", cast()
+    # By chance there is one of each. Asking again gives another order.
+    options.last.click()
+    expect(chosen).to_have_text(by_chance)
+    first = cast()
+    options.last.click()
+    assert sorted(first) == sorted(cast()) == sorted(tools.values()) and first != cast(), (first, cast())
+    # The card with the same story has the same actors.
+    page.evaluate("async () => { const card = document.querySelector('#results a[data-example=pstack-swarm]').closest('li').querySelector('.stage').player; await card.show(); }")
+    options.nth(1).click()
+    assert page.locator("#results li:has(a[data-example=pstack-swarm]) .who").all_text_contents() == ["Codex 1", "Codex 2", "Codex 3"]
+    options.last.click()
+    assert not faults, "\n".join(faults)
+
+
 def check_request(page, slug, lang):
     """Each request comes first in plain words, with the phrase the agent listens for, and then with the command."""
     phrases = page.evaluate("([slug, lang]) => commands[slug][lang]", [slug, lang])
@@ -720,6 +797,27 @@ def check_poses(page):
       return [...seen];
     }""")
     assert {"walk-a", "walk-b", "build-a", "build-b"} <= set(frames), frames
+    # Every pose has its place in the sheet, with nothing cut off.
+    cut = page.evaluate("""async () => {
+      const cut = [];
+      for (const name of ['helper-green', 'helper-amber', 'helper-red', ...Object.keys(AGENTS).map(tool => 'agent-' + tool)]) {
+        const skin = icon(name), sheet = new Image();
+        skin.style.width = '100px';
+        document.body.append(skin);
+        sheet.src = getComputedStyle(skin).backgroundImage.slice(5, -2);
+        await sheet.decode();
+        const wide = sheet.width / 4, high = sheet.height / 4, pen = new OffscreenCanvas(sheet.width, sheet.height).getContext('2d');
+        if (Math.abs(100 / skin.offsetHeight - wide / high) > .03) cut.push(name + ' se estira');
+        skin.remove();
+        pen.drawImage(sheet, 0, 0);
+        POSES.forEach((pose, n) => {
+          const {data} = pen.getImageData(n % 4 * wide, Math.floor(n / 4) * high, wide, high), solid = (x, y) => data[(y * wide + x) * 4 + 3] > 60;
+          if ([...Array(wide).keys()].some(x => solid(x, 0) || solid(x, high - 1)) || [...Array(high).keys()].some(y => solid(0, y) || solid(wide - 1, y))) cut.push(name + ' ' + pose);
+        });
+      }
+      return cut;
+    }""")
+    assert not cut, cut
 
 
 def check_props(page):
@@ -1073,8 +1171,8 @@ def check_start(page, lang):
     expect(steps).to_have_count(3)
     expect(steps.first.locator(".said p")).to_contain_text("github.com/ordenador/agentic-playbook")
     expect(steps.nth(1).locator("mark")).to_have_text("swarm it")
-    # The helpers fit in their pictures, hat included.
-    cut = page.locator("#start li li canvas").evaluate_all("""pictures => pictures.filter(picture => {
+    # The helpers fit in their pictures, hat included. So do the agents on their buttons.
+    cut = page.locator("#start li li canvas, #agent canvas").evaluate_all("""pictures => pictures.filter(picture => {
       const {width, height} = picture, pixels = picture.getContext('2d').getImageData(0, 0, width, height).data;
       const solid = (x, y) => pixels[(y * width + x) * 4 + 3] > 40;
       return [...Array(width).keys()].some(n => solid(n, 0) || solid(n, height - 1) || solid(0, n) || solid(width - 1, n));
@@ -1461,6 +1559,7 @@ def check(browser, base, lang, width, scheme, live):
     if not quiet:
         check_links(context, base, lang)
     check_scenes(page, lang)
+    check_agents(page, lang, live, quiet)
     if live:
         check_motion(page)
         check_drawing(page, quiet)
@@ -1502,7 +1601,7 @@ def check(browser, base, lang, width, scheme, live):
     context.close()
     assert not errors, errors
     # Live actors need no pictures.
-    assert pictures == (set() if live else {"table", "props", "helper-green", "helper-amber", "helper-red"}), pictures
+    assert pictures == (set() if live else {"table", "props", *(f"helper-{tone}" for tone in ("green", "amber", "red")), *(f"agent-{tool}" for tool in ("claude", "codex", "antigravity"))}), pictures
     if lang == "es" and not quiet:
         check_opening(browser, base, width)
         if live and width == 1280:

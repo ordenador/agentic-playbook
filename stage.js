@@ -26,6 +26,11 @@ const PROPS = ['bread', 'milk', 'apples', 'cheese', 'eggs', 'clip', 'crate', 'gr
 const FOOD = [['bread', t('Pan', 'Bread')], ['milk', t('Leche', 'Milk')], ['apples', t('Manzanas', 'Apples')],
   ['cheese', t('Queso', 'Cheese')], ['eggs', t('Huevos', 'Eggs')]];
 
+// Who plays the agents: the tool the reader chose, or a different one each. No visit has to start like the last one.
+const casting = {tool: '', order: Object.keys(AGENTS)};
+const reshuffle = n => casting.order.push(...casting.order.splice(0, n));
+reshuffle(Math.random() * casting.order.length);
+
 // The same letters, without accents or capitals.
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -47,6 +52,13 @@ function sprite(name) {
   return node;
 }
 
+// A helper or an agent, for computers without a graphics card. Its poses share one sheet.
+function skin(name) {
+  const node = element('i', undefined, name.startsWith('agent') ? 'skin agent' : 'skin');
+  node.style.cssText = `--c: 0; --r: 0; background-image: url(assets/stage/${name}.webp)`;
+  return node;
+}
+
 // A small picture inside a card. In the sheet some stand low, so they are raised to line up with the text.
 const RAISE = {bread: 30, apples: 13, cheese: 18, eggs: 13, on: 25, off: 25, clip: 12, bug: 18};
 function icon(name) {
@@ -55,11 +67,7 @@ function icon(name) {
     Object.assign(node, {width: print.width, height: print.height}).getContext('2d').drawImage(print, 0, 0);
     return node;
   }
-  if (HELPER.test(name)) {
-    const node = element('i', undefined, 'skin');
-    node.style.cssText = `--c: 0; --r: 0; background-image: url(assets/stage/${name}.webp)`;
-    return node;
-  }
+  if (HELPER.test(name)) return skin(name);
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;
@@ -312,17 +320,18 @@ class Toy extends Wooden {
   }
 }
 
-// A wooden helper. The puppet does the moving; without a workshop its poses come from one sheet of pictures.
+// A helper: a wooden one, or an agent that looks like its tool. The puppet does the moving; without a workshop its
+// poses come from one sheet of pictures.
 class Helper extends Wooden {
-  constructor(scene, tone, {h = 23, look = 'right', ...place} = {}) {
-    const node = element('div', undefined, 'helper ' + tone);
+  constructor(scene, tone, {h = 23, look = 'right', tool, ...place} = {}) {
+    const node = element('div', undefined, 'helper ' + tone), looks = AGENTS[tool];
     node.style.setProperty('--h', h);
     super(scene, node, {hidden: false, ...place});
-    Object.assign(this, {h, who: tone, up: 0});
+    Object.assign(this, {h, looks, who: tone, up: 0});
     this.offset = scene.helpers.push(this) * 730;
-    if (workshop) this.puppet = new Puppet(tone, scene.helpers.length);
+    if (workshop) this.puppet = new Puppet(tone, scene.helpers.length, looks);
     else {
-      this.skin = element('i', undefined, 'skin');
+      this.skin = skin(tool ? 'agent-' + tool : 'helper-' + tone);
       node.append(element('i', undefined, 'shade'), this.skin);
     }
     this.pose('idle').face(look);
@@ -385,7 +394,7 @@ class Helper extends Wooden {
       await this.scene.tween(ms, p => {
         this.x = from.x + (x - from.x) * p;
         this.y = from.y + (y - from.y) * p;
-        puppet.steps += (p - last) * far / STRIDE / this.size;
+        puppet.steps += (p - last) * far / puppet.looks.stride / this.size;
         tap(Math.floor(puppet.steps * 2));
         last = p;
         this.draw();
@@ -476,7 +485,12 @@ class Helper extends Wooden {
     this.pose('idle');
   }
   get size() {
-    return this.h / 22.3;
+    return this.h / 22.3 * (this.looks?.size || 1);
+  }
+  // Where its name goes: right below its feet.
+  front(camera = new Camera()) {
+    const [x, y] = workshop ? camera.sheet(this.spot()) : [this.x, this.y];
+    return [x, y + 3.4];
   }
   // Its feet, in the workshop. The board measures from the bottom of the old pictures.
   spot() {
@@ -576,7 +590,7 @@ class List extends Actor {
 // One scene, on its own layer. Leaving a scene drops the layer, so nothing it had pending can touch the next one.
 class Scene {
   constructor(layer, story) {
-    Object.assign(this, {layer, tweens: new Set(), helpers: [], toys: [], tags: [], seals: [], bits: [], time: 0, instant: true});
+    Object.assign(this, {layer, tweens: new Set(), helpers: [], agents: [], toys: [], tags: [], seals: [], bits: [], time: 0, instant: true});
     [this.floor, this.back, this.cast, this.front] = [['canvas', 'floor'], ['div', 'back'], ['canvas', 'cast'], ['div', 'front']]
       .map(([tag, name]) => element(tag, undefined, name));
     layer.append(this.floor, this.back, this.cast, this.front);
@@ -670,6 +684,17 @@ class Scene {
     }, cast.getContext('2d'), floor.getContext('2d'));
   }
   helper(tone, place) { return new Helper(this, tone, place); }
+  // An agent is played by the tool the reader chose, and has its name at its feet.
+  agent(tone, place) {
+    const {tool, order} = casting, agent = this.helper(tone, {tool: tool || order[this.agents.length % order.length], ...place}), {looks} = agent;
+    agent.name = this.tag(agent, looks.name, {hidden: false});
+    agent.name.node.classList.add('who');
+    this.agents.push(agent);
+    // Several of the same tool are told apart by a number.
+    const twins = this.agents.filter(one => one.looks === looks);
+    if (twins.length > 1) twins.forEach((one, i) => { one.name.node.textContent = `${looks.name} ${i + 1}`; });
+    return agent;
+  }
   list(place) { return new List(this, place); }
   prop(name, place) { return new Toy(this, name, place); }
   // Paper with an optional heading and picture. The body takes text or nodes.

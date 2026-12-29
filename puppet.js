@@ -12,6 +12,7 @@ const REST = {
   watch: .8                                      // how much it follows what happens on stage
 };
 const MOODS = {
+  rest: REST,
   idle: {},
   blink: {eyes: 0, nod: 13, lean: 5, tip: 6, watch: 0},
   talk: {turn: 22, rx: .86, ry: -.42, rz: 1.04, jaw: .62, watch: .5},
@@ -78,12 +79,44 @@ const MALLET = both(w => {
 const PEG = shaped(w => w.cylinder(0, 0, -.2, .075, .4, 'maple', {bevel: .025}));
 const STUMP = shaped(w => w.cylinder(0, 0, .11, .27, .22, 'walnut', {bevel: .05}));
 
+// What sets one actor apart: its poses, how far it goes with two steps, how much wider than a wooden helper it is,
+// how much it turns away from the reader, and how it is put together.
+const WOODEN = {
+  moods: MOODS, stride: 1.16, girth: 0, twist: 1,
+  // A head, a body, two arms and two feet.
+  build(p, {add, shade, ahead, step, roll, bob, hands}) {
+    const feet = [-1, 1].map(i => {
+      const {along, up} = step(i), g = p.gait, heading = Math.atan2(ahead[0], -ahead[1]) / rad;
+      const at = [i * (.24 - .05 * g) + ahead[0] * along * g, -.1 * (1 - g) + ahead[1] * along * g, .15 + .17 * up * g];
+      add(FOOT, times(move(...at), spin('z', clamp(heading, -80, 80) * g * .8), spin('x', (up * 24 - along * 18) * g)));
+      return at;
+    });
+    const torso = times(move(0, 0, .19 + bob + p.rise), spin('x', p.lean), spin('y', p.sway + 5.5 * roll), move(0, 0, -.19));
+    add(BODY, torso);
+    const head = times(torso, move(0, 0, NECK), spin('z', p.look), spin('x', p.nod), spin('y', p.tip - 3 * roll));
+    add(HEAD, head, {look: [p.gx, p.gz, p.eyes, p.happy], mouth: [p.smile, clamp(p.jaw, 0, 1.2), p.lips, 0]});
+    for (const [i, hand] of hands) {
+      const shoulder = place(torso, [i * SHOULDER[0], SHOULDER[1], SHOULDER[2]]);
+      const far = Math.hypot(...plus(hand, shoulder, -1)), bend = Math.min(1, far / .7);
+      const elbow = plus(plus(shoulder, plus(hand, shoulder, -1), .5), [i * .1, .05, -.1], bend);
+      for (const [a, b] of [[shoulder, elbow], [elbow, hand]]) add(BONE, times(aim(a, b), scale(1, 1, Math.hypot(...plus(b, a, -1)))));
+      add(JOINT, move(...shoulder));
+      add(JOINT, move(...elbow));
+      add(PALM, move(...hand));
+    }
+    shade(.62, [0, 0, 1.34 - NECK], head);
+    shade(.43, [0, 0, .5], torso);
+    for (const at of feet) shade(.2, at);
+    for (const [, at] of hands) shade(.13, at);
+  }
+};
+
 class Puppet {
-  constructor(tone, order = 0) {
+  constructor(tone, order = 0, looks = WOODEN) {
     this.coat = {green: 'pine', red: 'rust', amber: 'honey'}[tone];
-    this.now = {...REST, body: 1, gait: 0, aim: 0};
+    this.now = {...looks.moods.rest, body: 1, gait: 0, aim: 0};
     this.speed = Object.fromEntries(Object.keys(this.now).map(key => [key, 0]));
-    Object.assign(this, {order, mood: 'idle', way: 1, time: order * 730, life: 0, steps: 0, going: [1, 0], peg: 1, next: 1, blow: 0});
+    Object.assign(this, {looks, order, mood: 'idle', way: 1, time: order * 730, life: 0, steps: 0, going: [1, 0], peg: 1, next: 1, blow: 0});
   }
   // With a new mood comes a new face, and whatever it was saying is over.
   get mood() {
@@ -94,7 +127,7 @@ class Puppet {
   }
   // Where every joint wants to be. Facing left is the same pose in a mirror.
   goals() {
-    const {way} = this, goal = {...REST, ...MOODS[this.mood], body: 1, gait: Number(this.mood === 'walk'), aim: Number(Boolean(this.reaching))};
+    const {way, looks: {moods, twist}} = this, goal = {...moods.rest, ...moods[this.mood], body: 1, gait: Number(this.mood === 'walk'), aim: Number(Boolean(this.reaching))};
     if (way < 0) {
       for (const key of ['turn', 'sway', 'look', 'tip', 'gx']) goal[key] *= -1;
       for (const axis of 'xyz') [goal['r' + axis], goal['l' + axis]] = [goal['l' + axis], goal['r' + axis]];
@@ -115,6 +148,7 @@ class Puppet {
       goal.gx += k * clamp(x * .035, -.05, .05);
       goal.gz += k * clamp(z * .03, -.03, .045);
     }
+    goal.turn *= twist;
     return goal;
   }
   settle() {
@@ -187,50 +221,33 @@ class Puppet {
   }
   // The parts to draw, standing at a point on the table. Also returns the round shapes that cast soft shade.
   parts(spot, size) {
-    const p = this.gesture(), {way, coat} = this, parts = [], clear = [], blobs = [];
+    const p = this.gesture(), {way, coat, steps, looks: {stride, girth, build}} = this, parts = [], clear = [], blobs = [];
     const tall = p.body, wide = 1 / Math.sqrt(Math.max(.4, tall));
     const root = times(move(...spot), spin('z', p.turn), scale(size * wide, size * wide, size * tall));
     const add = (shape, matrix, more) => parts.push({shape, matrix: times(root, matrix), coat, ...more});
+    const shade = (r, at, on = move(0, 0, 0)) => blobs.push([...place(times(root, on), at), r * size]);
 
     // Each foot stays put while the body passes over it, then swings to the next spot.
     const [gx, gy] = this.going, c = Math.cos(p.turn * rad), s = Math.sin(p.turn * rad), ahead = [gx * c + gy * s, gy * c - gx * s];
     const step = i => {
-      const u = (this.steps + (i > 0 ? .5 : 0)) % 1, down = .56;
+      const u = (steps + (i > 0 ? .5 : 0)) % 1, down = .56;
       const along = u < down ? 1 - 2 * u / down : -Math.cos((u - down) / (1 - down) * Math.PI);
-      return {along: along * STRIDE * down / 2, up: u < down ? 0 : Math.sin((u - down) / (1 - down) * Math.PI)};
+      return {along: along * stride * down / 2, up: u < down ? 0 : Math.sin((u - down) / (1 - down) * Math.PI)};
     };
-    const foot = i => {
-      const {along, up} = step(i), g = p.gait, heading = Math.atan2(ahead[0], -ahead[1]) / rad;
-      const at = [i * (.24 - .05 * g) + ahead[0] * along * g, -.1 * (1 - g) + ahead[1] * along * g, .15 + .17 * up * g];
-      add(FOOT, times(move(...at), spin('z', clamp(heading, -80, 80) * g * .8), spin('x', (up * 24 - along * 18) * g)));
-      return at;
-    };
-    const feet = [foot(-1), foot(1)];
-    const roll = Math.sin(this.steps * 2 * Math.PI) * p.gait, bob = Math.abs(Math.cos(this.steps * 2 * Math.PI)) * p.gait * .055;
-    const torso = times(move(0, 0, .19 + bob + p.rise), spin('x', p.lean), spin('y', p.sway + 5.5 * roll), move(0, 0, -.19));
-    add(BODY, torso);
-    const head = times(torso, move(0, 0, NECK), spin('z', p.look), spin('x', p.nod), spin('y', p.tip - 3 * roll));
-    add(HEAD, head, {look: [p.gx, p.gz, p.eyes, p.happy], mouth: [p.smile, clamp(p.jaw, 0, 1.2), p.lips, 0]});
+    const roll = Math.sin(steps * 2 * Math.PI) * p.gait, bob = Math.abs(Math.cos(steps * 2 * Math.PI)) * p.gait * .055;
 
-    const hands = {}, peg = level => .3 + .2 * level;
-    for (const [key, i] of [['l', -1], ['r', 1]]) {
-      const swing = i * Math.sin(this.steps * 2 * Math.PI + .5) * .34 * p.gait;
+    const peg = level => .3 + .2 * level;
+    const hands = [['l', -1], ['r', 1]].map(([key, i]) => {
+      const swing = i * Math.sin(steps * 2 * Math.PI + .5) * .34 * p.gait;
       let hand = [p[key + 'x'] + ahead[0] * swing, p[key + 'y'] + ahead[1] * swing, p[key + 'z'] + bob + p.rise + .05 * Math.abs(swing)];
       if (i === way) {
         // Reach for an exact place, or swing the mallet from beside the head to the top of the peg.
-        const goal = [[this.target, p.aim], [[way * mix(.96, .62, this.blow), mix(-.5, -.62, this.blow), mix(1.32, peg(this.next) + .19, this.blow)], p.mallet]];
+        const goal = [[this.target, p.aim], [[way * (girth + mix(.96, .62, this.blow)), mix(-.5, -.62, this.blow), mix(1.32, peg(this.next) + .19, this.blow)], p.mallet]];
         for (const [spot, k] of goal) if (spot && k > .01) hand = hand.map((v, n) => mix(v, spot[n], clamp(k)));
       }
-      const shoulder = place(torso, [i * SHOULDER[0], SHOULDER[1], SHOULDER[2]]);
-      const far = Math.hypot(...plus(hand, shoulder, -1)), bend = Math.min(1, far / .7);
-      const elbow = plus(plus(shoulder, plus(hand, shoulder, -1), .5), [i * .1, .05, -.1], bend);
-      for (const [a, b] of [[shoulder, elbow], [elbow, hand]]) add(BONE, times(aim(a, b), scale(1, 1, Math.hypot(...plus(b, a, -1)))));
-      add(JOINT, move(...shoulder));
-      add(JOINT, move(...elbow));
-      add(PALM, move(...hand));
-      hands[key] = hand;
-    }
-    const grip = hands[way > 0 ? 'r' : 'l'], held = k => times(move(...grip), scale(Math.max(.001, k)));
+      return [i, hand];
+    });
+    const [, grip] = hands[way > 0 ? 1 : 0], held = k => times(move(...grip), scale(Math.max(.001, k)));
     if (p.lens > .02) {
       add(LENS.get(way), held(p.lens));
       clear.push({shape: GLASS.get(way), matrix: times(root, held(p.lens))});
@@ -239,22 +256,21 @@ class Puppet {
     if (p.mallet > .02) {
       add(MALLET.get(way), times(held(p.mallet), spin('y', way * mix(-14, 84, this.blow))));
       // The mallet pushes the peg into a log.
-      const log = times(move(way * 1.16, -.62, 0), scale(clamp(p.mallet))), top = Math.min(peg(this.peg), this.blow > .7 ? grip[2] - .19 : 9);
+      const [x, y] = [way * (girth + 1.16), -.62], log = times(move(x, y, 0), scale(clamp(p.mallet)));
+      const top = Math.min(peg(this.peg), this.blow > .7 ? grip[2] - .19 : 9);
       add(STUMP, log);
       add(PEG, times(log, move(0, 0, top)));
-      blobs.push([...place(root, [way * 1.16, -.62, .1]), .27 * size]);
-      this.anvil = place(root, [way * 1.16, -.62, .34]);
+      shade(.27, [x, y, .1]);
+      this.anvil = place(root, [x, y, .34]);
     }
-    for (const [x, y, z, r, on] of [[0, 0, 1.34 - NECK, .62, head], [0, 0, .5, .43, torso], ...feet.map(at => [...at, .2, move(0, 0, 0)]),
-      ...Object.values(hands).map(at => [...at, .13, move(0, 0, 0)])]) blobs.push([...place(times(root, on), [x, y, z]), r * size]);
-    return {parts, clear, blobs};
+    build(p, {add, shade, ahead, step, roll, bob, hands, size, time: this.time});
+    return {parts, clear, blobs, solid: girth > 0};
   }
 }
 // A helper on its own, for a small picture.
-const HELPER = /^helper-/;
+const HELPER = /^(helper|agent)-/;
 function portrait(name) {
-  const {parts} = new Puppet(name.replace(HELPER, '')).parts([0, 0, 0], 1);
-  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: {wide: 2.2, middle: [0, .98]}};
+  const [kind, who] = name.split('-'), looks = kind === 'agent' ? AGENTS[who] : WOODEN;
+  const {parts} = new Puppet(who, 0, looks).parts([0, 0, 0], 1);
+  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: looks.fit || {wide: 2.2, middle: [0, .98]}};
 }
-// How far a helper walks with two steps, in its own size.
-const STRIDE = 1.16;

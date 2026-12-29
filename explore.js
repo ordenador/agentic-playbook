@@ -147,8 +147,9 @@ class Player {
     stage.classList.toggle('live', Boolean(workshop));
     stage.classList.toggle('flat', !workshop);
     if (!workshop) this.view = undefined;
-    if (scene) state === 'playing' ? this.play(step) : this.show(step);
+    const again = scene && (state === 'playing' ? this.play(step) : this.show(step));
     if (invitation) stage.append(invitation);
+    return again;
   }
   get ready() {
     return this.hands && this.state === 'done' && Boolean(examples[this.slug].hint);
@@ -450,6 +451,21 @@ function setupExplorer() {
   });
   // Behind another tab the story stands still, and nobody else would tell the film.
   document.addEventListener('visibilitychange', () => player.project());
+
+  // The reader chooses who plays the agents. If the story is over, the new ones say hello.
+  const agent = document.querySelector('#agent');
+  agent.addEventListener('click', async ({target}) => {
+    const choice = target.closest('button'), {state} = player;
+    if (!choice) return;
+    for (const button of agent.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === choice));
+    casting.tool = choice.value;
+    if (!casting.tool) reshuffle(1);
+    hear('pop', {x: 50});
+    const dressed = [...players].filter(({scene}) => scene?.agents.length).map(one => one.dress());
+    if (state !== 'done') return;
+    await Promise.all(dressed);
+    for (const one of player.scene.agents) player.greet(one);
+  });
 
   const tabs = goals.map((goal, i) => {
     const tab = element('button'), toy = element('i');

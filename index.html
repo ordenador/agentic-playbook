@@ -75,6 +75,13 @@
               <a id="next" aria-label="Ejemplo siguiente" data-en-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
             </div>
           </header>
+          <div id="agent" role="group" aria-label="Tu agente" data-en-label="Your agent">
+            <strong aria-hidden="true" data-en="Your agent">Tu agente</strong>
+            <button type="button" value="claude" aria-pressed="false"><i data-toy="agent-claude"></i>Claude Code</button>
+            <button type="button" value="codex" aria-pressed="false"><i data-toy="agent-codex"></i>Codex</button>
+            <button type="button" value="antigravity" aria-pressed="false"><i data-toy="agent-antigravity"></i>Antigravity</button>
+            <button type="button" value="" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.2c5.2 0 5.4 10 10.6 10H21M3 17h3.2c1.9 0 3.1-1.4 4.1-3M13 10c1-1.6 2-3 3.8-3H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span data-en="Random">Al azar</span></button>
+          </div>
           <div class="stage" id="stage"></div>
           <div class="script">
             <button id="play" class="play-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
@@ -264,6 +271,7 @@ cd agentic-playbook &amp;&amp;
   <script src="workshop.js"></script>
   <script src="toys.js"></script>
   <script src="puppet.js"></script>
+  <script src="agents.js"></script>
   <script src="band.js"></script>
   <script src="stage.js"></script>
   <script src="scenes.js"></script>

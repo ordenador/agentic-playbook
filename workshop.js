@@ -39,7 +39,10 @@ const FINISHES = {
   wood: ['fac990', 'c8884d'], maple: ['fbdcaa', 'dfab70'], walnut: ['ad6436', '67391e'], crust: ['e9a24a', 'b9672a'],
   rust: ['f34d2b', 'd53019'], honey: ['ffbd29', 'e88607'], pine: ['14877c', '07514c'], mint: ['94d7af', '58ab8a'],
   navy: ['213e4d', '122634'], brass: ['de9f3b', 0, .32, .85], ink: ['231a1b'], cream: ['fffae6'], rose: ['f28661'],
-  green: ['78ab40'], sky: ['74bec4'], lip: ['8e2b1c']
+  green: ['78ab40'], sky: ['74bec4'], lip: ['8e2b1c'],
+  // For the agents: their colors, what is printed on them and the light in their eyes.
+  clay: ['d97757', 0, .42], cobalt: ['3f7fe8', 0, .32], azure: ['6f8dff'], indigo: ['4653f4'], jet: ['08080a', 0, .16],
+  print: ['ffffff', 0, .5], spark: ['ffffff']
 };
 const FINISH = Object.keys(FINISHES);
 const linear = hex => [0, 2, 4].map(i => ((parseInt(hex.slice(i, i + 2), 16) / 255 + .055) / 1.055) ** 2.4);
@@ -202,6 +205,7 @@ layout(location = 1) in vec3 facing;
 layout(location = 2) in vec4 fiber;
 uniform mat4 model, camera;
 out vec3 at, normal, grain;
+out float front;
 flat out int finish;
 void main() {
   mat3 m = mat3(model);
@@ -210,37 +214,77 @@ void main() {
   // Cofactors keep a surface facing out when it is squashed.
   normal = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1])) * facing;
   grain = fiber.xyz;
+  front = smoothstep(.55, .9, -facing.y);
   finish = int(fiber.w);
   gl_Position = camera * world;
 }`;
 const NOTHING = `#version 300 es
 void main() {}`;
 
-const PAINT = `#version 300 es
+// What wood and fur share: the grains, the shade and the lamps.
+const LIGHT = `
 precision highp float;
 precision highp int;
 precision highp sampler3D;
 precision highp sampler2DShadow;
-in vec3 at, normal, grain;
-flat in int finish;
-uniform vec3 eye, color[${FINISH.length}], vein[${FINISH.length}];
-uniform vec2 surface[${FINISH.length}];
-uniform vec4 look, mouth, middle, blobs[28];
-uniform int coat, crowd;
+precision highp sampler2DArray;
+uniform vec4 blobs[28];
+uniform int crowd;
 uniform ivec2 own;
 uniform float night;
 uniform mat4 sun;
 uniform sampler3D dust;
-uniform sampler2D depths;
 uniform sampler2DShadow shadow;
-out vec4 result;
+uniform sampler2DArray logos;
 
 const vec3 SUN = normalize(vec3(-4., -4.4, 6.8)), WINDOW = normalize(vec3(4.6, -3.2, 4.)), BACK = normalize(vec3(1.6, 4.4, 4.6));
 
-float noise(vec3 p) {
+vec4 grains(vec3 p) {
   vec3 i = floor(p), f = fract(p);
-  return textureLod(dust, (i + f * f * (3. - 2. * f) + .5) / 32., 0.).r;
+  return textureLod(dust, (i + f * f * (3. - 2. * f) + .5) / 32., 0.);
 }
+float noise(vec3 p) { return grains(p).r; }
+// Round things nearby cover part of the sky. The ones a toy brings are for the rest, not for itself.
+float open(vec3 p, vec3 n) {
+  float sky = 1.;
+  for (int i = 0; i < crowd; i++) {
+    if (i >= own.x && i < own.y) continue;
+    vec3 d = blobs[i].xyz - p;
+    float l = length(d), h = max(1., l / blobs[i].w);
+    sky *= 1. - .92 * clamp(dot(n, d / l) * .9 + .1, 0., 1.) / (h * h);
+  }
+  return sky;
+}
+// The sun, the window and the lamp behind, which skips the table. At night they are dimmer.
+vec3 a, b, c;
+vec3 lamps(vec3 n, float key, float sky, float stage) {
+  float day = 1. - night;
+  a = vec3(1., .88, .72) * 3.3 * mix(.8, 1., day), b = vec3(.72, .85, 1.) * .75 * mix(.4, 1., day), c = vec3(1., .86, .64) * 2. * mix(.75, 1., day);
+  vec3 light = a * key * max(0., (dot(n, SUN) + .1) / 1.1) + b * sky * max(0., (dot(n, WINDOW) + .3) / 1.3) + c * stage * mix(.3, 1., sky) * max(0., dot(n, BACK));
+  vec3 around = mix(vec3(.46, .31, .20), vec3(.45, .50, .60), n.z * .5 + .5) * sky * mix(.4, 1., day);
+  return light / 3.1416 + around;
+}
+// Bright areas roll off gently, like film.
+vec4 film(vec3 glow, float alpha) {
+  glow *= 1.12;
+  glow = glow * (1. + glow * .1) / (1. + glow * .5);
+  glow = mix(vec3(dot(glow, vec3(.21, .72, .07))), glow, 1.14);
+  glow = max(glow, 0.);
+  return vec4(mix(12.92 * glow, 1.055 * pow(glow, vec3(1. / 2.4)) - .055, step(.0031308, glow)) * alpha, alpha);
+}`;
+
+const PAINT = `#version 300 es
+${LIGHT}
+in vec3 at, normal, grain;
+in float front;
+flat in int finish;
+uniform vec3 eye, color[${FINISH.length}], vein[${FINISH.length}];
+uniform vec2 surface[${FINISH.length}];
+uniform vec4 look, mouth, middle, decal;
+uniform int coat;
+uniform sampler2D depths;
+out vec4 result;
+
 // The grain gets coarser before its fibers are thinner than a pixel, so nothing flickers when the table turns.
 float layer(vec3 p, float size, float wide) {
   p.z *= size;
@@ -270,17 +314,6 @@ float lamp(vec3 p, vec3 n) {
   float soft = clamp(gap / hits * .36, .0016, .03), light = 0.;
   for (int i = 0; i < 18; i++) light += textureLod(shadow, vec3(s.xy + leaf(i, 18, turn) * soft, s.z - .0012), 0.);
   return light / 18.;
-}
-// Round things nearby cover part of the sky. The ones a toy brings are for the rest, not for itself.
-float open(vec3 p, vec3 n) {
-  float sky = 1.;
-  for (int i = 0; i < crowd; i++) {
-    if (i >= own.x && i < own.y) continue;
-    vec3 d = blobs[i].xyz - p;
-    float l = length(d), h = max(1., l / blobs[i].w);
-    sky *= 1. - .92 * clamp(dot(n, d / l) * .9 + .1, 0., 1.) / (h * h);
-  }
-  return sky;
 }
 
 float oval(vec2 p, vec2 r) {
@@ -357,22 +390,86 @@ void main() {
     if (level) planks(base, skin, pixel);
     if (id == ${FINISH.indexOf('face')}) face(base, skin.x);
   }
+  vec3 logo = vec3(0);
+  if (id == ${FINISH.indexOf('print')}) {
+    logo = texture(logos, vec3((grain.xz - decal.yz) / decal.w * vec2(1, -1) + .5, decal.x)).rgb;
+    base = pow(logo, vec3(2.2));
+  }
   float key = lamp(at, n), sky = open(at, n), day = 1. - night, stage = id == ${FINISH.indexOf('table')} ? .0 : 1.;
   vec3 body = base * (1. - skin.y), f0 = mix(vec3(.04), base, skin.y);
-  vec3 a = vec3(1., .88, .72) * 3.3 * mix(.8, 1., day), b = vec3(.72, .85, 1.) * .75 * mix(.4, 1., day), c = vec3(1., .86, .64) * 2. * mix(.75, 1., day);
-  vec3 light = a * key * max(0., (dot(n, SUN) + .1) / 1.1) + b * sky * max(0., (dot(n, WINDOW) + .3) / 1.3) + c * stage * mix(.3, 1., sky) * max(0., dot(n, BACK));
-  vec3 around = mix(vec3(.46, .31, .20), vec3(.45, .50, .60), n.z * .5 + .5) * sky * mix(.4, 1., day);
-  vec3 glow = body * (light / 3.1416 + around)
+  vec3 glow = body * lamps(n, key, sky, stage)
     + a * key * shine(n, v, SUN, f0, skin.x) + b * sky * shine(n, v, WINDOW, f0, skin.x) + c * stage * shine(n, v, BACK, f0, skin.x);
   float edge = pow(1. - max(dot(n, v), 0.), 5.);
   glow += room(reflect(-v, n)) * sky * mix(.4, 1., day) * (f0 + (1. - f0) * edge * (1. - skin.x) * .5) * mix(.5, 1., skin.y);
-  // Bright areas roll off gently, like film.
-  glow *= 1.12;
-  glow = glow * (1. + glow * .1) / (1. + glow * .5);
-  glow = mix(vec3(dot(glow, vec3(.21, .72, .07))), glow, 1.14);
-  glow = max(glow, 0.);
-  float alpha = id == ${FINISH.indexOf('glass')} ? .26 + .5 * edge : 1.;
-  result = vec4(mix(12.92 * glow, 1.055 * pow(glow, vec3(1. / 2.4)) - .055, step(.0031308, glow)) * alpha, alpha);
+  if (id == ${FINISH.indexOf('spark')}) glow = vec3(2);
+  result = film(glow, id == ${FINISH.indexOf('glass')} ? .26 + .5 * edge : 1.);
+  // A logo shows its exact colors, with hardly any shade on them.
+  if (id == ${FINISH.indexOf('print')}) result.rgb = mix(result.rgb, logo, .88 * front * mix(.88, 1., day));
+}`;
+
+// Fur is the same shape many times over, each one a little bigger. The strands fall as they grow.
+const PELT = `#version 300 es
+${LIGHT}
+layout(location = 0) in vec3 point;
+layout(location = 1) in vec3 facing;
+layout(location = 2) in vec4 fiber;
+uniform mat4 model, camera;
+uniform float fur, layers;
+out vec3 at, normal, grain;
+out float sky;
+flat out float level;
+void main() {
+  mat3 m = mat3(model);
+  normal = normalize(mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1])) * facing);
+  at = (model * vec4(point, 1)).xyz;
+  grain = fiber.xyz;
+  sky = open(at, normal);
+  level = float(gl_InstanceID) / layers;
+  vec3 fall = vec3(.3 * sin(grain.z * 5. + grain.x * 4.), 0, -1);
+  fall -= normal * dot(fall, normal);
+  at += (normal * level + fall * level * level * .7) * fur;
+  gl_Position = camera * vec4(at, 1);
+}`;
+const STRANDS = `#version 300 es
+${LIGHT}
+in vec3 at, normal, grain;
+in float sky;
+flat in float level;
+uniform vec3 eye, color[${FINISH.length}];
+uniform vec4 decal;
+uniform int coat;
+out vec4 result;
+
+// How much of the sun arrives. Fur hides its own edges, so four looks are enough.
+float lamp(vec3 p, vec3 n) {
+  vec3 s = (sun * vec4(p + n * .07, 1)).xyz * .5 + .5;
+  if (any(greaterThan(abs(s - .5), vec3(.5)))) return 1.;
+  float light = 0.;
+  for (int i = 0; i < 4; i++) light += textureLod(shadow, vec3(s.xy + (vec2(i & 1, i >> 1) - .5) * .006, s.z - .002), 0.);
+  return light / 4.;
+}
+void main() {
+  vec3 base = color[coat];
+  float logo = 0.;
+  // The logo is on the front. All around, the fur has the color of its edge.
+  if (decal.w > 0.) {
+    vec2 spot = clamp((grain.xz - decal.yz) / decal.w * vec2(1, -1) + .5, .004, .996);
+    vec3 edge = texture(logos, vec3(.004, spot.y, decal.x)).rgb, ink = texture(logos, vec3(spot, decal.x)).rgb;
+    logo = grain.y > -.05 ? 0. : smoothstep(.12, .5, distance(ink, edge));
+    base = pow(grain.y > -.05 ? edge : ink, vec3(2.2));
+  }
+  // Each layer keeps only the strands that reach it. On the logo they are shorter, so its lines stay sharp. Paws have finer ones.
+  vec3 p = grain * (decal.w > 0. ? 52. : 260.);
+  float strand = noise(p) * .78 + noise(p * .47 + 9.) * .22, high = level / (1. - .42 * logo);
+  float cut = mix(.16, .84, high), soft = clamp(length(fwidth(p)) * .3, .05, .45);
+  float there = level > 0. ? smoothstep(cut - soft, cut + soft, strand) : 1.;
+  if (there < .03) discard;
+  // Tufts catch the light in turns, and it is darker near the skin.
+  vec3 n = normalize(normalize(normal) + (grains(p * .154).gba - .5) * .55), v = normalize(eye - at);
+  base *= mix(mix(.62, 1.05, smoothstep(0., .8, high)) * mix(.93, 1.06, strand), 1.06, logo * .85);
+  vec3 glow = lamps(n, lamp(at, n), sky, 1.);
+  glow += pow(1. - max(dot(n, v), 0.), 2.2) * level * c * .42 * mix(.4, 1., sky);
+  result = film(base * glow, 1.) * there;
 }`;
 
 class Workshop {
@@ -392,7 +489,7 @@ class Workshop {
   // Some cards need a while to learn the shaders. The page goes on, and the stages hear when everything is ready.
   prepare() {
     const {gl} = this, news = gl.getExtension('KHR_parallel_shader_compile');
-    const programs = [PAINT, NOTHING].map(fragment => this.program(SOLID, fragment));
+    const programs = [[SOLID, PAINT], [SOLID, NOTHING], [PELT, STRANDS]].map(pair => this.program(...pair));
     const later = ms => { clearTimeout(this.timer); this.timer = setTimeout(look, ms); };
     const look = () => {
       if (gl.isContextLost()) return;
@@ -413,26 +510,36 @@ class Workshop {
     else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => later(200), {once: true});
     else later(200);
   }
-  setUp(solid, dark) {
-    const {gl} = this, {at} = solid;
+  setUp(solid, dark, soft) {
+    const {gl} = this, list = Object.values(FINISHES);
     // Pictures taken before this point are blank.
-    Object.assign(this, {solid, dark, meshes: new Map(), pictures: new Map()});
-    gl.useProgram(this.solid.program);
-    const list = Object.values(FINISHES);
-    gl.uniform3fv(at.color, list.flatMap(([color]) => linear(color)));
-    gl.uniform3fv(at.vein, list.flatMap(([, vein]) => vein ? linear(vein) : [-1, -1, -1]));
-    gl.uniform2fv(at.surface, list.flatMap(([, , rough = .4, metal = 0]) => [rough, metal]));
-    gl.uniform1i(at.dust, 0);
-    gl.uniform1i(at.depths, 1);
-    gl.uniform1i(at.shadow, 2);
+    Object.assign(this, {solid, dark, soft, meshes: new Map(), pictures: new Map()});
+    for (const {program, at} of [soft, solid]) {
+      gl.useProgram(program);
+      gl.uniform3fv(at.color, list.flatMap(([color]) => linear(color)));
+      gl.uniform3fv(at.vein, list.flatMap(([, vein]) => vein ? linear(vein) : [-1, -1, -1]));
+      gl.uniform2fv(at.surface, list.flatMap(([, , rough = .4, metal = 0]) => [rough, metal]));
+      for (const [slot, name] of ['dust', 'depths', 'shadow', 'logos'].entries()) gl.uniform1i(at[name], slot);
+    }
 
-    // A cube of random grains. The card blends them into wood.
+    // A cube of random grains, four in each place. The card blends them into wood and fur.
     let seed = 7;
-    const grains = Uint8Array.from({length: 32 ** 3}, () => (seed = seed * 16807 % 2147483647) >> 8 & 255);
+    const grains = new Uint8Array(4 * 32 ** 3);
+    for (let n = 0; n < 4; n++) for (let i = n; i < grains.length; i += 4) grains[i] = (seed = seed * 16807 % 2147483647) >> 8;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
-    gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 32, 32, 32, 0, gl.RED, gl.UNSIGNED_BYTE, grains);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 32, 32, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, grains);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+
+    // The logos, one on each sheet.
+    const sheets = printLogos(), {width} = sheets[0], sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(width) + 1, gl.RGBA8, width, width, sheets.length);
+    sheets.forEach((sheet, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, width, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, sheet));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, side, gl.CLAMP_TO_EDGE);
+    if (sharp) gl.texParameterf(gl.TEXTURE_2D_ARRAY, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 
     // What the lamp sees. It is read twice: as distances, and as lit or not.
     this.reach = 2048;
@@ -497,24 +604,30 @@ class Workshop {
     }
     return this.meshes.get(shape);
   }
-  pieces({at}, parts) {
+  // Furry things come twice: first their skin and then, with a scale, as many layers as their strands are long on the screen.
+  pieces({at}, parts, dots) {
     const {gl} = this;
-    for (const {shape, matrix, coat = 'maple', own = [0, 0], look, mouth} of parts) {
-      const {skin, count} = this.mesh(shape);
+    for (const {shape, matrix, coat = 'maple', own = [0, 0], look, mouth, fur, decal = [0, 0, 0, 0]} of parts) {
+      const {skin, count} = this.mesh(shape), layers = dots ? Math.round(clamp(1.2 * fur * dots, 3, 12)) : 0;
       gl.bindVertexArray(skin);
       gl.uniformMatrix4fv(at.model, false, matrix);
       if (at.coat) {
         gl.uniform1i(at.coat, FINISH.indexOf(coat));
         gl.uniform2iv(at.own, own);
+        gl.uniform4fv(at.decal, decal);
         if (look) gl.uniform4fv(at.look, look);
         if (mouth) gl.uniform4fv(at.mouth, mouth);
       }
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+      if (at.fur) {
+        gl.uniform1f(at.fur, fur);
+        gl.uniform1f(at.layers, Math.max(1, layers));
+      }
+      gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0, layers + 1);
     }
   }
   // Draw the actors and the table on two canvases, so that cards can hang in between.
   draw({parts, clear = [], blobs, table, camera, width, height, night = 0}, cast, floor) {
-    const {gl, canvas, solid, dark, reach} = this;
+    const {gl, canvas, solid, dark, soft, reach} = this;
     if (!this.ready || gl.isContextLost()) return;
     const low = floor ? floor.canvas.height : 0;
     if (canvas.width < width || canvas.height < height + low) {
@@ -530,15 +643,19 @@ class Workshop {
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.enable(gl.SCISSOR_TEST);
-    gl.useProgram(solid.program);
-    gl.uniformMatrix4fv(solid.at.camera, false, camera.matrix);
-    gl.uniformMatrix4fv(solid.at.sun, false, this.sun);
-    gl.uniform3fv(solid.at.eye, camera.eye);
-    if (blobs.length) gl.uniform4fv(solid.at.blobs, blobs.slice(0, 28).flat());
-    gl.uniform1i(solid.at.crowd, Math.min(28, blobs.length));
-    gl.uniform1f(solid.at.night, night);
+    // Fur lets see what is behind it, so it goes after everything else, from the farthest to the nearest.
+    const plain = parts.filter(part => !part.fur), furry = parts.filter(part => part.fur).sort((one, other) => other.matrix[13] - one.matrix[13]);
+    for (const {program, at} of furry.length ? [soft, solid] : [solid]) {
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(at.camera, false, camera.matrix);
+      gl.uniformMatrix4fv(at.sun, false, this.sun);
+      gl.uniform3fv(at.eye, camera.eye);
+      if (blobs.length) gl.uniform4fv(at.blobs, blobs.slice(0, 28).flat());
+      gl.uniform1i(at.crowd, Math.min(28, blobs.length));
+      gl.uniform1f(at.night, night);
+    }
     // The stage sits at the top of the canvas and the table right below it.
-    const views = [[canvas.height - height, height, parts]];
+    const views = [[canvas.height - height, height, plain]];
     if (floor) {
       gl.uniform4fv(solid.at.middle, table.middle);
       views.push([canvas.height - height - low, low, [table]]);
@@ -548,11 +665,17 @@ class Workshop {
       gl.scissor(0, y, width, tall);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       this.pieces(solid, things);
-      if (things === parts && clear.length) {
+      if (things !== plain) continue;
+      if (furry.length) {
+        gl.useProgram(soft.program);
+        this.pieces(soft, furry);
         gl.enable(gl.BLEND);
-        this.pieces(solid, clear);
-        gl.disable(gl.BLEND);
+        this.pieces(soft, furry, Math.hypot(camera.matrix[0], camera.matrix[4], camera.matrix[8]) / VIEW.far * width / 2);
+        gl.useProgram(solid.program);
       }
+      gl.enable(gl.BLEND);
+      this.pieces(solid, clear);
+      gl.disable(gl.BLEND);
     }
     gl.disable(gl.SCISSOR_TEST);
     for (const [context, y, tall] of [[cast, 0, height], [floor, height, low]]) {
