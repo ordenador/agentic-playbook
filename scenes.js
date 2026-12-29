@@ -35,7 +35,7 @@ const scenes = {
     const list = s.list({x: 56, y: 13});
     const plan = [t('Planificar', 'Plan'), t('Construir', 'Build'), t('Probar', 'Test')]
       .map((name, i) => s.chip(name, {x: 5, y: 32 + i * 7}));
-    const green = s.helper('green', {x: 35, y: 67});
+    const green = s.agent('green', {x: 35, y: 67});
     return [
       async () => {
         await ask.show();
@@ -66,7 +66,7 @@ const scenes = {
   'make-bot-ui': s => {
     const ask = s.you(t('No quiero escribirle al bot cada vez.', 'I don’t want to type to the bot every time.'), {w: 48});
     const robot = s.prop('robot', {x: 80, y: 63, w: 21, hidden: false});
-    const green = s.helper('green', {x: 34, y: 67});
+    const green = s.agent('green', {x: 34, y: 67});
     const box = element('div', undefined, 'panel');
     const draft = element('output');
     const picks = FOOD.slice(0, 3).map(([picture, name]) => {
@@ -94,8 +94,11 @@ const scenes = {
         await Promise.all([green.work(1100), panel.show('drop')]);
       },
       async () => {
-        await green.press([34, 24], () => pick(picks[1]));
-        await green.press([53, 24], () => pick(picks[2]));
+        green.pose('look');
+        for (const [x, choice] of [[34, picks[1]], [53, picks[2]]]) {
+          await s.wait(500);
+          await Promise.all([s.touch(x, 24), pick(choice)]);
+        }
       },
       async () => {
         await green.walk(46);
@@ -121,7 +124,7 @@ const scenes = {
     const style = [t('Acuarela', 'Watercolor'), t('Luz natural', 'Daylight'), t('Madera clara', 'Light wood')]
       .map((name, i) => s.chip(name, {x: 4, y: 9 + i * 8.5}));
     s.prop('palette', {x: 78, y: 66, w: 17, hidden: false});
-    const green = s.helper('green', {x: 40, y: 66});
+    const green = s.agent('green', {x: 40, y: 66});
     return [
       async () => {
         await ask.show();
@@ -145,7 +148,7 @@ const scenes = {
 
   'automate-me': s => {
     const asks = [0, 1, 2].map(i => s.you(PHONE_TEST, {x: 4 + i * 5, y: 4 + i * 14.6, w: 46}));
-    const green = s.helper('green', {x: 74, y: 66, look: 'left'});
+    const green = s.agent('green', {x: 74, y: 66, look: 'left'});
     const keep = element('span', t('Guardar', 'Save'), 'button');
     const choice = element('div', undefined, 'choice');
     choice.append(keep, element('span', t('Ahora no', 'Not now')));
@@ -189,7 +192,7 @@ const scenes = {
     const hard = s.part('books', t('Revisiones', 'Reviews'), {x: 5, y: 25, w: 27});
     const fast = s.part('gear-small', t('Modelo rápido', 'Fast model'), {x: 67, y: 6, w: 28});
     const deep = s.part('gear', t('Modelo experto', 'Expert model'), {x: 67, y: 25, w: 28});
-    const green = s.helper('green', {x: 50, y: 66});
+    const green = s.agent('green', {x: 50, y: 66});
     const drawer = s.prop('drawer', {x: 76, y: 69, w: 20});
     const file = s.chip('models.md', {x: 41, y: 40, tone: 'ok'});
     const cables = [s.wire([32, 14], [66, 14], {tone: 'ok'}), s.wire([32, 33], [66, 33], {tone: 'ok'})];
@@ -223,8 +226,8 @@ const scenes = {
   bro: s => {
     const hard = s.note(t('El contador se deriva del estado de cada elemento.', 'The count is derived from each item’s state.'), {x: 6, y: 7, w: 44, kind: 'big'});
     const list = s.list({x: 56, y: 13});
-    const amber = s.helper('amber', {x: 17, y: 65});
-    const green = s.helper('green', {x: 45, y: 68, look: 'left'});
+    const amber = s.person({x: 17, y: 65});
+    const green = s.agent('green', {x: 45, y: 68, look: 'left'});
     const plain = s.bubble(t('Cuenta los que no has marcado.', 'Count the ones you haven’t checked.'), {by: green, x: 10, y: 11, w: 39, tail: 'right'});
     const idea = s.prop('bulb', {x: 17, y: 39, w: 9, flat: true});
     return [
@@ -254,7 +257,7 @@ const scenes = {
     const list = s.list({x: 56, y: 13, done: [0]});
     const ask = s.you(t('¿Cómo sabe que faltan dos?', 'How does it know two are left?'), {w: 45});
     const code = s.code([t('faltan = lista', 'left = list'), t('  .filter(sinMarcar)', '  .filter(unchecked)'), '  .length'], {x: 5, y: 7, w: 45, title: 'compras.html'});
-    const green = s.helper('green', {x: 26, y: 67});
+    const green = s.agent('green', {x: 26, y: 67});
     const sum = element('div', undefined, 'sum');
     const math = s.note(sum, {x: 5, y: 10, w: 47});
     const cable = s.wire([56, 34], [44, 22], {bend: -.2, tone: 'ok'});
@@ -305,7 +308,7 @@ const scenes = {
       [t('Miércoles', 'Wednesday'), t('Quedó a la vista, tachado.', 'It stays in view, crossed out.')]
     ].map(([title, text], i) => s.note(text, {title, x: 4 + i * 32, y: 9, w: 28}));
     const cables = [s.wire([32, 17], [35.5, 17]), s.wire([64, 17], [67.5, 17])];
-    const green = s.helper('green', {x: 20, y: 66});
+    const green = s.agent('green', {x: 20, y: 66});
     return [
       async () => {
         list.show('drop');
@@ -338,8 +341,8 @@ const scenes = {
   teach: s => {
     const stored = s.list({compact: true, title: t('Guardar un número', 'Store a number'), x: 5, y: 7, w: 42, done: [0]});
     const counted = s.list({compact: true, title: t('Contar cada vez', 'Count every time'), x: 53, y: 7, w: 42, done: [0]});
-    const green = s.helper('green', {x: 40, y: 67});
-    const amber = s.helper('amber', {x: 76, y: 67, look: 'left'});
+    const green = s.agent('green', {x: 40, y: 67});
+    const amber = s.person({x: 76, y: 67, look: 'left'});
     const lesson = s.bubble(t('Un solo dato no se contradice.', 'One source can’t contradict itself.'), {by: green, x: 3, y: 43, w: 35.5, tail: 'right'});
     s.prop('books', {x: 90, y: 69, w: 13, hidden: false});
     return [
@@ -366,7 +369,7 @@ const scenes = {
   },
 
   atlas: s => {
-    const green = s.helper('green', {x: 12, y: 68});
+    const green = s.agent('green', {x: 14, y: 68});
     const spots = [[3.5, 6], [28, 13], [52.5, 6], [77, 13]];
     const files = [t('tocar()', 'tap()'), t('marcar()', 'check()'), t('contar()', 'count()'), t('dibujar()', 'draw()')]
       .map((name, i) => s.code([name], {x: spots[i][0] - 1.3, y: 24 + (i % 2) * 5, w: 22.4}));
@@ -377,7 +380,7 @@ const scenes = {
     return [
       async () => {
         for (const [i, file] of files.entries()) {
-          if (i) await green.walk(12 + i * 24.5, 68, 20);
+          if (i) await green.walk(14 + i * 23.5, 68, 20);
           green.pose('look');
           await file.show('rise', 380);
         }
@@ -401,7 +404,7 @@ const scenes = {
 
   reframe: s => {
     const ask = s.you(t('Ese botón que se prende y se apaga.', 'That button that goes on and off.'), {w: 46});
-    const green = s.helper('green', {x: 34, y: 70});
+    const green = s.agent('green', {x: 34, y: 70});
     const button = s.prop('off', {x: 65, y: 63, w: 27, hidden: false});
     const name = s.note(t('Conmutador', 'Toggle'), {title: t('En inglés, toggle', 'Also called a switch'), kind: 'name', x: 47, y: 24, w: 48});
     const better = s.you(t('Pon un conmutador en cada producto.', 'Put a toggle on every item.'), {w: 46});
@@ -427,8 +430,9 @@ const scenes = {
   },
 
   'poteto-help': s => {
-    const amber = s.helper('amber', {x: 30, y: 67});
-    const sign = s.prop('sign', {x: 72, y: 67, w: 27, hidden: false});
+    const amber = s.person({x: 21, y: 67});
+    const green = s.agent('green', {x: 50, y: 68, look: 'left'});
+    const sign = s.prop('sign', {x: 80, y: 67, w: 27, hidden: false});
     const cloud = [['/how', 6, 8], ['/why', 24, 5], ['/tdd', 44, 9], ['/arena', 63, 5], ['/bro', 84, 10], ['/recall', 10, 19], ['/ketchup-video', 37, 21], ['/atlas', 77, 22]]
       .map(([name, x, y]) => s.chip(name, {x, y}));
     const right = cloud[6];
@@ -448,10 +452,11 @@ const scenes = {
       },
       async () => {
         amber.pose('idle');
+        green.face('right').pose('point');
         await sign.shake();
         await purpose.show();
         purpose.mark('ok');
-        await amber.cheer(2);
+        await Promise.all([amber.cheer(2), green.cheer(2)]);
       }
     ];
   },
@@ -459,7 +464,7 @@ const scenes = {
   'figure-it-out': s => {
     const big = s.prop('block-red', {x: 62, y: 66, w: 40, hidden: false});
     const whole = s.tag(big, t('Lista de compras', 'Shopping list'));
-    const green = s.helper('green', {x: 14, y: 67});
+    const green = s.agent('green', {x: 15, y: 67});
     const colors = ['block-green', 'block-amber', 'block-red'];
     const names = [t('1 Mostrar', '1 Show'), t('2 Contar', '2 Count'), t('3 Deshacer', '3 Undo')];
     const blocks = colors.map((color, i) => s.prop(color, {x: 37 + 23 * i, y: 69 - 7 * i, w: 23}));
@@ -475,7 +480,7 @@ const scenes = {
         await green.walk(26);
         await Promise.all([green.work(1000), big.shake(900)]);
         await Promise.all([big.hide('pop', 260), whole.hide('pop', 260)]);
-        await Promise.all([green.walk(13), ...blocks.map((block, i) => s.wait(i * 120).then(() => block.show('drop')))]);
+        await Promise.all([green.walk(15), ...blocks.map((block, i) => s.wait(i * 120).then(() => block.show('drop')))]);
         for (const label of labels) await label.show('pop', 240);
       },
       async () => {
@@ -540,7 +545,7 @@ const scenes = {
       remove: s.wire([82, 25], [63, 36], {bend: -.2}), back: s.wire([37, 36], [18, 25], {bend: -.2, tone: 'ok'})
     };
     const names = [s.chip(t('comprar', 'buy'), {x: 41.5, y: 4}), s.chip(t('deshacer', 'undo'), {x: 41, y: 17.5}), s.chip(t('recuperar', 'restore'), {x: 7, y: 34, tone: 'ok'})];
-    const green = s.helper('green', {x: 24, y: 69, h: 21});
+    const green = s.agent('green', {x: 24, y: 69, h: 21});
     return [
       async () => {
         await needed.show('left');
@@ -580,21 +585,21 @@ const scenes = {
     const ask = s.you(t('Separa lo que veo, lo que cambia y lo que cuenta.', 'Separate what I see, what changes and what counts.'), {w: 55});
     const whole = s.prop('block-amber', {x: 57, y: 66, w: 38, hidden: false});
     const name = s.tag(whole, t('Todo junto', 'All in one'));
-    const green = s.helper('green', {x: 21, y: 67});
-    const parts = [['block-green', t('Pantalla', 'Screen'), 36], ['block-amber', t('Lista', 'List'), 60], ['block-red', t('Contador', 'Counter'), 84]]
+    const green = s.agent('green', {x: 21, y: 67});
+    const parts = [['block-green', t('Pantalla', 'Screen'), 37.5], ['block-amber', t('Lista', 'List'), 61.5], ['block-red', t('Contador', 'Counter'), 85.5]]
       .map(([picture, text, x]) => {
         const block = s.prop(picture, {x, y: 64, w: 21});
         return {block, name: s.tag(block, text)};
       });
-    const cables = [s.wire([36, 43], [59, 43], {bend: -.4, tone: 'ok'}), s.wire([61, 43], [84, 43], {bend: -.4, tone: 'ok'})];
-    const passes = [s.chip(t('toque', 'tap'), {x: 42, y: 27}), s.chip(t('productos', 'items'), {x: 63.5, y: 27})];
-    const fresh = s.prop('block-green', {x: 84, y: 64, w: 21, z: 65});
+    const cables = [s.wire([37.5, 43], [60.5, 43], {bend: -.4, tone: 'ok'}), s.wire([62.5, 43], [85.5, 43], {bend: -.4, tone: 'ok'})];
+    const passes = [s.chip(t('toque', 'tap'), {x: 43.5, y: 27}), s.chip(t('productos', 'items'), {x: 65, y: 27})];
+    const fresh = s.prop('block-green', {x: 85.5, y: 64, w: 21, z: 65});
     return [
       async () => {
         await ask.show();
         await name.show();
         await Promise.all([green.work(900), whole.shake(800)]);
-        await Promise.all([whole.hide('pop', 240), name.hide('pop', 240), green.walk(11)]);
+        await Promise.all([whole.hide('pop', 240), name.hide('pop', 240), green.walk(16.5)]);
         await Promise.all(parts.map(({block}) => block.show('pop')));
         for (const part of parts) await part.name.show('pop', 220);
       },
@@ -619,7 +624,7 @@ const scenes = {
 
   'in-your-own-words': s => {
     const ask = s.you(t('Quiero marcar lo comprado y ver qué me falta.', 'I want to check off purchases and see what’s left.'), {w: 47});
-    const green = s.helper('green', {x: 40, y: 67});
+    const green = s.agent('green', {x: 40, y: 67});
     const echo = s.bubble(t('Marcas el pan y el contador baja a 2. ¿Es eso?', 'You check bread and the count drops to 2. Right?'), {by: green, x: 48, y: 25, w: 48, tail: 'left'});
     const yes = s.you(t('Sí.', 'Yes.'), {x: 4, y: 30, w: 15});
     const doubt = s.bubble(t('¿Lo oculto o lo tacho?', 'Hide it or cross it out?'), {by: green, x: 23, y: 28, w: 43, tail: 'right'});
@@ -651,7 +656,7 @@ const scenes = {
   'blast-radius': s => {
     const ask = s.you(t('¿Y si borro el pan al comprarlo?', 'What if I delete bread once it’s bought?'), {w: 45});
     const bread = s.prop('bread', {x: 50, y: 63, w: 19, hidden: false});
-    const green = s.helper('green', {x: 17, y: 67});
+    const green = s.agent('green', {x: 17, y: 67});
     const parts = [['clip', t('Lista', 'List')], ['coin', t('Contador', 'Counter')], ['gear', t('Deshacer', 'Undo')]]
       .map(([icon, name], i) => s.part(icon, name, {x: 6 + i * 32, y: 5, w: 25}));
     const cables = [s.wire([44, 52], [18, 22], {bend: .1}), s.wire([50, 51], [50, 22]), s.wire([56, 52], [82, 22], {bend: -.1})];
@@ -687,7 +692,7 @@ const scenes = {
   tdd: s => {
     const list = s.list({x: 56, y: 13});
     const check = s.code([t('Marcar pan    → 2', 'Check bread   → 2'), t('Desmarcar pan → 3', 'Uncheck bread → 3')], {x: 5, y: 9, w: 38, title: t('Prueba', 'Test')});
-    const green = s.helper('green', {x: 20, y: 66});
+    const green = s.agent('green', {x: 20, y: 66});
     const bug = s.prop('bug', {x: 88, y: 69, w: 14});
     return [
       async () => {
@@ -728,11 +733,11 @@ const scenes = {
   },
 
   interrogate: s => {
-    const list = s.list({x: 31, y: 11});
-    const green = s.helper('green', {x: 11, y: 65});
-    const red = s.helper('red', {x: 18, y: 71});
-    const amber = s.helper('amber', {x: 88, y: 67, look: 'left'});
-    const bug = s.prop('bug', {x: 60, y: 71, w: 13});
+    const list = s.list({x: 30, y: 8});
+    const red = s.agent('red', {x: 14, y: 69, h: 21});
+    const green = s.agent('green', {x: 51, y: 72, h: 21});
+    const amber = s.agent('amber', {x: 85, y: 70, h: 21, look: 'left'});
+    const bug = s.prop('bug', {x: 68.5, y: 71, w: 13});
     const doubt = s.note(t('Se ve lenta', 'It looks slow'), {title: t('Sin prueba', 'No proof'), x: 72, y: 7, w: 25});
     const proof = s.note(t('Dos toques seguidos y dice 1', 'Two quick taps and it says 1'), {title: t('3 de 3 veces', '3 out of 3 times'), x: 72, y: 13, w: 25});
     return [
@@ -740,7 +745,7 @@ const scenes = {
         await list.show('drop');
         green.pose('look');
         amber.pose('look');
-        await red.walk(25, 70);
+        await red.walk(22, 69);
         await s.wait(500);
       },
       async () => {
@@ -766,7 +771,7 @@ const scenes = {
   },
 
   'show-me-your-work': s => {
-    const green = s.helper('green', {x: 16, y: 67});
+    const green = s.agent('green', {x: 16, y: 67});
     const ways = [[t('Solo lo del video', 'Just the video'), 2], [t('Producto por producto', 'Item by item'), 6]].map(([title, found], i) => {
       const bugs = element('div', undefined, 'bugs');
       bugs.append(...Array.from({length: 6}, () => icon('bug')));
@@ -806,7 +811,7 @@ const scenes = {
   },
 
   'benchmark-checklist': s => {
-    const green = s.helper('green', {x: 50, y: 68});
+    const green = s.agent('green', {x: 50, y: 68});
     const watches = [18, 82].map(x => s.prop('watch', {x, y: 66, w: 18, hidden: false}));
     const cup = s.prop('trophy', {x: 32, y: 66, w: 14});
     const runs = [['A', '8 s', 3], ['B', '10 s', 5]].map(([name, time, n], i) => {
@@ -847,8 +852,8 @@ const scenes = {
 
   'create-verification-skill': s => {
     const list = s.list({x: 57, y: 13});
-    const amber = s.helper('amber', {x: 47, y: 67});
-    const green = s.helper('green', {x: 12, y: 67});
+    const amber = s.person({x: 47, y: 67});
+    const green = s.agent('green', {x: 14, y: 67});
     const recipe = s.code(COUNT_TEST, {x: 5, y: 7, w: 41, title: t('Receta', 'Recipe')});
     const versions = [1, 2, 3].map((n, i) => s.chip(t('Versión ', 'Version ') + n, {x: 6, y: 34 + i * 7.4}));
     return [
@@ -889,7 +894,7 @@ const scenes = {
   'maintain-verification-skill': s => {
     const list = s.list({x: 63, y: 11, w: 35.5});
     const phone = new Actor(s, element('div', undefined, 'phone'), {x: 59, y: 4, w: 34, z: 3, hidden: false});
-    const green = s.helper('green', {x: 40, y: 68});
+    const green = s.agent('green', {x: 40, y: 68});
     const recipe = s.code([t('Computador  1280', 'Computer    1280'), t('Teléfono     390', 'Phone        390')], {x: 5, y: 8, w: 42, title: t('Prueba', 'Test')});
     recipe.lines[1].style.opacity = 0;
     const passed = s.chip(t('Todo pasa', 'All good'), {x: 6, y: 30, tone: 'ok'});
@@ -929,7 +934,7 @@ const scenes = {
   },
 
   'create-formal-verification-skill': s => {
-    const green = s.helper('green', {x: 12, y: 71, h: 21});
+    const green = s.agent('green', {x: 12, y: 71, h: 21});
     const rule = s.note(t('0 ≤ faltan ≤ 3', '0 ≤ left ≤ 3'), {kind: 'math', x: 31, y: 5, w: 38});
     const cases = Array.from({length: 8}, (_, n) => {
       const bought = [0, 1, 2].map(i => Boolean(n & 1 << i));
@@ -962,7 +967,7 @@ const scenes = {
 
   'maintain-formal-verification-skill': s => {
     const list = s.list({x: 57, y: 10});
-    const green = s.helper('green', {x: 30, y: 67});
+    const green = s.agent('green', {x: 30, y: 67});
     const old = s.note(t('faltan ≤ 3', 'left ≤ 3'), {title: t('Regla', 'Rule'), kind: 'math', x: 6, y: 11, w: 42});
     const fresh = s.note(t('faltan ≤ productos', 'left ≤ items'), {title: t('Regla', 'Rule'), kind: 'math', x: 4, y: 11, w: 49});
     return [
@@ -995,7 +1000,7 @@ const scenes = {
 
   sharpen: s => {
     const ask = s.you(t('Hazme una lista fácil de usar.', 'Make me an easy list.'), {w: 43});
-    const green = s.helper('green', {x: 22, y: 67});
+    const green = s.agent('green', {x: 22, y: 67});
     const gaps = [[t('¿Qué pasa al tocar?', 'What does a tap do?'), 54, 9], [t('¿Qué número se ve?', 'Which number shows?'), 57, 19], [t('¿Se puede deshacer?', 'Can it be undone?'), 52, 29]]
       .map(([text, x, y]) => s.chip(text, {x, y}));
     const better = s.note([
@@ -1035,7 +1040,7 @@ const scenes = {
     for (const word of words) text.append(word, ' ');
     const notice = s.note([text], {title: t('Aviso', 'Notice'), kind: 'big words', x: 17, y: 5, w: 66});
     const short = s.note(t('Te faltan dos productos.', 'Two items left.'), {title: t('Aviso', 'Notice'), kind: 'name', x: 17, y: 11, w: 66});
-    const green = s.helper('green', {x: 20, y: 67});
+    const green = s.agent('green', {x: 20, y: 67});
     return [
       async () => {
         await notice.show('drop');
@@ -1065,7 +1070,7 @@ const scenes = {
   },
 
   correct: s => {
-    const green = s.helper('green', {x: 24, y: 67});
+    const green = s.agent('green', {x: 24, y: 67});
     const bug = s.prop('bug', {x: 60, y: 68, w: 16});
     const again = t([['1.ª vez', 21], ['2.ª vez', 41], ['3.ª vez', 61]], [['1st time', 19], ['2nd time', 38.7], ['3rd time', 60]])
       .map(([text, x]) => s.chip(text, {x, y: 11, tone: 'bad'}));
@@ -1104,7 +1109,7 @@ const scenes = {
   deslop: s => {
     const good = t('pan.comprado', 'bread.bought');
     const code = s.code([`if (${good}) {`, '  return true;', '} else {', '  return false;', '}'], {title: t('¿Compré el pan?', 'Did I buy bread?'), x: 5, y: 6, w: 45});
-    const green = s.helper('green', {x: 28, y: 68});
+    const green = s.agent('green', {x: 28, y: 68});
     const results = [t('Marcado', 'Checked'), t('Sin marcar', 'Unchecked')].map((name, i) => line(name, element('em', i ? 'no' : t('sí', 'yes'))));
     const table = s.note(results, {title: t('Resultado', 'Result'), kind: 'rows pairs', x: 58, y: 8, w: 37});
     const same = s.chip(t('Hace lo mismo', 'Does the same'), {x: 64, y: 32, tone: 'ok'});
@@ -1136,7 +1141,7 @@ const scenes = {
 
   'typescript-best-practices': s => {
     const code = s.code([t('comprado: any', 'bought: any')], {title: t('Tipo del campo', 'Type of the field'), x: 5, y: 7, w: 42});
-    const green = s.helper('green', {x: 24, y: 67});
+    const green = s.agent('green', {x: 24, y: 67});
     const crate = s.prop('crate', {x: 71, y: 68, w: 28, hidden: false});
     const values = [t('sí', 'yes'), 'no', t('«mañana»', '“tomorrow”')].map((text, i) => s.chip(text, {x: 60 + i * 9, y: 14, z: 60}));
     const drop = (chip, x) => chip.show('drop', 260).then(() => chip.to({x, y: 49, o: 0}, 460));
@@ -1170,7 +1175,7 @@ const scenes = {
   'no-comments': s => {
     const lines = [t('// Marca el pan', '// Check bread'), t('pan.comprado = true;', 'bread.bought = true;'), '', t('// Permite deshacer', '// Allows undo'), t('tachar(pan);', 'crossOut(bread);')];
     const code = s.code(lines, {title: 'compras.html', x: 5, y: 7, w: 47});
-    const green = s.helper('green', {x: 24, y: 68});
+    const green = s.agent('green', {x: 24, y: 68});
     const notes = [s.chip(t('Repite la línea', 'Repeats the line'), {x: 56, y: 11.5, tone: 'bad'}), s.chip(t('Explica por qué', 'Explains why'), {x: 56, y: 21.5, tone: 'ok'})];
     return [
       async () => {
@@ -1197,7 +1202,7 @@ const scenes = {
     const check = s.code([t('para cada producto', 'for every item'), t('  exige nombre', '  require a name')], {title: t('Prueba', 'Test'), x: 5, y: 8, w: 45});
     const list = s.list({x: 57, y: 13});
     const name = list.rows[1].querySelector('span');
-    const green = s.helper('green', {x: 26, y: 67});
+    const green = s.agent('green', {x: 26, y: 67});
     const alarm = s.chip(t('Falta un nombre', 'A name is missing'), {x: 6, y: 29, tone: 'bad'});
     return [
       async () => {
@@ -1234,7 +1239,7 @@ const scenes = {
 
   reflect: s => {
     const list = s.list({x: 57, y: 13});
-    const green = s.helper('green', {x: 28, y: 67});
+    const green = s.agent('green', {x: 28, y: 67});
     const steps = [t('Marcar  ✓', 'Check  ✓'), t('Contar  ✓', 'Count  ✓'), t('Deshacer  sin probar', 'Undo  not tested')].map((text, i) => s.chip(text, {x: 6, y: 8 + i * 8.4, tone: i < 2 ? 'ok' : 'bad'}));
     const rule = s.note(t('Si se puede deshacer, prueba también deshacer.', 'If it can be undone, test the undo too.'), {title: t('Para la próxima vez', 'For next time'), kind: 'big', x: 5, y: 7, w: 47});
     const books = s.prop('books', {x: 52, y: 70, w: 17});
@@ -1271,7 +1276,7 @@ const scenes = {
     // The film takes the place of what the camera sees.
     const shot = {x: 10, y: 2, w: 80};
     const list = s.list({x: 31, y: 4.9, s: .8});
-    const green = s.helper('green', {x: 32, y: 70, h: 21});
+    const green = s.agent('green', {x: 37, y: 70, h: 21});
     const clapper = s.prop('clapper', {x: 16, y: 71, w: 17, hidden: false});
     const frame = new Actor(s, element('div', undefined, 'viewfinder'), {...shot, z: 70});
     frame.node.append(element('b', 'REC'));
@@ -1307,7 +1312,7 @@ const scenes = {
 
   'narrate-qa': s => {
     const ask = s.you(t('Muéstrame tres formas de marcar el pan.', 'Show me three ways to check off bread.'), {w: 50});
-    const green = s.helper('green', {x: 20, y: 68});
+    const green = s.agent('green', {x: 20, y: 68});
     const cup = s.prop('trophy', {x: 50, y: 66, w: 15});
     let on = false;
     const cards = [['A', t('Casilla', 'Checkbox'), 'box'], ['B', t('Tachado', 'Cross out'), 'strike'], ['C', t('Interruptor', 'Switch'), 'switch']].map(([letter, name, look], i) => {
@@ -1329,9 +1334,10 @@ const scenes = {
         for (const card of cards) await card.show('drop', 340);
       },
       async () => {
+        green.pose('look');
         for (const x of [16, 48, 80]) {
-          await green.press([x, 22], () => set(!on));
-          await s.wait(260);
+          await s.wait(600);
+          await Promise.all([s.touch(x, 22), set(!on)]);
         }
       },
       async () => {
@@ -1344,8 +1350,8 @@ const scenes = {
   },
 
   ketchup: s => {
-    const amber = s.helper('amber', {x: 9, y: 67});
-    const green = s.helper('green', {x: 78, y: 67, look: 'left'});
+    const amber = s.person({x: 9, y: 67});
+    const green = s.agent('green', {x: 78, y: 67, look: 'left'});
     const ask = s.you(t('¿Cómo va la lista?', 'How’s the list going?'), {by: amber, w: 36});
     const items = [[t('Marcar', 'Check'), 0], [t('Contar', 'Count'), 0], [t('Deshacer', 'Undo'), 0], [t('Guardar para mañana', 'Save for tomorrow'), 1], [t('Usarla sin internet', 'Use it offline'), 1]];
     const loose = [[48, 6], [70, 11], [47, 17], [58, 24], [62, 31.5]];
@@ -1355,7 +1361,7 @@ const scenes = {
     const choice = s.note(t('¿Se guarda en el teléfono o en tu cuenta?', 'Save it on the phone or in your account?'), {title: t('Tú decides', 'Your call'), x: 50, y: 31, w: 45});
     return [
       async () => {
-        await amber.walk(22);
+        await amber.walk(19);
         amber.pose('talk');
         await ask.show();
         await Promise.all(chips.map((chip, i) => s.wait(i * 110).then(() => chip.show('drop'))));
@@ -1372,7 +1378,7 @@ const scenes = {
         amber.pose('idle');
       },
       async () => {
-        await green.walk(42);
+        await green.walk(37);
         green.face('right').pose('point');
         await choice.show('right');
         choice.mark('hot');
@@ -1383,7 +1389,7 @@ const scenes = {
 
   arena: s => {
     const tones = ['green', 'red', 'amber'];
-    const helpers = tones.map((tone, i) => s.helper(tone, {x: 18 + i * 32, y: 66}));
+    const helpers = tones.map((tone, i) => s.agent(tone, {x: 17 + i * 30.5, y: 66}));
     const milk = () => line(icon('milk'), t('Leche', 'Milk'));
     const cards = [
       [t('Oculta', 'Hides it'), milk(), line(icon('apples'), t('Manzanas', 'Apples'))],
@@ -1416,8 +1422,8 @@ const scenes = {
 
   'technical-writing': s => {
     const list = s.list({x: 57, y: 13});
-    const amber = s.helper('amber', {x: 44, y: 68});
-    const green = s.helper('green', {x: 14, y: 65});
+    const amber = s.person({x: 44, y: 68, name: t('Alguien nuevo', 'Someone new')});
+    const green = s.agent('green', {x: 14, y: 65});
     const doubt = s.bubble(t('¿Qué hago con esto?', 'What do I do with this?'), {by: amber, x: 14, y: 22, w: 37, tail: 'right'});
     const guide = s.note([t('Busca el producto.', 'Find the item.'), t('Toca su nombre.', 'Tap its name.'), t('Tócalo de nuevo si te equivocas.', 'Tap again if you slip.')].map((text, i) => line(element('b', String(i + 1)), text)), {title: t('Guía', 'Guide'), kind: 'rows guide', x: 4, y: 5, w: 47});
     const point = n => guide.node.querySelectorAll('.line').forEach((row, i) => row.toggleAttribute('data-tone', i === n) || i === n && row.setAttribute('data-tone', 'ok'));
@@ -1447,7 +1453,7 @@ const scenes = {
         await amber.press(list.spot(0), () => list.check(0));
         await s.wait(300);
         point(-1);
-        await amber.walk(36);
+        await amber.walk(39);
         await amber.cheer(2);
       }
     ];
@@ -1457,7 +1463,7 @@ const scenes = {
     const night = new Actor(s, element('div', undefined, 'night'), {w: 100, z: 98});
     const day = s.chip(t('Ayer', 'Yesterday'), {x: 5, y: 5, z: 99, tone: 'hot'});
     const list = s.list({x: 57, y: 13, items: [0, 1]});
-    const green = s.helper('green', {x: 38, y: 67, h: 21});
+    const green = s.agent('green', {x: 38, y: 67, h: 21});
     const clues = [[t('Nota', 'Note'), t('Falta agregar manzanas.', 'Apples still to add.')], [t('Cambio', 'Change'), t('Ya se puede marcar.', 'Checking works.')], [t('Decisión', 'Decision'), t('Tachar, no ocultar.', 'Cross out, don’t hide.')]]
       .map(([title, text], i) => s.note(text, {title, kind: 'slip', x: 4, y: 12.2 + i * 11.8, w: 48}));
     return [
@@ -1465,7 +1471,7 @@ const scenes = {
         await Promise.all([list.show('drop'), day.show()]);
         await green.work(700);
         await night.to({o: 1}, 700);
-        await green.walk(12);
+        await green.walk(14);
         green.pose('blink');
         await s.wait(500);
       },
@@ -1492,7 +1498,7 @@ const scenes = {
 
   // The same request, done by one helper or by three. Both stories start and end together.
   uno: s => {
-    const things = threeThings(s), green = s.helper('green', {x: 46, y: 67});
+    const things = threeThings(s), green = s.agent('green', {x: 46, y: 67});
     return [
       () => things.ask(),
       async () => {
@@ -1503,7 +1509,7 @@ const scenes = {
   },
 
   varios: s => {
-    const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.helper(tone, {x: 33 + 13 * i, y: 67}));
+    const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.agent(tone, {x: 22 + 28 * i, y: 67}));
     const cheer = () => Promise.all(team.map(helper => helper.cheer(2)));
     return [
       () => things.ask(),
@@ -1519,8 +1525,8 @@ const scenes = {
   },
 
   separar: s => {
-    const red = s.helper('red', {x: 26, y: 66});
-    const amber = s.helper('amber', {x: 74, y: 66, look: 'left'});
+    const red = s.agent('red', {x: 26, y: 66});
+    const amber = s.agent('amber', {x: 74, y: 66, look: 'left'});
     const app = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 5, y: 13, w: 31});
     const guide = s.note([t('1. Búscalo.', '1. Find it.'), t('2. Márcalo.', '2. Check it off.')], {title: 'GUIA.md', x: 64, y: 13, w: 31});
     const clock = s.prop('watch', {x: 50, y: 33, w: 19, flat: true});
@@ -1543,7 +1549,7 @@ const scenes = {
 
   arreglar: s => {
     const list = s.list({x: 56, y: 12});
-    const green = s.helper('green', {x: 30, y: 67});
+    const green = s.agent('green', {x: 30, y: 67});
     const bug = s.prop('bug', {x: 75, y: 71, w: 14});
     const steps = [t('Encontrar', 'Find'), t('Corregir', 'Fix'), t('Probar', 'Test')].map((text, i) => s.chip(text, {x: 5, y: 9 + i * 8}));
     list.recount(1, 'bad');
@@ -1573,8 +1579,8 @@ const scenes = {
 
   esperar: s => {
     const file = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 34, y: 8, w: 32});
-    const red = s.helper('red', {x: 30, y: 65});
-    const amber = s.helper('amber', {x: 73, y: 69, look: 'left'});
+    const red = s.agent('red', {x: 30, y: 65});
+    const amber = s.agent('amber', {x: 73, y: 69, look: 'left'});
     const changes = [s.chip(t('1 Tachar', '1 Cross out'), {x: 5, y: 12}), s.chip(t('2 Contar', '2 Count'), {x: 74, y: 12})];
     return [
       async () => {

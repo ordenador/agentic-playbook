@@ -26,10 +26,19 @@ const PROPS = ['bread', 'milk', 'apples', 'cheese', 'eggs', 'clip', 'crate', 'gr
 const FOOD = [['bread', t('Pan', 'Bread')], ['milk', t('Leche', 'Milk')], ['apples', t('Manzanas', 'Apples')],
   ['cheese', t('Queso', 'Cheese')], ['eggs', t('Huevos', 'Eggs')]];
 
-// Who plays the agents: the tool the reader chose, or a different one each. No visit has to start like the last one.
-const casting = {tool: '', order: Object.keys(AGENTS)};
+// Who plays the agents: the tool in the link, the one this reader chose last time, or a different one each.
+// Then no visit has to start like the last one.
+function kept() {
+  try {
+    return localStorage.getItem('agent');
+  } catch {
+    // This browser keeps nothing.
+  }
+}
+const casting = {tool: [params.get('agent'), kept()].find(tool => Object.hasOwn(AGENTS, tool)) || '', order: Object.keys(AGENTS)};
 const reshuffle = n => casting.order.push(...casting.order.splice(0, n));
 reshuffle(Math.random() * casting.order.length);
+const playedBy = n => casting.tool || casting.order[n % casting.order.length];
 
 // The same letters, without accents or capitals.
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
@@ -67,7 +76,7 @@ function icon(name) {
     Object.assign(node, {width: print.width, height: print.height}).getContext('2d').drawImage(print, 0, 0);
     return node;
   }
-  if (HELPER.test(name)) return skin(name);
+  if (AGENT.test(name)) return skin(name);
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;
@@ -329,7 +338,7 @@ class Helper extends Wooden {
     super(scene, node, {hidden: false, ...place});
     Object.assign(this, {h, looks, who: tone, up: 0});
     this.offset = scene.helpers.push(this) * 730;
-    if (workshop) this.puppet = new Puppet(tone, scene.helpers.length, looks);
+    if (workshop) this.puppet = new Puppet(scene.helpers.length, looks);
     else {
       this.skin = skin(tool ? 'agent-' + tool : 'helper-' + tone);
       node.append(element('i', undefined, 'shade'), this.skin);
@@ -339,6 +348,10 @@ class Helper extends Wooden {
   draw() {
     this.node.style.zIndex = Math.round(this.y);
     super.draw();
+    // Its name comes and goes with it.
+    if (!this.name) return;
+    this.name.o = this.o;
+    this.name.follow();
   }
   frame(name) {
     const i = POSES.indexOf(name);
@@ -369,10 +382,14 @@ class Helper extends Wooden {
   lift(height) {
     if (this.up > 0 && height <= 0) {
       this.puppet?.land(3.2);
-      this.cue('step');
+      this.stamp();
     }
     this.up = height;
     if (this.skin) this.skin.style.translate = `0 ${Math.round(-height * 100) / 100}cqw`;
+  }
+  // A foot touches the table. Whoever floats has none.
+  stamp(foot) {
+    if (!this.looks?.floats) this.cue('step', {foot});
   }
   blink(time) {
     if (this.skin && this.mood === 'idle') this.frame((time + this.offset) % 3100 < 130 ? 'blink' : 'idle');
@@ -384,9 +401,10 @@ class Helper extends Wooden {
     this.mood = 'walk';
     this.stand = undefined;
     this.face(x < from.x ? 'left' : 'right');
-    // Every time a foot touches the table.
+    // Every time a foot touches the table. Whoever floats only moves the air.
     let feet = Math.floor((puppet?.steps || 0) * 2);
-    const tap = n => { if (n > feet) this.cue('step', {foot: (feet = n) % 2}); };
+    const tap = n => { if (n > feet) this.stamp((feet = n) % 2); };
+    if (this.looks?.floats) this.cue('slide', {to: x, far: way, ms, rise: true});
     if (puppet) {
       const going = plus(ground(x, tread(y)), ground(from.x, tread(from.y)), -1), far = Math.hypot(...going);
       Object.assign(puppet, {mood: 'walk', going: unit(going)});
@@ -467,10 +485,10 @@ class Helper extends Wooden {
     this.pose('cheer');
     await this.hop(times);
   }
-  // Jump up to something and press it. The raised hand sits half a body ahead and two thirds up.
+  // Jump up to something and press it. The raised hand sits half a body ahead and two thirds up, and a wide body stays behind.
   async press([x, y], action) {
     const way = x < this.x ? -1 : 1;
-    await this.walk(x - way * .49 * this.h);
+    await this.walk(x - way * (.49 * this.h + (this.looks?.girth || 0) * this.size * VIEW.unit));
     this.face(way < 0 ? 'left' : 'right');
     const height = Math.max(1.5, this.y - .675 * this.h - y);
     this.scene.focus = this.goal = [x, y];
@@ -487,10 +505,10 @@ class Helper extends Wooden {
   get size() {
     return this.h / 22.3 * (this.looks?.size || 1);
   }
-  // Where its name goes: right below its feet.
+  // Where its name goes: right below its feet, without leaving the stage.
   front(camera = new Camera()) {
     const [x, y] = workshop ? camera.sheet(this.spot()) : [this.x, this.y];
-    return [x, y + 3.4];
+    return [x, Math.min(y + 3.4, 72.4)];
   }
   // Its feet, in the workshop. The board measures from the bottom of the old pictures.
   spot() {
@@ -588,9 +606,10 @@ class List extends Actor {
 }
 
 // One scene, on its own layer. Leaving a scene drops the layer, so nothing it had pending can touch the next one.
+// Its place among the stories says who comes on first, so two in a row never start with the same agent.
 class Scene {
-  constructor(layer, story) {
-    Object.assign(this, {layer, tweens: new Set(), helpers: [], agents: [], toys: [], tags: [], seals: [], bits: [], time: 0, instant: true});
+  constructor(layer, story, place = 0) {
+    Object.assign(this, {layer, turn: place + Math.floor(place / 3), tweens: new Set(), helpers: [], agents: [], toys: [], tags: [], seals: [], bits: [], time: 0, instant: true});
     [this.floor, this.back, this.cast, this.front] = [['canvas', 'floor'], ['div', 'back'], ['canvas', 'cast'], ['div', 'front']]
       .map(([tag, name]) => element(tag, undefined, name));
     layer.append(this.floor, this.back, this.cast, this.front);
@@ -684,11 +703,18 @@ class Scene {
     }, cast.getContext('2d'), floor.getContext('2d'));
   }
   helper(tone, place) { return new Helper(this, tone, place); }
-  // An agent is played by the tool the reader chose, and has its name at its feet.
+  // The name of an actor goes at its feet.
+  sign(actor, name) {
+    actor.name = this.tag(actor, name, {hidden: false});
+    actor.name.node.classList.add('who');
+    return actor;
+  }
+  // The people in a story are made of wood, so nobody takes them for agents.
+  person({name = t('Tú', 'You'), ...place}) { return this.sign(this.helper('amber', place), name); }
+  // An agent looks like the tool that plays it.
   agent(tone, place) {
-    const {tool, order} = casting, agent = this.helper(tone, {tool: tool || order[this.agents.length % order.length], ...place}), {looks} = agent;
-    agent.name = this.tag(agent, looks.name, {hidden: false});
-    agent.name.node.classList.add('who');
+    const agent = this.helper(tone, {tool: playedBy(this.turn + this.agents.length), ...place}), {looks} = agent;
+    this.sign(agent, looks.name);
     this.agents.push(agent);
     // Several of the same tool are told apart by a number.
     const twins = this.agents.filter(one => one.looks === looks);

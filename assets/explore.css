@@ -243,6 +243,7 @@ mark {
 .more a { display: grid; gap: 4px; align-content: start; text-decoration: none; }
 .more strong { font: 700 1.2rem/1.25 var(--font-display); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .more span { color: var(--ink-secondary); font-size: .94rem; }
+.site-footer p { flex-basis: 100%; margin: 0; }
 
 @media (hover: none) {
   .hover { display: none; }

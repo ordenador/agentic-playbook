@@ -79,10 +79,10 @@ const MALLET = both(w => {
 const PEG = shaped(w => w.cylinder(0, 0, -.2, .075, .4, 'maple', {bevel: .025}));
 const STUMP = shaped(w => w.cylinder(0, 0, .11, .27, .22, 'walnut', {bevel: .05}));
 
-// What sets one actor apart: its poses, how far it goes with two steps, how much wider than a wooden helper it is,
-// how much it turns away from the reader, and how it is put together.
+// What sets one actor apart: its coat, its poses, how far it goes with two steps, how much wider than a wooden helper
+// it is, how much it turns away from the reader, and how it is put together.
 const WOODEN = {
-  moods: MOODS, stride: 1.16, girth: 0, twist: 1,
+  coat: 'honey', moods: MOODS, stride: 1.16, girth: 0, twist: 1,
   // A head, a body, two arms and two feet.
   build(p, {add, shade, ahead, step, roll, bob, hands}) {
     const feet = [-1, 1].map(i => {
@@ -112,8 +112,7 @@ const WOODEN = {
 };
 
 class Puppet {
-  constructor(tone, order = 0, looks = WOODEN) {
-    this.coat = {green: 'pine', red: 'rust', amber: 'honey'}[tone];
+  constructor(order = 0, looks = WOODEN) {
     this.now = {...looks.moods.rest, body: 1, gait: 0, aim: 0};
     this.speed = Object.fromEntries(Object.keys(this.now).map(key => [key, 0]));
     Object.assign(this, {looks, order, mood: 'idle', way: 1, time: order * 730, life: 0, steps: 0, going: [1, 0], peg: 1, next: 1, blow: 0});
@@ -221,7 +220,7 @@ class Puppet {
   }
   // The parts to draw, standing at a point on the table. Also returns the round shapes that cast soft shade.
   parts(spot, size) {
-    const p = this.gesture(), {way, coat, steps, looks: {stride, girth, build}} = this, parts = [], clear = [], blobs = [];
+    const p = this.gesture(), {way, steps, looks: {coat, stride, girth, build}} = this, parts = [], clear = [], blobs = [];
     const tall = p.body, wide = 1 / Math.sqrt(Math.max(.4, tall));
     const root = times(move(...spot), spin('z', p.turn), scale(size * wide, size * wide, size * tall));
     const add = (shape, matrix, more) => parts.push({shape, matrix: times(root, matrix), coat, ...more});
@@ -267,10 +266,9 @@ class Puppet {
     return {parts, clear, blobs, solid: girth > 0};
   }
 }
-// A helper on its own, for a small picture.
-const HELPER = /^(helper|agent)-/;
+// An agent on its own, for a small picture.
+const AGENT = /^agent-/;
 function portrait(name) {
-  const [kind, who] = name.split('-'), looks = kind === 'agent' ? AGENTS[who] : WOODEN;
-  const {parts} = new Puppet(who, 0, looks).parts([0, 0, 0], 1);
-  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: looks.fit || {wide: 2.2, middle: [0, .98]}};
+  const looks = AGENTS[name.replace(AGENT, '')], {parts} = new Puppet(0, looks).parts([0, 0, 0], 1);
+  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: looks.fit};
 }

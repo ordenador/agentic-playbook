@@ -103,6 +103,11 @@ const pace = new Pace();
 function restage() {
   if (workshop?.broken || !pace.size) workshop = null;
   for (const player of players) player.dress();
+  drawIcons();
+}
+// The small pictures of the page. Those of an agent show whoever plays it.
+function drawIcons() {
+  for (const spot of document.querySelectorAll('[data-agent]')) spot.dataset.toy = 'agent-' + playedBy(Number(spot.dataset.agent));
   for (const spot of document.querySelectorAll('[data-toy]')) spot.replaceChildren(icon(spot.dataset.toy));
 }
 if (workshop) workshop.onReady = restage;
@@ -156,7 +161,13 @@ class Player {
   }
   setUp() {
     if (!this.scene) this.show();
+    else if (this.late) this.dress();
     backstage.unobserve(this.stage);
+  }
+  // Other actors take over now, or just before the scene comes into view.
+  recast(later) {
+    this.late = later;
+    return later ? backstage.observe(this.stage) : this.dress();
   }
   look(visible) {
     this.visible = visible;
@@ -178,7 +189,8 @@ class Player {
   // A new scene with the first n steps already finished.
   async open(n) {
     const layer = element('div', undefined, 'layer');
-    const scene = this.scene = new Scene(layer, scenes[this.slug]);
+    const scene = this.scene = new Scene(layer, scenes[this.slug], Object.keys(scenes).indexOf(this.slug));
+    this.late = false;
     if (this.heard) scene.hear = hear;
     layer.inert = true;
     this.stage.dataset.scene = this.slug;
@@ -454,16 +466,28 @@ function setupExplorer() {
 
   // The reader chooses who plays the agents. If the story is over, the new ones say hello.
   const agent = document.querySelector('#agent');
+  const markAgent = () => {
+    for (const button of agent.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.value === casting.tool));
+  };
+  markAgent();
   agent.addEventListener('click', async ({target}) => {
     const choice = target.closest('button'), {state} = player;
     if (!choice) return;
-    for (const button of agent.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button === choice));
     casting.tool = choice.value;
     if (!casting.tool) reshuffle(1);
+    try {
+      localStorage.setItem('agent', casting.tool);
+    } catch {
+      // The choice lasts as long as this visit.
+    }
+    markAgent();
+    drawIcons();
+    visit(shown, 'ejemplos');
     hear('pop', {x: 50});
-    const dressed = [...players].filter(({scene}) => scene?.agents.length).map(one => one.dress());
+    // Forty cards at once are too many. Each one waits until someone is about to see it.
+    for (const one of players) if (one !== player) one.recast(Boolean(one.stage.closest('.thumb')));
+    await player.recast();
     if (state !== 'done') return;
-    await Promise.all(dressed);
     for (const one of player.scene.agents) player.greet(one);
   });
 

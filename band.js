@@ -17,8 +17,8 @@ const MADE_OF = {trophy: 'brass', watch: 'brass', bulb: 'glass'};
 
 // Notes come from one scale of five, so whatever sounds together sounds well together. Zero is a C.
 const tune = n => 2 ** (Math.floor(n / 5) + [0, 2, 4, 7, 9][(n % 5 + 5) % 5] / 12);
-// The amber helper is the deepest and the red one the brightest. When they celebrate, they make a chord. Each one
-// talks around a note of its own. So does whoever is watching, and the robot never leaves it.
+// Of the three voices on stage, amber is the deepest and red the brightest. When they celebrate, they make a chord.
+// Each one talks around a note of its own. So does whoever is watching, and the robot never leaves it.
 const VOICES = {
   amber: {deep: .84, chord: [0, 2, 3], low: -3}, green: {deep: 1, chord: [2, 3, 5], low: 0}, red: {deep: 1.19, chord: [3, 5, 7], low: 2},
   you: {deep: .92, low: -1}, robot: {deep: 1, low: 0, flat: true}

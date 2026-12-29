@@ -19,7 +19,7 @@ SAID = """({lastChild: line}) => line.textContent.length - line.querySelectorAll
 
 # Watch a scene without waiting for it: the clock advances by hand.
 # Returns the texts that leave before anyone can read them, the cards that stretch in plain sight,
-# the helpers that walk in place, the hands that press beside their target, whatever moves without a sound
+# the helpers that walk in place, without their name or half off the stage, the hands that press beside their target, whatever moves without a sound
 # and the bubbles that are not written while they are heard.
 WATCH = """async stage => {
   const letters = """ + SAID + """;
@@ -42,12 +42,16 @@ WATCH = """async stage => {
     for (let i = 0; i < 12; i++) await null;
     const {matrix} = new Camera(player.view?.yaw, player.view?.pitch), hands = [];
     for (const helper of player.scene.helpers) {
-      const place = [helper.mood, helper.x, helper.y].join();
-      if (helper.mood === 'walk' && places.get(helper) === place) faults.add('camina sin avanzar');
+      const {mood, x, y, o, name} = helper, place = [mood, x, y].join(), before = places.get(helper);
+      if (mood === 'walk' && before === place) faults.add('camina sin avanzar');
+      if (name.o !== o || mood === 'walk' && before && Math.abs(name.dx - x) > 1) faults.add('su nombre no lo acompaña');
       places.set(helper, place);
-      for (const {shape, matrix: at} of workshop ? helper.parts().parts : []) if ([PALM, FIST, PAW, GLOVE].includes(shape) && helper.mood === 'tap') {
-        const [x, y, , w] = times(matrix, at).slice(12);
-        hands.push([50 + 50 * x / w, 37.5 - 37.5 * y / w]);
+      for (const {shape, matrix: at} of workshop ? helper.parts().parts : []) {
+        const hand = [PALM, FIST, PAW, GLOVE].includes(shape);
+        if (!hand && shape !== STUMP) continue;
+        const [x, y, , w] = times(matrix, at).slice(12), side = 50 * x / w;
+        if (hand && mood === 'tap') hands.push([50 + side, 37.5 - 37.5 * y / w]);
+        if (o === 1 && Math.abs(side) > (hand ? 48 : 47)) faults.add('se corta en el borde: ' + mood);
       }
     }
     const boxes = [...player.stage.querySelectorAll('input')], pressed = boxes.filter(box => box.checked !== (marks.get(box) ?? box.checked));
@@ -155,16 +159,21 @@ LAYOUT = """selector => {
   return faults;
 }"""
 
+# What is drawn on a stage, dot by dot.
+DOTS = """(selector => {
+  const {cast} = document.querySelector(selector).player.scene;
+  return cast.getContext('2d').getImageData(0, 0, cast.width, cast.height).data;
+})"""
+
 # How much of a stage has actors drawn on it, and a number that changes with the drawing.
 INK = """selector => {
-  const {cast} = document.querySelector(selector).player.scene;
-  const {data} = cast.getContext('2d').getImageData(0, 0, cast.width, cast.height);
+  const data = """ + DOTS + """(selector);
   let share = 0, print = 7;
   for (let i = 3; i < data.length; i += 4) {
     share += data[i] > 100;
     print = (print * 31 + data[i - 2] * data[i]) % 1000003;
   }
-  return {share: share / cast.width / cast.height, print};
+  return {share: 4 * share / data.length, print};
 }"""
 
 # Every small picture is there, on the goals and on the cards.
@@ -558,12 +567,112 @@ def check_agents(page, lang, live, quiet):
     first = cast()
     options.last.click()
     assert sorted(first) == sorted(cast()) == sorted(tools.values()) and first != cast(), (first, cast())
-    # The card with the same story has the same actors.
-    page.evaluate("async () => { const card = document.querySelector('#results a[data-example=pstack-swarm]').closest('li').querySelector('.stage').player; await card.show(); }")
+    # Whoever looks at the card with the same story finds the same actors.
     options.nth(1).click()
-    assert page.locator("#results li:has(a[data-example=pstack-swarm]) .who").all_text_contents() == ["Codex 1", "Codex 2", "Codex 3"]
+    card = page.locator("#results li:has(a[data-example=pstack-swarm])")
+    card.scroll_into_view_if_needed()
+    expect(card.locator(".who")).to_have_text(["Codex 1", "Codex 2", "Codex 3"])
     options.last.click()
     assert not faults, "\n".join(faults)
+
+
+# Who is on every stage, story by story: the name each one wears and whether it is an agent.
+CAST = """async () => {
+  const seen = {}, look = ({scene}) => scene.helpers.map(helper => [helper.name?.node.textContent, scene.agents.includes(helper)]);
+  for (const slug of Object.keys(scenes)) {
+    const stage = ids.includes(slug) ? player : slug === 'uno' ? pair.other : slug === 'varios' ? pair : duo;
+    stage.slug = slug;
+    await stage.show();
+    seen[slug] = look(stage);
+  }
+  return seen;
+}"""
+# The stories with somebody who is not an agent.
+PEOPLE = {"bro", "teach", "poteto-help", "create-verification-skill", "ketchup", "technical-writing"}
+
+
+def check_cast(page, lang):
+    """Every story has an agent with its name. The people in six of them are made of wood and also say who they are."""
+    names = ["Claude Code", "Codex", "Antigravity"]
+    seen = page.evaluate(CAST)
+    assert len(seen) == 45, len(seen)
+    unnamed = [slug for slug, cast in seen.items() if not all(name for name, _ in cast)]
+    assert not unnamed, unnamed
+    assert not (alone := [slug for slug, cast in seen.items() if not any(agent for _, agent in cast)]), alone
+    people = {slug: [name for name, agent in cast if not agent] for slug, cast in seen.items()}
+    assert {slug for slug, them in people.items() if them} == PEOPLE, people
+    you, someone = ("Tú", "Alguien nuevo") if lang == "es" else ("You", "Someone new")
+    assert all(people[slug] == [someone if slug == "technical-writing" else you] for slug in PEOPLE), people
+    # By chance, whoever goes through the stories never meets the same agent twice in a row. Together, they are all different.
+    agents = {slug: [name for name, agent in cast if agent] for slug, cast in seen.items()}
+    tour = [agents[slug][0] for slug in page.evaluate("ids")]
+    assert set(tour) == set(names) and all(one != other for one, other in zip(tour, tour[1:])), tour
+    assert all(len(set(cast)) == len(cast) for cast in agents.values()), agents
+    page.evaluate("visit(ids[0])")
+    # Their logos belong to others, and the page says so.
+    expect(page.locator("footer")).to_contain_text("Anthropic, OpenAI y Google" if lang == "es" else "Anthropic, OpenAI and Google")
+
+
+def check_own_agent(context, base, lang):
+    """The page remembers who plays the agents, and a link can say it too."""
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    home = f"{base}/index.html?lang={lang}"
+    picker = page.get_by_role("group", name="Tu agente" if lang == "es" else "Your agent")
+    chosen, by_chance = picker.locator("[aria-pressed=true]"), "Al azar" if lang == "es" else "Random"
+    faces = lambda: page.locator("#start li li [data-agent]").evaluate_all("spots => spots.map(spot => spot.dataset.toy)")
+
+    def plays(name, tool):
+        expect(chosen).to_have_text(name)
+        expect(page.locator("#stage .who")).to_have_text([name])
+        assert faces() == ["agent-" + tool] * 3, faces()
+
+    open_link(page, home + "&example=tdd#ejemplos")
+    expect(chosen).to_have_text(by_chance)
+    assert sorted(faces()) == ["agent-antigravity", "agent-claude", "agent-codex"], faces()
+    visits = page.evaluate("history.length")
+    picker.get_by_role("button", name="Codex").click()
+    plays("Codex", "codex")
+    # Copying the address shares the agent too, and choosing it is not one more visit.
+    assert "agent=codex" in page.url and "example=tdd" in page.url and page.evaluate("history.length") == visits, page.url
+    assert "agent=codex" in page.locator("#language").get_attribute("href")
+    page.locator("#next").click()
+    assert "agent=codex" in page.url, page.url
+    open_link(page, home + "&example=tdd#ejemplos")
+    plays("Codex", "codex")
+    # A link shows its own agent, and does not change the one this reader chose.
+    open_link(page, home + "&example=tdd&agent=claude#ejemplos")
+    plays("Claude Code", "claude")
+    open_link(page, home + "&example=tdd&agent=zzz#ejemplos")
+    plays("Codex", "codex")
+    # The cards already on the page change when someone is about to see them, not the forty at once.
+    last = page.locator("#results li").last
+    last.scroll_into_view_if_needed()
+    expect(last.locator(".who")).to_have_text("Codex")
+    page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+    page.evaluate(SETTLE)
+    built = page.evaluate("""() => {
+      const scenes = () => [...cards.values()].map(card => card.querySelector('.stage').player.scene), before = scenes();
+      document.querySelector('#agent [value=antigravity]').click();
+      return [before.filter(Boolean).length, scenes().filter((scene, i) => scene !== before[i]).length];
+    }""")
+    assert built[0] > 5 and not built[1], built
+    plays("Antigravity", "antigravity")
+    expect(last.locator(".who")).to_have_text("Codex")
+    last.scroll_into_view_if_needed()
+    expect(last.locator(".who")).to_have_text("Antigravity")
+    picker.get_by_role("button", name=by_chance).click()
+    assert "agent=" not in page.url, page.url
+    open_link(page, home + "&example=tdd#ejemplos")
+    expect(chosen).to_have_text(by_chance)
+    # No visit has to start like the last one.
+    first = set()
+    for luck in (0, .5, .9):
+        page.add_init_script(f"Math.random = () => {luck};")
+        open_link(page, home + "&example=tdd#ejemplos")
+        first.add(page.locator("#stage .who").inner_text())
+    assert len(first) == 3, first
+    page.close()
 
 
 def check_request(page, slug, lang):
@@ -579,46 +688,65 @@ def check_request(page, slug, lang):
         expect(others).to_contain_text(phrase) if phrase.lower() not in heard else expect(others).not_to_contain_text(phrase)
 
 
-def check_motion(page):
-    """Each foot stays where it lands while the body passes over it, and the mallet drives the peg into its log.
-    Both are heard when they are seen."""
-    page.evaluate(PLAY, "tdd")
-    seen = page.evaluate("""async () => {
-      const seen = {way: 0, slip: 0, steps: [0, 0], floating: 0, touch: 9, pegs: [], landings: [], blow: [], heard: {step: [], hammer: []}}, last = new Map();
-      player.scene.hear = name => seen.heard[name]?.push(player.scene.time);
-      const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      while (player.state === 'playing') {
-        player.scene.tick(20);
-        for (let i = 0; i < 12; i++) await null;
-        for (const helper of player.scene.helpers) {
-          const {parts} = helper.parts(), at = shape => parts.filter(part => part.shape === shape).map(part => place(part.matrix, shape === PEG ? [0, 0, 0] : [0, 0, shape === FOOT ? 0 : .54]).map(v => v / helper.size));
-          const now = {mood: helper.mood, body: helper.spot().map(v => v / helper.size), feet: at(FOOT)}, old = last.get(helper);
-          last.set(helper, now);
-          if (now.mood === 'walk' && old?.mood === 'walk') {
-            const down = Number(now.feet[1][2] < now.feet[0][2]);
-            if (now.feet.some((foot, i) => foot[2] < .155 && old.feet[i][2] > .155)) seen.landings.push(player.scene.time);
-            seen.way += apart(now.body, old.body);
-            seen.slip += apart(now.feet[down], old.feet[down]);
-            seen.steps = seen.steps.map((high, i) => Math.max(high, now.feet[i][2]));
-            seen.floating = Math.max(seen.floating, now.feet[down][2]);
-          }
-          if (now.mood !== 'build') continue;
-          const [mallet] = at(MALLET.get(helper.puppet.way)), [peg] = at(PEG);
-          if (!mallet) continue;
-          seen.touch = Math.min(seen.touch, mallet[2] - peg[2]);
-          now.high = old?.high && mallet[2] > .9 || mallet[2] > 1.6;
-          if (now.high) seen.pegs.push(peg[2]);
-          if (old?.high && !now.high) seen.blow.push(player.scene.time);
+# How everyone in a story moves, by voice: the feet of whoever walks, the mallet of whoever works and when they are heard.
+MOTION = """async ([slug, tool]) => {
+  casting.tool = tool;
+  visit(slug);
+  player.play();
+  // How high the middle of each foot is while it stands on the table.
+  const FEET = new Map([[FOOT, .15], [SOLE, .13], [LEG, 0]]), seen = {}, last = new Map(), {scene} = player;
+  for (const {who} of scene.helpers) seen[who] = {way: 0, slip: 0, steps: [], floating: 0, touch: 9, pegs: [], landings: [], blow: [], step: [], hammer: [], slide: []};
+  scene.hear = (name, {who}) => seen[who]?.[name]?.push(scene.time);
+  const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  while (player.state === 'playing') {
+    scene.tick(20);
+    for (let i = 0; i < 12; i++) await null;
+    for (const helper of scene.helpers) {
+      const {size, mood, who} = helper, {parts} = helper.parts(), body = helper.spot().map(v => v / size), old = last.get(helper), one = seen[who];
+      const at = (matrix, point) => place(matrix, point).map(v => v / size);
+      const feet = parts.filter(({shape}) => FEET.has(shape)).map(({shape, matrix}) => plus(at(matrix, [0, 0, 0]), [0, 0, -FEET.get(shape)]));
+      const now = {mood, body, feet};
+      last.set(helper, now);
+      if (mood === 'walk' && old?.mood === 'walk') {
+        one.way += apart(body, old.body);
+        const still = feet.map((foot, i) => foot[2] < .005 && old.feet[i][2] < .005 ? apart(foot, old.feet[i]) : 0);
+        if (feet.length) {
+          one.slip += Math.max(...still);
+          one.steps = feet.map(([, , z], i) => Math.max(z, one.steps[i] || 0));
+          one.floating = Math.max(one.floating, Math.min(...feet.map(([, , z]) => z)));
+          if (feet.some(([, , z], i) => z < .005 && old.feet[i][2] > .005)) one.landings.push(scene.time);
         }
       }
-      return seen;
-    }""")
-    assert seen["way"] > 5 and seen["slip"] < .35 * seen["way"], seen
-    assert min(seen["steps"]) > .28 and seen["floating"] < .2, seen
-    assert len(seen["blow"]) == 3 and .1 < seen["touch"] < .3 and seen["pegs"][-1] < max(seen["pegs"]) - .1, seen
-    heard = seen["heard"]
-    assert len(heard["hammer"]) == 3 and all(0 <= sound - blow <= 60 for sound, blow in zip(heard["hammer"], seen["blow"])), seen
-    assert len(seen["landings"]) > 8 and all(any(abs(sound - landing) <= 20 for sound in heard["step"]) for landing in seen["landings"]), seen
+      const mallet = mood === 'build' && parts.find(({shape}) => shape === MALLET.get(helper.puppet.way));
+      if (!mallet) continue;
+      const [, , head] = at(mallet.matrix, [0, 0, .54]), [, , peg] = at(parts.find(({shape}) => shape === PEG).matrix, [0, 0, 0]);
+      one.touch = Math.min(one.touch, head - peg);
+      now.high = old?.high && head > .9 || head > 1.6;
+      if (now.high) one.pegs.push(peg);
+      if (old?.high && !now.high) one.blow.push(scene.time);
+    }
+  }
+  return seen;
+}"""
+
+
+def check_motion(page):
+    """Each foot stays where it lands while the body passes over it, and the mallet drives the peg into its log.
+    Both are heard when they are seen. Whoever floats is heard as air, without steps."""
+    for tool, slug, voice, feet, high in (("claude", "tdd", "green", 8, .08), ("codex", "tdd", "green", 2, .13), ("antigravity", "tdd", "green", 0, 0),
+                                          ("", "create-verification-skill", "amber", 2, .13)):
+        seen = page.evaluate(MOTION, [slug, tool])[voice]
+        assert seen["way"] > 2 and seen["slip"] < .35 * seen["way"] and seen["floating"] < .05, (tool, seen)
+        assert len(seen["steps"]) == feet and all(lift > high for lift in seen["steps"]), (tool, seen)
+        if feet:
+            assert len(seen["landings"]) > 3 and all(any(abs(sound - landing) <= 20 for sound in seen["step"]) for landing in seen["landings"]), (tool, seen)
+        else:
+            assert seen["slide"] and not seen["step"], (tool, seen)
+        if slug != "tdd":
+            continue
+        assert len(seen["blow"]) == 3 and .1 < seen["touch"] < .3 and seen["pegs"][-1] < max(seen["pegs"]) - .1, (tool, seen)
+        assert len(seen["hammer"]) == 3 and all(0 <= sound - blow <= 60 for sound, blow in zip(seen["hammer"], seen["blow"])), (tool, seen)
+    page.evaluate("casting.tool = ''")
 
 
 def check_drawing(page, quiet):
@@ -629,16 +757,17 @@ def check_drawing(page, quiet):
     page.evaluate(PLAY, "tdd")
     for _ in range(2):
         before = page.evaluate(INK, "#stage")
-        assert .02 < before["share"] < .5, before
+        assert .01 < before["share"] < .5, before
         page.wait_for_function(changed, arg=before["print"])
     assert page.evaluate("[...document.querySelectorAll('.stage canvas')].every(canvas => canvas.ariaHidden === 'true')")
     page.evaluate("() => player.show()")
     page.wait_for_function("!player.busy && !player.frame")
-    still = page.evaluate(INK, "#stage")["print"]
+    # Browsers may round a color by one level when the same thing is drawn again.
+    still, same = page.evaluate_handle(DOTS + "('#stage')"), DOTS + "('#stage').every((v, i) => Math.abs(v - still[i]) < 4)"
     page.locator("[data-theme-toggle]").click()
-    page.wait_for_function(changed, arg=still)
+    page.wait_for_function("still => !" + same, arg=still)
     page.locator("[data-theme-toggle]").click()
-    page.wait_for_function(f"print => ({INK})('#stage').print === print", arg=still)
+    page.wait_for_function("still => " + same, arg=still)
 
 
 def check_goals(page, quiet):
@@ -727,7 +856,7 @@ def check_slow_card(browser, base):
             page.wait_for_timeout(200)
             assert page.evaluate(INK, "#stage")["share"] == 0 and page.evaluate("player.scene.time") == 0
             page.evaluate("() => { learned = true; }")
-        page.wait_for_function(f"player.scene.time > 0 && ({INK})('#stage').share > .02")
+        page.wait_for_function(f"player.scene.time > 0 && ({INK})('#stage').share > .01")
         assert not page.evaluate("window.frozen") and not errors, (tells, errors)
         # Once it has learned, nobody asks again.
         asked = page.evaluate("asked")
@@ -779,7 +908,7 @@ def check_return(page):
     page.evaluate("async () => { workshop.pictures.clear(); visit('recall'); await player.show(); }")
     assert page.evaluate(INK, "#stage")["share"] == 0
     card.evaluate("card => card.restoreContext()")
-    page.wait_for_function(f"({INK})('#stage').share > .02")
+    page.wait_for_function(f"({INK})('#stage').share > .01")
     page.wait_for_function(ICONS)
 
 
@@ -800,15 +929,15 @@ def check_poses(page):
     # Every pose has its place in the sheet, with nothing cut off.
     cut = page.evaluate("""async () => {
       const cut = [];
-      for (const name of ['helper-green', 'helper-amber', 'helper-red', ...Object.keys(AGENTS).map(tool => 'agent-' + tool)]) {
-        const skin = icon(name), sheet = new Image();
-        skin.style.width = '100px';
-        document.body.append(skin);
-        sheet.src = getComputedStyle(skin).backgroundImage.slice(5, -2);
+      for (const name of ['helper-amber', ...Object.keys(AGENTS).map(tool => 'agent-' + tool)]) {
+        const body = skin(name), sheet = new Image();
+        body.style.width = '100px';
+        document.body.append(body);
+        sheet.src = getComputedStyle(body).backgroundImage.slice(5, -2);
         await sheet.decode();
         const wide = sheet.width / 4, high = sheet.height / 4, pen = new OffscreenCanvas(sheet.width, sheet.height).getContext('2d');
-        if (Math.abs(100 / skin.offsetHeight - wide / high) > .03) cut.push(name + ' se estira');
-        skin.remove();
+        if (Math.abs(100 / body.offsetHeight - wide / high) > .03) cut.push(name + ' se estira');
+        body.remove();
         pen.drawImage(sheet, 0, 0);
         POSES.forEach((pose, n) => {
           const {data} = pen.getImageData(n % 4 * wide, Math.floor(n / 4) * high, wide, high), solid = (x, y) => data[(y * wide + x) * 4 + 3] > 60;
@@ -1171,7 +1300,7 @@ def check_start(page, lang):
     expect(steps).to_have_count(3)
     expect(steps.first.locator(".said p")).to_contain_text("github.com/ordenador/agentic-playbook")
     expect(steps.nth(1).locator("mark")).to_have_text("swarm it")
-    # The helpers fit in their pictures, hat included. So do the agents on their buttons.
+    # The agents fit in their pictures, here and on their buttons.
     cut = page.locator("#start li li canvas, #agent canvas").evaluate_all("""pictures => pictures.filter(picture => {
       const {width, height} = picture, pixels = picture.getContext('2d').getImageData(0, 0, width, height).data;
       const solid = (x, y) => pixels[(y * width + x) * 4 + 3] > 40;
@@ -1554,12 +1683,16 @@ def check(browser, base, lang, width, scheme, live):
     page.wait_for_function(ICONS)
     # A busy test machine must not change the size of the drawings.
     page.evaluate("() => { pace.frame = () => false; }")
+    # Between them, the cases see every story with each agent.
+    page.evaluate("turn => { casting.order.sort(); reshuffle(turn); }", ((lang == "en") + 2 * (width == 1280) + quiet) % 3)
     check_explorer(page, lang)
     check_place(context, base, lang)
     if not quiet:
         check_links(context, base, lang)
     check_scenes(page, lang)
     check_agents(page, lang, live, quiet)
+    check_cast(page, lang)
+    check_own_agent(context, base, lang)
     if live:
         check_motion(page)
         check_drawing(page, quiet)
@@ -1601,7 +1734,7 @@ def check(browser, base, lang, width, scheme, live):
     context.close()
     assert not errors, errors
     # Live actors need no pictures.
-    assert pictures == (set() if live else {"table", "props", *(f"helper-{tone}" for tone in ("green", "amber", "red")), *(f"agent-{tool}" for tool in ("claude", "codex", "antigravity"))}), pictures
+    assert pictures == (set() if live else {"table", "props", "helper-amber", *(f"agent-{tool}" for tool in ("claude", "codex", "antigravity"))}), pictures
     if lang == "es" and not quiet:
         check_opening(browser, base, width)
         if live and width == 1280:

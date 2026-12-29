@@ -195,10 +195,12 @@ function route() {
   return target && document.getElementById(target);
 }
 
-// Copying the address shares the last example chosen, with sound if it is on.
+// Copying the address shares the last example chosen, with its agent if there is one, and with sound if it is on.
 function write(url, how) {
-  if (band?.on) url.searchParams.set('sound', 'on');
-  else url.searchParams.delete('sound');
+  for (const [name, value] of Object.entries({sound: band?.on && 'on', agent: casting.tool})) {
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
+  }
   if (url.href !== location.href) history[how](null, '', url);
   route();
 }
