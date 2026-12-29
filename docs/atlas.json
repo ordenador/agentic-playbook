@@ -4,7 +4,7 @@
  "lang": "es",
  "page_url": "https://ordenador.cl/agentic-playbook/docs/atlas.html",
  "image_url": "https://ordenador.cl/agentic-playbook/assets/img/rutas.webp",
- "revision": "dc14be1",
+ "revision": "6a12df5",
  "reviewed": "2026-12-28",
  "note": "Esta página la arma la skill atlas a partir de docs/atlas.json. Cada «Hecho» cita un archivo y una prueba, o una revisión con fecha.",
  "layers": [
@@ -40,6 +40,7 @@
     {"claim": "Al elegir una tarea, la página no se mueve y las categorías siguen a la vista", "code": "app.js#const inside = gallery.contains(link)", "test": "scripts/prueba_portada.py#def check_place"},
     {"claim": "Cada ejemplo tiene su propio enlace: las 40 tareas, las seis frases para empezar y los tres casos", "code": "app.js#function route", "test": "scripts/prueba_portada.py#def check_links"},
     {"claim": "Para empezar, muestra seis frases de todos los días, el comando que abre cada una y lo que recibe la IA", "code": "app.js#function fillTurn", "test": "scripts/prueba_portada.py#def check_start"},
+    {"claim": "Compara un agente con varios: el mismo pedido en dos mesas, y solo cambia la última frase", "code": "explore.js#class Pair", "test": "scripts/prueba_portada.py#def check_pair"},
     {"claim": "Cada pedido marca la frase que abre el comando y muestra las otras", "code": "explore.js#function fillRequest", "test": "scripts/prueba_portada.py#def check_request"},
     {"claim": "El buscador entiende frases completas y propone lo más parecido", "code": "app.js#function findTasks", "test": "scripts/prueba_portada.py#def check_finder"},
     {"claim": "El índice de comandos coincide con la fuente", "code": "data/commands.js", "checked": "2026-12-28: catalog.py --check pasa con 40 comandos"}
