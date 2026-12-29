@@ -498,21 +498,59 @@ def check_scenes(page, lang):
     assert not faults, "\n".join(faults)
 
 
-# How much of an agent's portrait has each color, from 0 to 1.
-WEARS = """tool => {
-  const print = workshop.picture('agent-' + tool), {data} = print.getContext('2d').getImageData(0, 0, print.width, print.height);
+# How much of an agent's portrait has each color, from 0 to 1, and how low its last white point is. There, 0 is its top and 1 the floor.
+WEARS = """async tool => {
+  const sheet = new Image();
+  let print = workshop?.picture('agent-' + tool);
+  // Without a graphics card, its portrait is the first pose of its sheet.
+  if (!print) {
+    sheet.src = `assets/stage/agent-${tool}.webp`;
+    await sheet.decode();
+    print = new OffscreenCanvas(sheet.width / 4, sheet.height / 4);
+    print.getContext('2d').drawImage(sheet, 0, 0);
+  }
+  const {data} = print.getContext('2d').getImageData(0, 0, print.width, print.height);
   const seen = {white: 0, red: 0, clay: 0, yellow: 0, green: 0, blue: 0};
-  let solid = 0;
+  let solid = 0, top, white, floor;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 200) continue;
+    top ??= i;
+    floor = i;
     const [r, g, b] = data.subarray(i, i + 3), most = Math.max(r, g, b), range = most - Math.min(r, g, b);
     const hue = (most === r ? (g - b) / range : most === g ? 2 + (b - r) / range : 4 + (r - g) / range) * 60;
     solid++;
-    if (range < .2 * most) seen.white += most > 150;
-    else seen[hue < 5 ? 'red' : hue < 30 ? 'clay' : hue < 70 ? 'yellow' : hue < 175 ? 'green' : hue < 265 ? 'blue' : 'red']++;
+    if (range >= .2 * most) seen[hue < 5 ? 'red' : hue < 30 ? 'clay' : hue < 70 ? 'yellow' : hue < 175 ? 'green' : hue < 265 ? 'blue' : 'red']++;
+    else if (most > 150) {
+      seen.white++;
+      white = i;
+    }
   }
   for (const color in seen) seen[color] /= solid;
-  return seen;
+  return {...seen, low: (white - top) / (floor - top)};
+}"""
+
+# How much forehead the dot has over its eyes in each mood while it looks up, at its worst. One is as tall as an eye.
+FOREHEAD = """() => {
+  const camera = new Camera().matrix, head = [], least = {};
+  const see = (matrix, point) => {
+    const [x, y, , w] = times(camera, matrix, move(...point)).slice(12);
+    return [x / w, y / w];
+  };
+  for (let a = -1; a < 1; a += .1) for (let b = .6; b < 2.6; b += .04) {
+    const [x, y, z] = pillow(a, b);
+    head.push([x, -z, y]);
+  }
+  for (const mood in MOODS) for (const side of [-3, 0, 3]) {
+    const puppet = Object.assign(new Puppet(0, AGENTS.codex), {mood, focus: [side, 3]});
+    puppet.settle();
+    const {parts} = puppet.parts([0, 0, 0], 1), skin = head.map(point => see(parts.find(({shape}) => shape === DOT).matrix, point));
+    for (const {shape, matrix} of parts) if (shape === BEAD) {
+      const [x, top] = see(matrix, [0, 0, .125]), [, low] = see(matrix, [0, 0, -.125]);
+      const above = Math.max(...skin.filter(([at]) => Math.abs(at - x) < .01).map(([, y]) => y)) - top;
+      least[mood] = Math.min(least[mood] ?? 9, above / (top - low));
+    }
+  }
+  return least;
 }"""
 
 
@@ -523,10 +561,14 @@ def check_agents(page, lang, live, quiet):
     options, chosen = picker.get_by_role("button"), picker.locator("[aria-pressed=true]")
     by_chance = "Al azar" if lang == "es" else "Random"
     assert [text.strip() for text in options.all_inner_texts()] == [*tools.values(), by_chance]
+    worn = {tool: page.evaluate(WEARS, tool) for tool in tools}
+    for tool, colors in {"claude": {"clay": .8}, "codex": {"blue": .6, "white": .04}, "antigravity": {"blue": .3, "green": .05, "yellow": .03, "red": .03}}.items():
+        assert all(worn[tool][color] > least for color, least in colors.items()), (tool, worn[tool])
+    # The dot has its logo on the belly, and not on its feet. Its eyes are over it, and they never leave its head.
+    assert worn["codex"]["low"] < .83, worn["codex"]
     if live:
-        for tool, colors in {"claude": {"clay": .8}, "codex": {"blue": .6, "white": .04}, "antigravity": {"blue": .3, "green": .05, "yellow": .03, "red": .03}}.items():
-            worn = page.evaluate(WEARS, tool)
-            assert all(worn[color] > least for color, least in colors.items()), (tool, worn)
+        forehead = page.evaluate(FOREHEAD)
+        assert len(forehead) > 10 and min(forehead.values()) > .3, forehead
 
     page.evaluate("async () => { visit('pstack-swarm'); await player.show(); }")
     # Their names, from left to right.

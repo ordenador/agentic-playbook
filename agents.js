@@ -16,11 +16,12 @@ const SPOTS = [
 // One square sheet per logo, for the workshop to print.
 const printLogos = () => [
   pen => {
+    // This sheet covers the whole dot, and the logo is on its belly.
     const sky = pen.createLinearGradient(0, 0, 0, 512);
-    ['#a9a6ff', '#7a9dff', '#4650ff'].forEach((color, i) => sky.addColorStop(i / 2, color));
+    for (const [at, color] of [[0, '#b3a8ff'], [.34, '#8298ff'], [.62, '#5f7cff'], [1, '#3d48f6']]) sky.addColorStop(at, color);
     pen.fillStyle = sky;
     pen.fillRect(0, 0, 512, 512);
-    pen.setTransform(19.84, 0, 0, 19.84, 17.92, 17.92);
+    pen.setTransform(11.13, 0, 0, 11.13, 122.4, 118);
     pen.fillStyle = '#fff';
     pen.fill(new Path2D(KNOT), 'evenodd');
   },
@@ -75,11 +76,11 @@ const FIST = shaped(w => w.box(0, 0, 0, .4, .265, .29, 'clay', {bevel: .035}));
 const EYE = shaped(w => pixels(w, 0, 0, 1.5, 2.85, .05, 'ink'));
 const SMILE = shaped(w => [[-1.15, -.45], [0, .45], [1.15, -.45]].forEach(([x, z]) => pixels(w, x, z, 1.5, 1.5, .05, 'ink')));
 
-// The dot is a pillow with six soft lobes. x goes right, y goes up and z comes to the reader.
+// The dot is a pillow with six soft lobes and a high forehead. x goes right, y goes up and z comes to the reader.
 function pillow(a, b) {
   const k = Math.max(0, Math.cos(a)) ** .55, s = Math.sin(a), lobes = .85 + .15 * Math.sqrt(Math.cos(3 * (b - Math.PI / 2)) ** 2 + .05);
-  const r = k * mix(1, lobes, Math.min(1, 1.15 * k * k));
-  return [1.06 * r * Math.cos(b), 1.03 * r * Math.sin(b), .7 * Math.sign(s) * Math.abs(s) ** .85];
+  const r = k * mix(1, lobes, Math.min(1, 1.15 * k * k)), high = Math.sin(b);
+  return [1.06 * r * Math.cos(b), (high > 0 ? 1.12 : 1.03) * r * high, .7 * Math.sign(s) * Math.abs(s) ** .85];
 }
 const DOT = shaped(w => {
   const rows = 32, columns = 84, e = 1e-3;
@@ -146,12 +147,14 @@ const AGENTS = {
   },
   codex: {
     name: 'Codex', size: .9, stride: 1.1, girth: .42, twist: .6, fit: {wide: 2.7, middle: [0, 1.13]},
-    moods: posesFor([1.04, -.2, .84], [.68, .75], {look: {rx: .72, ry: -.72, rz: 1.28}, think: {rx: .56, ry: -.72, rz: 1.42, lx: -.86, ly: -.4, lz: .72}}),
+    moods: posesFor([1.04, -.2, .84], [.68, .75], {look: {rx: .72, ry: -.7, rz: 1.48}, think: {rx: .9, ry: -.36, rz: 1.86, lx: -.9, ly: -.3, lz: .62}}),
+    // Its eyes are close to its top, so it hardly leans back: they would leave its head.
     build(p, {add, shade, ahead, step, hands, size, ...walk}) {
-      const body = times(trunk(p, walk), speak(p)), g = p.gait, coat = 'azure', fur = .045 * size;
-      add(DOT, times(body, move(0, 0, 1.17)), {coat, fur: .055 * size, decal: [0, 0, -.2, 1.34]});
+      const upright = {...p, lean: Math.max(p.lean, .2 * p.lean), nod: Math.max(p.nod, .2 * p.nod)};
+      const body = times(trunk(upright, walk), speak(p)), g = p.gait, coat = 'azure', fur = .045 * size;
+      add(DOT, times(body, move(0, 0, 1.17)), {coat, fur: .055 * size, decal: [0, 0, 0, 2.3]});
       for (const i of [-1, 1]) {
-        const at = times(body, move(i * .209 + p.gx, -.688, 1.804 + .6 * p.gz), spin('z', 9.5 * i), spin('x', -20));
+        const at = times(body, move(i * .196 + p.gx, -.653, 1.995 + .6 * p.gz), spin('z', 6.4 * i), spin('x', -15.4));
         if (p.happy > .5) add(WINK, at);
         else {
           add(BEAD, times(at, scale(1, 1, Math.max(.13, p.eyes))));
