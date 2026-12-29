@@ -120,7 +120,7 @@ mark {
   padding: .12em .1em;
   margin-inline: -.1em;
   border-radius: 3px;
-  background: linear-gradient(var(--marker) 0 0) 0 / 100% no-repeat;
+  background: linear-gradient(var(--marker) 0 0) 0 / 100% 100% no-repeat;
   color: inherit;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -128,7 +128,7 @@ mark {
 }
 @media (prefers-reduced-motion: no-preference) {
   mark { animation: marker .5s .4s ease-out backwards; }
-  @keyframes marker { from { background-size: 0 100%; } }
+  @keyframes marker { from { background-size: 0% 100%; color: inherit; } }
 }
 .copy-request { padding: .7rem 1rem; border: 0; border-radius: var(--radius-xs); background: var(--sky); color: var(--bg); font: 600 .92rem var(--font-sans); cursor: pointer; }
 #instalar .copy-request { margin-top: 12px; }

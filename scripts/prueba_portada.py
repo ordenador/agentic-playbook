@@ -1452,6 +1452,17 @@ def check_pair(page, lang, quiet):
         assert "/" not in message and way.locator(f"a[data-example={slug}]").inner_text() == "/" + slug
     assert starts[0] == starts[1] != "", starts
 
+    # On arrival those words look like the rest of the message. Then a marker runs over them.
+    if not quiet:
+        looks = page.locator(".said mark:visible").evaluate_all("""marks => marks.map(mark => {
+          const fresh = mark.cloneNode(true), look = getComputedStyle(fresh);
+          mark.replaceWith(fresh);
+          const {color} = look, [marker] = fresh.getAnimations();
+          marker.currentTime = 550;
+          return [fresh.textContent, color === getComputedStyle(fresh.parentNode).color, parseFloat(look.backgroundSize)];
+        })""")
+        assert all(alike and 10 < covered < 90 for _, alike, covered in looks), looks
+
     faults = [f"{lang} {stage} {fault}" for stage in ("#uno", "#varios") for fault in story_faults(page, stage)]
     assert not faults, "\n".join(faults)
     # Both end with the same things and at the same time, but three helpers have them ready long before one does.
