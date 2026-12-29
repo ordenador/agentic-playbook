@@ -2,7 +2,7 @@
 const goals = [
   {
     id: 'create', es: 'Crear', en: 'Build', toy: 'groceries',
-    tasks: ['poteto-mode', 'make-bot-ui', 'visual-art-direction', 'automate-me', 'setup-pstack']
+    tasks: ['poteto-mode', 'pstack-swarm', 'make-bot-ui', 'visual-art-direction', 'automate-me', 'setup-pstack']
   },
   {
     id: 'learn', es: 'Entender', en: 'Understand', toy: 'books',
@@ -10,7 +10,7 @@ const goals = [
   },
   {
     id: 'plan', es: 'Planificar', en: 'Plan', toy: 'sign',
-    tasks: ['figure-it-out', 'pstack-swarm', 'statechart', 'architect', 'in-your-own-words', 'blast-radius']
+    tasks: ['figure-it-out', 'statechart', 'architect', 'in-your-own-words', 'blast-radius']
   },
   {
     id: 'test', es: 'Probar', en: 'Test', toy: 'ok',
@@ -27,6 +27,8 @@ const goals = [
   }
 ];
 const ids = goals.flatMap(goal => goal.tasks);
+// One agent does it all, or several share it. They are compared side by side.
+const rivals = ['poteto-mode', 'pstack-swarm'];
 const goalOf = slug => goals.find(goal => goal.tasks.includes(slug));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -121,8 +123,8 @@ function twirl(button, name) {
 // Plays one scene on a stage. The reader can pause it, or jump to the finished picture of any step.
 // With a button, the scene can be controlled and heard. With hands, what is on stage can be used once the story ends.
 class Player {
-  constructor(stage, slug, {button, hands = false, onChange = () => {}} = {}) {
-    Object.assign(this, {stage, slug, button, hands, onChange, step: 0, state: 'done', restless: 0});
+  constructor(stage, slug, {button, heard = Boolean(button), hands = false, onChange = () => {}} = {}) {
+    Object.assign(this, {stage, slug, button, heard, hands, onChange, step: 0, state: 'done', restless: 0});
     stage.player = this;
     players.add(this);
     button?.addEventListener('click', () => this.toggle());
@@ -137,7 +139,7 @@ class Player {
     if (!workshop) return;
     this.view = {yaw: 0, pitch: 0, speed: [0, 0], aim: [0, 0]};
     new ResizeObserver(() => { this.width = 0; this.paint(); }).observe(stage.closest('.thumb') || stage);
-    if (button) this.hold();
+    if (heard) this.hold();
   }
   // Get the stage ready for the workshop or for the pictures, and start the step again.
   dress() {
@@ -176,7 +178,7 @@ class Player {
   async open(n) {
     const layer = element('div', undefined, 'layer');
     const scene = this.scene = new Scene(layer, scenes[this.slug]);
-    if (this.button) scene.hear = hear;
+    if (this.heard) scene.hear = hear;
     layer.inert = true;
     this.stage.dataset.scene = this.slug;
     this.stage.dataset.goal = goalOf(this.slug)?.id || 'plan';
@@ -238,8 +240,7 @@ class Player {
   }
   // Keep the workshop awake a little longer, so everything settles before it stops.
   stir(ms = 2400) {
-    if (!workshop) return;
-    this.restless = Math.max(this.restless, performance.now() + ms);
+    if (workshop) this.restless = Math.max(this.restless, performance.now() + ms);
     this.wake();
   }
   wake() {
@@ -361,6 +362,34 @@ class Player {
   }
 }
 
+// Two stories of the same request, side by side and on time. The one with the button leads, and lasts as long as the other.
+class Pair extends Player {
+  constructor(stage, slug, options, other) {
+    super(stage, slug, options);
+    this.other = other;
+    // On a phone this stage is under the other one. Both wait until it can be seen.
+    audience.unobserve(other.stage);
+  }
+  look(visible) {
+    this.other.look(visible);
+    super.look(visible);
+  }
+  show(step) {
+    this.other.show(step);
+    return super.show(step);
+  }
+  play(from) {
+    this.other.play(from);
+    return super.play(from);
+  }
+  set(state, step) {
+    super.set(state, step);
+    if (state === this.other.state || [state, this.other.state].includes('done')) return;
+    this.other.set(state);
+    this.other.stir();
+  }
+}
+
 // The phrases the agent listens for stand out in a request. Returns them.
 function markPhrases(node, text, slug) {
   const heard = commands[slug][lang].filter(phrase => text.toLowerCase().includes(phrase.toLowerCase()));
@@ -376,6 +405,11 @@ function fillRequest(ask, slug) {
   ask.querySelector('#phrases').replaceChildren(
     t('Con esa frase el agente abre ', 'That phrase makes the agent open '), element('code', '/' + slug), t('. También entiende ', '. It also understands '),
     ...others.map(({type, value}) => type === 'element' ? element('q', value) : value), '.');
+  if (rivals.includes(slug)) {
+    const link = element('a', t('¿Uno o varios? Compáralos', 'One or several? Compare them'));
+    link.href = '#uno-o-varios';
+    ask.querySelector('#phrases').append(' ', link);
+  }
   typed.firstChild.textContent = '/' + slug;
   typed.lastChild.textContent = examples[slug].ask[lang];
 }

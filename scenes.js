@@ -9,6 +9,26 @@ function line(...parts) {
   return row;
 }
 
+// One agent or several: the same three things on both stages, half drawn until someone makes them.
+// Making one takes a turn. Three helpers at once need a single turn, and one helper needs three.
+const TURN = 3000;
+function threeThings(s) {
+  const cards = [['groceries', t('Lista', 'List')], ['books', t('Guía', 'Guide')], ['palette', t('Dibujo', 'Drawing')]]
+    .map(([picture, name], i) => s.part(picture, name, {x: 9.5 + 30 * i, y: 22}));
+  return {
+    ask: () => Promise.all(cards.map(async (card, i) => {
+      await s.wait(200 * i);
+      await Promise.all([card.pulse(), card.to({o: .5})]);
+    })),
+    async make(i, helper, x, way = 'right') {
+      const turn = s.wait(TURN);
+      await helper.walk(x);
+      await helper.face(way).work(1500);
+      await Promise.all([turn, cards[i].to({o: 1}), cards[i].mark('ok').pulse(), s.verdict(true, {x: 30 + 30 * i, y: 27, w: 9})]);
+    }
+  };
+}
+
 const scenes = {
   'poteto-mode': s => {
     const ask = s.you(t('Quiero una lista de compras que cuente lo que falta.', 'I want a shopping list that counts what’s left.'));
@@ -1466,6 +1486,34 @@ const scenes = {
         await list.pulse(1.04);
         await green.walk(36, 73);
         await green.cheer(2);
+      }
+    ];
+  },
+
+  // The same request, done by one helper or by three. Both stories start and end together.
+  uno: s => {
+    const things = threeThings(s), green = s.helper('green', {x: 46, y: 67});
+    return [
+      () => things.ask(),
+      async () => {
+        for (let i = 0; i < 3; i++) await things.make(i, green, 16 + 30 * i);
+        await green.cheer(2);
+      }
+    ];
+  },
+
+  varios: s => {
+    const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.helper(tone, {x: 33 + 13 * i, y: 67}));
+    const cheer = () => Promise.all(team.map(helper => helper.cheer(2)));
+    return [
+      () => things.ask(),
+      async () => {
+        await Promise.all(team.map((helper, i) => things.make(i, helper, [17, 46, 74][i], i < 2 ? 'right' : 'left')));
+        await cheer();
+        for (const helper of team) helper.pose('idle');
+        // The one who works alone still has two turns to go.
+        await s.wait(2 * TURN - 600);
+        await cheer();
       }
     ];
   },

@@ -149,7 +149,12 @@ function updateResults() {
 query.addEventListener('input', updateResults);
 updateResults();
 
-// One agent or two. Every case has its own scene.
+// One agent or several. The same request on both stages, and only its last sentence changes.
+document.querySelectorAll('.versus > *').forEach((way, i) => fillTurn(way, rivals[i], way.querySelector('.said p').textContent));
+const pair = new Pair(document.querySelector('#varios'), 'varios', {button: document.querySelector('#play-pair')},
+  new Player(document.querySelector('#uno'), 'uno', {heard: true}));
+
+// When each one helps. Every case has its own scene.
 const duo = new Player(document.querySelector('#duo'), 'separar', {button: document.querySelector('#play-case')});
 function pickCase(slug) {
   for (const item of cases.children) {
@@ -218,5 +223,6 @@ document.addEventListener('click', event => {
 window.addEventListener('popstate', () => write(new URL(location.href), 'replaceState'));
 pickPhrase('bro');
 pickCase('separar');
+pair.load('varios');
 route()?.scrollIntoView({behavior: 'instant'});
-if (band?.on) invite(duo);
+if (band?.on) for (const guest of [pair, duo]) invite(guest);

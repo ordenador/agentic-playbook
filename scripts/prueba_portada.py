@@ -321,13 +321,15 @@ def check_explorer(page, lang):
         no_sideways_scroll(page)
         seen.extend(slugs)
     assert len(seen) == len(set(seen)) == 40, len(set(seen))
+    # Whoever arrives sees the two ways of getting something done next to each other.
+    assert seen[:2] == ["poteto-mode", "pstack-swarm"], seen[:2]
 
     goals.first.click()
     goals.first.press("ArrowLeft")
     expect(goals.last).to_be_focused()
     goals.last.press("ArrowRight")
     expect(goals.first).to_have_attribute("aria-pressed", "true")
-    tasks.nth(1).click()
+    tasks.nth(2).click()
     expect(stage).to_have_attribute("data-scene", "make-bot-ui")
     assert "example=make-bot-ui" in page.url
     # The pointer rests on the task it just chose, which still looks chosen.
@@ -387,8 +389,8 @@ def check_place(context, base, lang):
         expect(chosen).to_have_attribute("data-example", slug)
         assert page.evaluate("scrollY") == 30, (slug, page.evaluate("scrollY"))
 
-    pick(tasks.nth(1).click, "make-bot-ui")
-    tasks.nth(2).focus()
+    pick(tasks.nth(2).click, "make-bot-ui")
+    tasks.nth(3).focus()
     pick(lambda: page.keyboard.press("Enter"), "visual-art-direction")
     expect(chosen).to_be_focused()
     search.fill("video")
@@ -887,9 +889,12 @@ def check_shared_sound(context, base, lang, quiet):
     open_link(page, link.replace("tdd", "arreglar").replace("ejemplos", "flujo"))
     page.wait_for_function("workshop?.ready !== false")
     assert offer.evaluate(IN_SIGHT)
-    # Both stages offer the same button, with its words on one line.
+    # Every stage offers the same button, with its words on one line.
     sizes = page.evaluate("[...document.querySelectorAll('.invitation')].map(el => [el.offsetWidth, el.offsetHeight])")
-    assert len(sizes) == 2 and sizes[0] == sizes[1], sizes
+    assert len(sizes) == 3 and all(size == sizes[0] for size in sizes), sizes
+    # The comparison waits as one. Its first stage has no button of its own, but it is in the shade too.
+    shade = "getComputedStyle(document.querySelector('#uno'), '::after').content !== 'none'"
+    assert page.evaluate(shade)
     assert page.evaluate("[duo.slug, duo.state, duo.step, band.context.state]") == ["arreglar", "paused", 0, "suspended"]
     offer.click()
     expect(offer).to_have_count(0)
@@ -897,6 +902,7 @@ def check_shared_sound(context, base, lang, quiet):
     assert page.evaluate("duo.state") == "playing"
     assert page.evaluate(LISTEN, 1500) > .02
     assert page.evaluate("player.scene.time") == 0
+    assert not page.evaluate(shade)
     # Whoever starts with the loudspeaker wants silence.
     arrive()
     button.click()
@@ -1041,7 +1047,7 @@ def check_finder(page, lang, quiet):
     # With other words, the page offers the closest ones.
     for term, slug in ([("no entiendo cómo baja el número cuando marco algo", "how"), ("divide la tarea entre dos agentes", "pstack-swarm"),
                         ("los videos", "ketchup-video")] if lang == "es" else
-                       [("explain what this function does", "how"), ("split this between several agents", "pstack-swarm"),
+                       [("explain what this function does", "how"), ("divide this task between two agents", "pstack-swarm"),
                         ("the videos", "ketchup-video")]):
         query.fill(term)
         expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
@@ -1130,8 +1136,81 @@ def check_cards(page):
     assert not odd, "\n".join(odd)
 
 
+# Both stories on one clock, moved by hand. Says when each stage has its three things ready, when its story ends
+# and how many helpers it has.
+RACE = """async () => {
+  pair.play();
+  const both = [pair.other, pair], scenes = both.map(({scene}) => scene), ready = [], ends = [];
+  for (let n = 1; both.some(({state}) => state === 'playing'); n++) {
+    if (n > 600) throw Error('La comparación no termina');
+    for (const scene of scenes) scene.tick(50);
+    for (let i = 0; i < 12; i++) await null;
+    both.forEach(({state}, i) => {
+      if (scenes[i].layer.querySelectorAll('.part[data-tone=ok]').length === 3) ready[i] ??= n * 50;
+      if (state === 'done') ends[i] ??= n * 50;
+    });
+  }
+  return {ready, ends, helpers: scenes.map(({helpers}) => helpers.length)};
+}"""
+
+
+def check_pair(page, lang, quiet):
+    """One agent or several. The same request plays on two stages at once, and only its last sentence changes."""
+    ways, starts = page.locator(".versus > *"), []
+    expect(ways).to_have_count(2)
+    for way, slug in zip(ways.all(), ("poteto-mode", "pstack-swarm")):
+        message, said = way.locator(".said p").inner_text(), way.locator("mark")
+        expect(said).to_have_count(1)
+        # The sentence that changes is one of the phrases that open the command.
+        phrase = said.inner_text()
+        assert phrase.lower() in page.evaluate("([slug, lang]) => commands[slug][lang]", [slug, lang]), (slug, phrase)
+        assert message.endswith(phrase + "."), message
+        starts.append(message.removesuffix(phrase + "."))
+        assert "/" not in message and way.locator(f"a[data-example={slug}]").inner_text() == "/" + slug
+    assert starts[0] == starts[1] != "", starts
+
+    faults = [f"{lang} {stage} {fault}" for stage in ("#uno", "#varios") for fault in story_faults(page, stage)]
+    assert not faults, "\n".join(faults)
+    # Both end with the same things and at the same time, but three helpers have them ready long before one does.
+    done = page.locator(".versus .stage").evaluate_all("stages => stages.map(stage => [...stage.querySelectorAll('.part[data-tone=ok]')].map(el => el.innerText.trim()))")
+    assert len(done[0]) == 3 and done[0] == done[1], done
+    race = page.evaluate(RACE)
+    assert race["helpers"] == [1, 3] and abs(race["ends"][0] - race["ends"][1]) < 100, race
+    assert race["ready"][1] < race["ready"][0] / 2, race
+
+    # On a phone the two stages fit on the screen together, and nothing moves until the second one is in sight.
+    span = page.evaluate("document.querySelector('#varios').parentNode.getBoundingClientRect().bottom - document.querySelector('#uno').parentNode.getBoundingClientRect().top")
+    assert span < 640, span
+    button, clocks = page.locator("#play-pair"), "[pair.other, pair].map(({state, scene}) => [state, scene.time])"
+    if quiet:
+        page.evaluate("() => { pair.load(pair.slug); }")
+        page.wait_for_function("[pair.other, pair].every(({state}) => state === 'done')")
+        return
+    page.evaluate("() => { scrollTo({top: 0, behavior: 'instant'}); pair.play(); }")
+    page.wait_for_timeout(300)
+    assert page.evaluate(clocks) == [["playing", 0], ["playing", 0]], page.evaluate(clocks)
+    page.locator("#varios").evaluate("el => el.scrollIntoView({block: 'end', behavior: 'instant'})")
+    page.wait_for_function("[pair.other, pair].every(({scene}) => scene.time > 600)")
+    # One button stops both and lets both go on.
+    button.click()
+    before = page.evaluate(clocks)
+    assert [state for state, _ in before] == ["paused"] * 2 and abs(before[0][1] - before[1][1]) < 120, before
+    page.wait_for_timeout(250)
+    assert page.evaluate(clocks) == before
+    button.click()
+    page.wait_for_function("before => [pair.other, pair].every(({state, scene}, i) => state === 'playing' && scene.time > before[i][1] + 100)", arg=before)
+    # Each command leads to this comparison from its own example.
+    for slug in ("poteto-mode", "pstack-swarm"):
+        page.evaluate("slug => visit(slug)", slug)
+        page.locator('#phrases a[href="#uno-o-varios"]').click()
+        page.evaluate(SETTLE)
+        assert page.locator("#uno-o-varios h2").evaluate(IN_SIGHT), slug
+    page.evaluate("visit('tdd')")
+    expect(page.locator('#phrases a[href="#uno-o-varios"]')).to_have_count(0)
+
+
 def check_cases(page, lang):
-    """One agent or two: each case has its own scene and only measured numbers."""
+    """When each one helps: every case has its own scene and only measured numbers."""
     cases = page.locator("#cases button")
     expect(cases).to_have_count(3)
     faults = []
@@ -1285,7 +1364,7 @@ def check_old_links(page, base, lang):
                                 ("casos", "show-me-your-work", stage), ("separar", "separar", duo), ("arreglar", "arreglar", duo)):
         page.evaluate("anchor => { location.hash = anchor; }", anchor)
         expect(place).to_have_attribute("data-scene", slug)
-    for anchor in ("empezar", "instalar", "comandos", "flujo", "mediciones", "plan"):
+    for anchor in ("empezar", "instalar", "comandos", "uno-o-varios", "flujo", "mediciones", "plan"):
         open_link(page, f"{base}/index.html#{anchor}")
         assert page.locator(f"#{anchor}:is(p), #{anchor} :is(h2, h3)").first.evaluate(IN_SIGHT), anchor
 
@@ -1402,6 +1481,7 @@ def check(browser, base, lang, width, scheme, live):
     check_start(page, lang)
     check_finder(page, lang, quiet)
     check_cards(page)
+    check_pair(page, lang, quiet)
     check_cases(page, lang)
 
     page.evaluate("visit('sharpen')")

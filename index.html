@@ -142,6 +142,74 @@
       </div>
     </section>
 
+    <section class="section" id="uno-o-varios">
+      <div class="container">
+        <h2 data-en="One agent or several?">¿Un agente o varios?</h2>
+        <p data-en="It’s like moving house. One person can carry every box, or several can share them. One sentence in your request decides.">Es como una mudanza. Una persona puede llevar todas las cajas, o se las pueden repartir entre varias. Tú lo eliges con una frase.</p>
+        <div class="versus">
+          <div>
+            <div class="said"><b data-en="You">Tú</b><p data-en="Make the list, the guide and the drawing. Work on your own.">Haz la lista, la guía y el dibujo. Encárgate de todo.</p></div>
+            <div class="screen"><div class="stage" id="uno"></div></div>
+            <h3 data-en="One does it all">Uno hace todo</h3> <a></a>
+            <p data-en="One thing after the other. It takes longer, but costs less.">Una cosa después de la otra. Tarda más, pero cuesta menos.</p>
+          </div>
+          <div>
+            <div class="said"><b data-en="You">Tú</b><p data-en="Make the list, the guide and the drawing. Split the work.">Haz la lista, la guía y el dibujo. Reparte el trabajo.</p></div>
+            <div class="screen">
+              <div class="stage" id="varios"></div>
+              <button id="play-pair" class="play-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
+            </div>
+            <h3 data-en="Several share it">Varios se lo reparten</h3> <a></a>
+            <p data-en="One thing each, at the same time. They finish sooner, but cost more.">Una cosa cada uno, a la vez. Terminan antes, pero cuestan más.</p>
+          </div>
+        </div>
+        <div id="flujo">
+          <h3 data-en="Which one do you need?">¿Cuál te conviene?</h3>
+          <p data-en="Several, if each part can be done separately. One, if each step needs the one before. Pick a case.">Varios, si cada parte se puede hacer por separado. Uno, si cada paso necesita el anterior. Elige un caso.</p>
+          <div class="duo">
+            <div id="cases">
+              <div class="case">
+                <h3><button type="button" value="separar"><span data-en="Two separate parts">Dos partes separadas</span> <strong data-en="Two agents at once">Dos agentes a la vez</strong></button></h3>
+                <p data-en="One builds the list and the other writes the guide. They touch different files, so neither has to wait. The two parts are tested together at the end.">Uno construye la lista y el otro escribe la guía. Tocan archivos distintos, así que ninguno espera. Al final se prueban las dos partes juntas.</p>
+              </div>
+              <div class="case">
+                <h3><button type="button" value="arreglar"><span data-en="A single fix">Un solo arreglo</span> <strong data-en="A single agent">Un solo agente</strong></button></h3>
+                <p data-en="The counter fails when you uncheck an item. First you find the cause, then you fix it, then you test it. A second agent would have to wait or repeat the work.">El contador falla al desmarcar. Primero hay que encontrar la causa, después corregirla y al final probarla. Un segundo agente tendría que esperar o repetir el trabajo.</p>
+              </div>
+              <div class="case">
+                <h3><button type="button" value="esperar"><span data-en="The same file">El mismo archivo</span> <strong data-en="One change after the other">Un cambio después del otro</strong></button></h3>
+                <p data-en="Both changes touch the same file. The second starts once the first has passed its test.">Los dos cambios tocan el mismo archivo. El segundo empieza cuando el primero ya pasó su prueba.</p>
+              </div>
+            </div>
+            <div class="screen">
+              <div class="stage" id="duo"></div>
+              <button id="play-case" class="play-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
+            </div>
+          </div>
+          <div id="mediciones">
+            <h3 data-en="What a second agent changed">Qué cambió al sumar otro agente</h3>
+            <p data-en="The line marks what one agent used. Bars to the left mean less, bars to the right mean more. The pale end is the margin of each figure.">La línea marca lo que usó un agente solo. Hacia la izquierda es menos y hacia la derecha es más. La punta clara es el margen de cada cifra.</p>
+            <div class="measures">
+              <dl>
+                <div class="what"><dt data-en="Two separate parts">Dos partes separadas</dt><dd data-en="2 cases">2 casos</dd></div>
+                <div class="time"><dt data-en="Time">Tiempo</dt><dd><b data-en="30–50% less">30–50 % menos</b><span class="bar"><i class="margin" style="--from: -50; --to: -30"></i><i style="--from: -30; --to: 0"></i></span></dd></div>
+                <div class="cost"><dt data-en="Estimated cost">Costo estimado</dt><dd><b data-en="30–50% more">30–50 % más</b><span class="bar"><i style="--from: 0; --to: 30"></i><i class="margin" style="--from: 30; --to: 50"></i></span></dd></div>
+              </dl>
+              <dl>
+                <div class="what"><dt data-en="A single fix">Un solo arreglo</dt><dd data-en="1 case">1 caso</dd></div>
+                <div class="time"><dt data-en="Time">Tiempo</dt><dd><b data-en="Up to 5% more">Hasta 5 % más</b><span class="bar"><i class="margin" style="--from: 0; --to: 5"></i></span></dd></div>
+                <div class="cost"><dt data-en="Estimated cost">Costo estimado</dt><dd><b data-en="90–95% more">90–95 % más</b><span class="bar"><i style="--from: 0; --to: 90"></i><i class="margin" style="--from: 90; --to: 95"></i></span></dd></div>
+              </dl>
+            </div>
+            <p><span data-en="These are three comparisons from other projects, with rounded figures. I did not time the shopping list.">Son tres comparaciones de otros proyectos, con cifras redondeadas. No cronometré la lista de compras.</span>
+              <a href="dag-lab.html#metricas" data-en="View the measurements (Spanish) →">Ver las mediciones →</a></p>
+          </div>
+          <p id="plan"><code>dag-router.py</code> <span data-en="checks dependencies, files and shared resources before the work is split. It never calls a model.">revisa dependencias, archivos y recursos compartidos antes de repartir. No llama al modelo.</span>
+            <a href="dag-lab.html#simulador" data-en="Try a plan in the simulator (Spanish) →">Probar un plan en el simulador →</a></p>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="comandos">
       <div class="container">
         <h2 data-en="What to say for each command">Qué decir para cada comando</h2>
@@ -156,53 +224,6 @@
         <ul id="results"></ul>
         <p class="credit"><span data-en="36 commands are adapted from">36 comandos están adaptados de</span> <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a><span data-en=", by Lauren Tan. The other four were made here.">, de Lauren Tan. Los otros cuatro nacieron aquí.</span>
           <a href="https://github.com/ordenador/agentic-playbook/blob/main/pstack/aliases.tsv" data-en="See the full list on GitHub">Ver la lista completa en GitHub</a></p>
-      </div>
-    </section>
-
-    <section class="section" id="flujo">
-      <div class="container">
-        <h2 data-en="One agent or two?">¿Un agente o dos?</h2>
-        <p data-en="Adding agents helps when the work splits cleanly. Pick a case.">Sumar agentes ayuda cuando el trabajo se puede separar. Elige un caso.</p>
-        <div class="duo">
-          <div id="cases">
-            <div class="case">
-              <h3><button type="button" value="separar"><span data-en="Two separate parts">Dos partes separadas</span> <strong data-en="Two agents at once">Dos agentes a la vez</strong></button></h3>
-              <p data-en="One builds the list and the other writes the guide. They touch different files, so neither has to wait. The two parts are tested together at the end.">Uno construye la lista y el otro escribe la guía. Tocan archivos distintos, así que ninguno espera. Al final se prueban las dos partes juntas.</p>
-            </div>
-            <div class="case">
-              <h3><button type="button" value="arreglar"><span data-en="A single fix">Un solo arreglo</span> <strong data-en="A single agent">Un solo agente</strong></button></h3>
-              <p data-en="The counter fails when you uncheck an item. First you find the cause, then you fix it, then you test it. A second agent would have to wait or repeat the work.">El contador falla al desmarcar. Primero hay que encontrar la causa, después corregirla y al final probarla. Un segundo agente tendría que esperar o repetir el trabajo.</p>
-            </div>
-            <div class="case">
-              <h3><button type="button" value="esperar"><span data-en="The same file">El mismo archivo</span> <strong data-en="One change after the other">Un cambio después del otro</strong></button></h3>
-              <p data-en="Both changes touch the same file. The second starts once the first has passed its test.">Los dos cambios tocan el mismo archivo. El segundo empieza cuando el primero ya pasó su prueba.</p>
-            </div>
-          </div>
-          <div class="screen">
-            <div class="stage" id="duo"></div>
-            <button id="play-case" class="play-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
-          </div>
-        </div>
-        <div id="mediciones">
-          <h3 data-en="What a second agent changed">Qué cambió al sumar otro agente</h3>
-          <p data-en="The line marks what one agent used. Bars to the left mean less, bars to the right mean more. The pale end is the margin of each figure.">La línea marca lo que usó un agente solo. Hacia la izquierda es menos y hacia la derecha es más. La punta clara es el margen de cada cifra.</p>
-          <div class="measures">
-            <dl>
-              <div class="what"><dt data-en="Two separate parts">Dos partes separadas</dt><dd data-en="2 cases">2 casos</dd></div>
-              <div class="time"><dt data-en="Time">Tiempo</dt><dd><b data-en="30–50% less">30–50 % menos</b><span class="bar"><i class="margin" style="--from: -50; --to: -30"></i><i style="--from: -30; --to: 0"></i></span></dd></div>
-              <div class="cost"><dt data-en="Estimated cost">Costo estimado</dt><dd><b data-en="30–50% more">30–50 % más</b><span class="bar"><i style="--from: 0; --to: 30"></i><i class="margin" style="--from: 30; --to: 50"></i></span></dd></div>
-            </dl>
-            <dl>
-              <div class="what"><dt data-en="A single fix">Un solo arreglo</dt><dd data-en="1 case">1 caso</dd></div>
-              <div class="time"><dt data-en="Time">Tiempo</dt><dd><b data-en="Up to 5% more">Hasta 5 % más</b><span class="bar"><i class="margin" style="--from: 0; --to: 5"></i></span></dd></div>
-              <div class="cost"><dt data-en="Estimated cost">Costo estimado</dt><dd><b data-en="90–95% more">90–95 % más</b><span class="bar"><i style="--from: 0; --to: 90"></i><i class="margin" style="--from: 90; --to: 95"></i></span></dd></div>
-            </dl>
-          </div>
-          <p><span data-en="These are three comparisons from other projects, with rounded figures. I did not time the shopping list.">Son tres comparaciones de otros proyectos, con cifras redondeadas. No cronometré la lista de compras.</span>
-            <a href="dag-lab.html#metricas" data-en="View the measurements (Spanish) →">Ver las mediciones →</a></p>
-        </div>
-        <p id="plan"><code>dag-router.py</code> <span data-en="checks dependencies, files and shared resources before the work is split. It never calls a model.">revisa dependencias, archivos y recursos compartidos antes de repartir. No llama al modelo.</span>
-          <a href="dag-lab.html#simulador" data-en="Try a plan in the simulator (Spanish) →">Probar un plan en el simulador →</a></p>
       </div>
     </section>
 

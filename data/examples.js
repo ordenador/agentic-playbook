@@ -4,7 +4,7 @@
 // All of them are about the same shopping list. The drawings live in scenes.js.
 const examples = {
   "poteto-mode": {
-    task: {es: "Hacer una tarea de principio a fin", en: "Take a task from start to finish"},
+    task: {es: "Encargarle todo a un agente", en: "Hand everything to one agent"},
     say: {es: "Hazme una lista con pan, leche y manzanas que cuente lo que falta. Encárgate de todo y entrégala probada.",
       en: "Build me a list with bread, milk and apples that counts what’s left. Work on your own and hand it over tested."},
     ask: {es: "Hazme una lista con pan, leche y manzanas que cuente lo que falta. Entrégala probada.",
@@ -134,7 +134,7 @@ const examples = {
       en: ["The job looks big.", "It splits it into stages.", "It tests each one before moving on."]}
   },
   "pstack-swarm": {
-    task: {es: "Repartir tareas entre varios agentes", en: "Split work across agents"},
+    task: {es: "Repartir el trabajo entre varios agentes", en: "Split the work between several agents"},
     say: {es: "Necesito la lista de compras y su guía. Reparte el trabajo entre dos agentes y al final júntalo.",
       en: "I need the shopping list and its guide. Split the work between two agents and join it at the end."},
     ask: {es: "La lista de compras y su guía. Al final júntalas.",

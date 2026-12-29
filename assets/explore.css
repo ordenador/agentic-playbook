@@ -175,6 +175,19 @@ mark {
 #results li > code { justify-self: start; padding: 0; background: none; font-size: .82rem; }
 .credit { margin-top: 32px; }
 
+/* The same request twice. Only the last sentence changes, and with it how many work. */
+.versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 28px 0 56px; }
+.versus > * { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.versus > * > :not(h3, a) { grid-column: 1 / -1; }
+.versus .screen { overflow: hidden; margin: 24px 0 14px; border-radius: 14px; }
+/* Nothing happens in the upper part of these two stages, so it stays out of the picture. */
+.versus .stage { margin-top: -18%; border-radius: 0; }
+.versus .invitation { top: 18cqw; }
+.versus:has(.invitation) #uno::after { content: ""; position: absolute; inset: 0; z-index: 99; background: #1a120b4d; }
+.versus > * > p { margin: 4px 0 0; color: var(--ink-secondary); }
+.versus a { font: .92rem var(--font-mono); }
+.versus mark { white-space: nowrap; }
+
 .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 44px; align-items: start; margin-top: 28px; }
 #cases { display: grid; gap: 6px; }
 .case { border-left: 3px solid var(--rule-strong); }
@@ -255,6 +268,12 @@ mark {
   #ask { grid-template-columns: 1fr; gap: 8px; }
   #ask .copy-request { justify-self: start; }
   .turn { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  /* Both stages fit on the screen together. */
+  .versus { grid-template-columns: minmax(0, 1fr); }
+  .versus .said { padding-block: 10px 12px; font-size: 1rem; }
+  .versus .said b { display: none; }
+  .versus .screen { margin: 16px 0 8px; }
+  .versus > * > p { margin: 0; line-height: 1.45; }
   .got::before { content: "↓"; inset: auto auto 100%; width: 100%; padding-bottom: 6px; }
   .got ul { grid-template-columns: minmax(0, 1fr); }
   .got li { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-content: center; }

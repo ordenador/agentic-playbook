@@ -92,6 +92,8 @@ Does the agent open the right command when nobody types it? I gave real agents a
 
 **Everyday phrases.** The first dictionary used words such as “launch a swarm” or “explain this module”. Now it has the ones people say, such as “swarm it”, “what is left” or “eli5”. With the first dictionary, the messages in the top row opened the right command 11 times with Haiku, 33 with Sonnet and 36 with Opus.
 
+**One agent or several.** The home page compares two requests that only differ in the last sentence. I sent both three times, in Spanish and in English. Sonnet and Opus opened the right command all 12 times. Haiku did it 5 times, and never in English.
+
 **Long descriptions get cut.** The phrases come at the end of each description. With many skills installed, Claude Code 2.1.358 cut them at 200 characters in my sessions, and 10 of the 40 commands were longer than that. Now they all fit, and [`lint-skills.py`](../scripts/lint-skills.py) rejects a longer one. The manual explains [why the list gets shorter](https://code.claude.com/docs/en/skills).
 
 **The three messages of the home page.** I pasted the first one into Claude Code (Sonnet 5.6) and Codex 0.180.0, each with an empty home folder. Both installed the 36 commands and took care of the line that Codex needs. The second message opened `/pstack-swarm` in Claude Code. Three agents worked at the same time and I got one report in 55 seconds, with the bug and the broken link I had planted.

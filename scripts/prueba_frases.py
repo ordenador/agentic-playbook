@@ -105,6 +105,14 @@ CASUAL = [
     ("how", "what does this do when i tap the bread?"),
 ]
 
+# The home page compares these. Only the last sentence says whether one agent works or several.
+COMPARED = [
+    ("poteto-mode", "Haz la lista, la guía y el dibujo. Encárgate de todo."),
+    ("pstack-swarm", "Haz la lista, la guía y el dibujo. Reparte el trabajo."),
+    ("poteto-mode", "Make the list, the guide and the drawing. Work on your own."),
+    ("pstack-swarm", "Make the list, the guide and the drawing. Split the work."),
+]
+
 # Everyday messages. No command should jump in, not even when they share a word with one.
 ORDINARY = [
     "Cambia el color del título a azul.", "¿Cuántos productos tiene la lista?", "Agrega queso a la lista.", "Haz un resumen del README.",
@@ -164,7 +172,7 @@ def main():
     groups = {"Examples in Spanish": [(slug, words["es"]) for slug, words in said.items()],
               "Examples in English": [(slug, words["en"]) for slug, words in said.items()],
               "First messages": [(slug, text) for slug, words in spoken("chat").items() for text in words.values()],
-              "As people type": CASUAL, "Other words": REWORDED, "Ordinary messages": [(None, text) for text in ORDINARY]}
+              "As people type": CASUAL, "One agent or several": COMPARED, "Other words": REWORDED, "Ordinary messages": [(None, text) for text in ORDINARY]}
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(8) as pool:
         home, project = Path(folder, "home"), Path(folder, "lista")
         home.mkdir()

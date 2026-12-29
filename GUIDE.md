@@ -17,7 +17,8 @@ Cada ejemplo tiene su propio enlace. Cuando eliges uno, cambia la dirección del
 |---|---|
 | Una de las 40 tareas | [`?example=tdd#ejemplos`](https://ordenador.cl/agentic-playbook/?example=tdd#ejemplos) |
 | Una frase para empezar | [`?example=recall#frases`](https://ordenador.cl/agentic-playbook/?example=recall#frases) |
-| Un caso de «¿Un agente o dos?» | [`?example=arreglar#flujo`](https://ordenador.cl/agentic-playbook/?example=arreglar#flujo) |
+| La comparación entre un agente y varios | [`?lang=es#uno-o-varios`](https://ordenador.cl/agentic-playbook/?lang=es#uno-o-varios) |
+| Uno de sus tres casos | [`?example=arreglar#flujo`](https://ordenador.cl/agentic-playbook/?example=arreglar#flujo) |
 | Lo que encuentre una palabra | [`?example=video`](https://ordenador.cl/agentic-playbook/?example=video) |
 
 Agrega `&sound=on` antes de `#` para que la animación parta con sonido.
