@@ -622,12 +622,17 @@ def check_own_agent(context, base, lang):
     chosen, by_chance = picker.locator("[aria-pressed=true]"), "Al azar" if lang == "es" else "Random"
     faces = lambda: page.locator("#start li li [data-agent]").evaluate_all("spots => spots.map(spot => spot.dataset.toy)")
 
+    def arrive(link):
+        open_link(page, home + link)
+        # On a busy test machine the pictures would take over, and they change every actor at once.
+        page.evaluate("() => { pace.frame = () => false; }")
+
     def plays(name, tool):
         expect(chosen).to_have_text(name)
         expect(page.locator("#stage .who")).to_have_text([name])
         assert faces() == ["agent-" + tool] * 3, faces()
 
-    open_link(page, home + "&example=tdd#ejemplos")
+    arrive("&example=tdd#ejemplos")
     expect(chosen).to_have_text(by_chance)
     assert sorted(faces()) == ["agent-antigravity", "agent-claude", "agent-codex"], faces()
     visits = page.evaluate("history.length")
@@ -638,12 +643,12 @@ def check_own_agent(context, base, lang):
     assert "agent=codex" in page.locator("#language").get_attribute("href")
     page.locator("#next").click()
     assert "agent=codex" in page.url, page.url
-    open_link(page, home + "&example=tdd#ejemplos")
+    arrive("&example=tdd#ejemplos")
     plays("Codex", "codex")
     # A link shows its own agent, and does not change the one this reader chose.
-    open_link(page, home + "&example=tdd&agent=claude#ejemplos")
+    arrive("&example=tdd&agent=claude#ejemplos")
     plays("Claude Code", "claude")
-    open_link(page, home + "&example=tdd&agent=zzz#ejemplos")
+    arrive("&example=tdd&agent=zzz#ejemplos")
     plays("Codex", "codex")
     # The cards already on the page change when someone is about to see them, not the forty at once.
     last = page.locator("#results li").last
@@ -663,13 +668,13 @@ def check_own_agent(context, base, lang):
     expect(last.locator(".who")).to_have_text("Antigravity")
     picker.get_by_role("button", name=by_chance).click()
     assert "agent=" not in page.url, page.url
-    open_link(page, home + "&example=tdd#ejemplos")
+    arrive("&example=tdd#ejemplos")
     expect(chosen).to_have_text(by_chance)
     # No visit has to start like the last one.
     first = set()
     for luck in (0, .5, .9):
         page.add_init_script(f"Math.random = () => {luck};")
-        open_link(page, home + "&example=tdd#ejemplos")
+        arrive("&example=tdd#ejemplos")
         first.add(page.locator("#stage .who").inner_text())
     assert len(first) == 3, first
     page.close()
@@ -773,6 +778,15 @@ def check_drawing(page, quiet):
 def check_goals(page, quiet):
     """The toy of a goal turns around once when the pointer arrives, and ends as it was."""
     toy = """() => document.querySelector('#goals button:nth-child(5) canvas').getContext('2d').getImageData(0, 0, 128, 128).data.reduce((a, v, i) => (a * 31 + v * i) % 1000003, 7)"""
+    # A toy comes out the same however much the canvas they all share has grown.
+    assert page.evaluate("""() => {
+      const shots = [0, 300].map(more => {
+        workshop.canvas.height += more;
+        workshop.pictures.delete('gear');
+        return workshop.picture('gear').getContext('2d').getImageData(0, 0, 128, 128).data.join();
+      });
+      return shots[0] === shots[1];
+    }""")
     page.locator("#goals").scroll_into_view_if_needed()
     page.mouse.move(2, 2)
     still = page.evaluate(toy)

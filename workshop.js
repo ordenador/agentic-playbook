@@ -654,11 +654,12 @@ class Workshop {
       gl.uniform1i(at.crowd, Math.min(28, blobs.length));
       gl.uniform1f(at.night, night);
     }
-    // The stage sits at the top of the canvas and the table right below it.
-    const views = [[canvas.height - height, height, plain]];
+    // The table sits at the bottom of the canvas and the stage right above it. The grain of the shadows is counted from
+    // there, so a drawing comes out the same however much the canvas has grown.
+    const views = [[low, height, plain]];
     if (floor) {
       gl.uniform4fv(solid.at.middle, table.middle);
-      views.push([canvas.height - height - low, low, [table]]);
+      views.push([0, low, [table]]);
     }
     for (const [y, tall, things] of views) {
       gl.viewport(0, y, width, height);
@@ -678,7 +679,7 @@ class Workshop {
       gl.disable(gl.BLEND);
     }
     gl.disable(gl.SCISSOR_TEST);
-    for (const [context, y, tall] of [[cast, 0, height], [floor, height, low]]) {
+    for (const [context, y, tall] of [[cast, canvas.height - low - height, height], [floor, canvas.height - low, low]]) {
       context?.clearRect(0, 0, width, tall);
       context?.drawImage(canvas, 0, y, width, tall, 0, 0, width, tall);
     }
