@@ -19,14 +19,14 @@ SAID = """({lastChild: line}) => line.textContent.length - line.querySelectorAll
 
 # Watch a scene without waiting for it: the clock advances by hand.
 # Returns the texts that leave before anyone can read them, the cards that stretch in plain sight,
-# the helpers that walk in place, without their name or half off the stage, the hands that press beside their target, whatever moves without a sound
-# and the bubbles that are not written while they are heard.
+# the helpers that walk in place, without their name or half off the stage, the hands that press beside their target, whatever moves without a sound,
+# the bubbles that are not written while they are heard and the agents that nobody hears.
 WATCH = """async stage => {
   const letters = """ + SAID + """;
   const {player} = document.querySelector(stage), frame = player.stage.getBoundingClientRect();
   const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), talks = new Map(), rings = new Set(), faults = new Set();
   // Start the step again, to hear it from its first moment.
-  const first = player.step, loud = new Set(), cues = [];
+  const first = player.step, loud = new Set(), voices = new Set(), cues = [];
   player.play(first);
   player.scene.hear = (name, what) => cues.push({name, ...what});
   const middle = el => {
@@ -56,10 +56,11 @@ WATCH = """async stage => {
     }
     const boxes = [...player.stage.querySelectorAll('input')], pressed = boxes.filter(box => box.checked !== (marks.get(box) ?? box.checked));
     for (const box of boxes) marks.set(box, box.checked);
-    for (const {name, x} of cues) {
+    for (const {name, x, voice} of cues) {
       if (!(name in CUES)) faults.add('sonido desconocido: ' + name);
       if (!(x > -15 && x < 115)) faults.add('suena fuera de la mesa: ' + name + ' en ' + x);
       loud.add(player.step);
+      if (['say', 'hop', 'oops'].includes(name)) voices.add(voice);
     }
     if (pressed.length && !cues.some(({name}) => name === 'check')) faults.add('marca sin sonar');
     // A ring marks every press. The hand of whoever presses is there, and so is the box that changes.
@@ -99,6 +100,7 @@ WATCH = """async stage => {
   }
   player.paint();
   for (let i = first; i < player.scene.beats.length; i++) if (!loud.has(i)) faults.add('paso en silencio: ' + (i + 1));
+  for (const {looks} of player.scene.agents) if (!looks.voice || !voices.has(looks.voice)) faults.add('no se oye su voz: ' + looks.name);
   return [...faults];
 }"""
 
@@ -259,15 +261,26 @@ TALK = """async slug => {
   return talks.map(({bubble, ...talk}) => talk);
 }"""
 
-# Say one long "a" into a recorder, or play any other sound. Returns how high it is, in hertz, and how loud.
-VOICE = """async ([name, what]) => {
+# Say one long "a" into a recorder, as an agent if it has one, or play any other sound. Returns how high it is, in hertz, and how loud.
+VOICE = """async ([name, {agent, ...what}]) => {
   const rate = 44100, tape = new OfflineAudioContext(1, rate / 2, rate), group = new Band(tape);
-  group.play(name, {x: 50, mouth: 'a', from: 0, to: 0, ms: 300, ...what}, .02);
+  group.play(name, {x: 50, mouth: 'a', from: 0, to: 0, ms: 300, voice: AGENTS[agent]?.voice, ...what}, .02);
   const wave = (await tape.startRendering()).getChannelData(0), steady = wave.slice(.12 * rate, .24 * rate), most = rate / 80, least = Math.round(rate / 700);
   // It repeats itself after one turn. After two it also looks the same, so the first one counts.
   const alike = Array.from({length: Math.floor(most)}, (_, far) => steady.slice(0, -most).reduce((sum, v, n) => sum + v * steady[n + far], 0));
   const top = Math.max(...alike.slice(least)), lag = alike.findIndex((v, far) => far >= least && v > .9 * top && v >= alike[far + 1]);
   return {pitch: rate / lag, loud: Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / rate)};
+}"""
+
+# Say a whole line into a recorder. Returns how loud each syllable is while it lasts.
+LINE = """async ([text, {agent, ...who}]) => {
+  const {beats, ms} = speech(text), rate = 44100, tape = new OfflineAudioContext(1, Math.ceil(rate * (ms / 1000 + 1)), rate), group = new Band(tape);
+  for (const beat of beats) group.play('say', {x: 50, voice: AGENTS[agent]?.voice, ...who, ...beat}, beat.at / 1000);
+  const wave = (await tape.startRendering()).getChannelData(0);
+  return beats.map(({at, ms}) => {
+    const said = wave.slice(at / 1000 * rate, (at + ms) / 1000 * rate);
+    return Math.sqrt(said.reduce((sum, v) => sum + v * v, 0) / said.length);
+  });
 }"""
 
 # The same page on a computer without a graphics card.
@@ -1261,8 +1274,16 @@ def check_voice(page, lang, live):
     assert 120 < amber["pitch"] * 1.15 < you["pitch"] < green["pitch"] / 1.15 < 400, (amber, you, green)
     # Talk stays below the work, and nobody whispers.
     hammer = page.evaluate(VOICE, ["hammer", {"who": "green", "deep": 1}])
-    for voice in (amber, you, green, robot):
+    codex, claude, antigravity = [page.evaluate(VOICE, ["say", {"who": "green", "agent": agent}]) for agent in ("codex", "claude", "antigravity")]
+    for voice in (amber, you, green, robot, codex, claude, antigravity):
         assert .2 * hammer["loud"] < voice["loud"] < hammer["loud"], (voice, hammer)
+    # A line is heard from its first syllable to the last.
+    for who in ({"who": "you"}, {"who": "robot"}, *({"who": "green", "agent": agent} for agent in ("codex", "claude", "antigravity"))):
+        said = page.evaluate(LINE, [talks[1]["text"], who])
+        assert len(said) > 5 and min(said) > .2 * max(said), (who, said)
+    # Each agent has a voice of its own. From the lowest to the highest there are at least four notes between one and the next, and the reader is among them.
+    ladder = [codex, you, claude, antigravity]
+    assert all(high["pitch"] > 1.26 * low["pitch"] for low, high in zip(ladder, ladder[1:])), ladder
 
 
 def check_hands_on(page, lang):

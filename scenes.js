@@ -738,7 +738,7 @@ const scenes = {
     const green = s.agent('green', {x: 51, y: 72, h: 21});
     const amber = s.agent('amber', {x: 85, y: 70, h: 21, look: 'left'});
     const bug = s.prop('bug', {x: 68.5, y: 71, w: 13});
-    const doubt = s.note(t('Se ve lenta', 'It looks slow'), {title: t('Sin prueba', 'No proof'), x: 72, y: 7, w: 25});
+    const doubt = s.bubble(t('Se ve lenta', 'It looks slow'), {by: amber, who: t('Sin prueba', 'No proof'), x: 72, y: 7, w: 25, tail: 'right'});
     const proof = s.note(t('Dos toques seguidos y dice 1', 'Two quick taps and it says 1'), {title: t('3 de 3 veces', '3 out of 3 times'), x: 72, y: 13, w: 25});
     return [
       async () => {
@@ -750,7 +750,7 @@ const scenes = {
       },
       async () => {
         amber.pose('talk');
-        await doubt.show('right');
+        await doubt.show();
         await red.press(list.spot(0), () => list.check(0));
         await red.press(list.spot(0), () => list.check(0, false, {value: 1, tone: 'bad'}));
         await bug.show('rise');
@@ -766,6 +766,7 @@ const scenes = {
         amber.pose('shrug');
         await doubt.hide('drop');
         green.pose('point');
+        await red.hop(2);
       }
     ];
   },
@@ -1358,7 +1359,7 @@ const scenes = {
     const chips = items.map(([text], i) => s.chip(text, {x: loose[i][0], y: loose[i][1]}));
     const done = s.note(items.slice(0, 3).map(([text]) => line('✓', text)), {title: t('Listo', 'Done'), kind: 'rows', x: 5, y: 6, w: 38});
     const left = s.note(items.slice(3).map(([text]) => line(text)), {title: t('Falta', 'To do'), kind: 'rows', x: 50, y: 6, w: 45});
-    const choice = s.note(t('¿Se guarda en el teléfono o en tu cuenta?', 'Save it on the phone or in your account?'), {title: t('Tú decides', 'Your call'), x: 50, y: 31, w: 45});
+    const choice = s.bubble(t('¿Se guarda en el teléfono o en tu cuenta?', 'Save it on the phone or in your account?'), {by: green, who: t('Tú decides', 'Your call'), x: 50, y: 31, w: 45});
     return [
       async () => {
         await amber.walk(19);
@@ -1379,9 +1380,8 @@ const scenes = {
       },
       async () => {
         await green.walk(37);
-        green.face('right').pose('point');
-        await choice.show('right');
-        choice.mark('hot');
+        green.face('right').pose('talk');
+        await choice.show();
         amber.pose('think');
       }
     ];
@@ -1423,7 +1423,7 @@ const scenes = {
   'technical-writing': s => {
     const list = s.list({x: 57, y: 13});
     const amber = s.person({x: 44, y: 68, name: t('Alguien nuevo', 'Someone new')});
-    const green = s.agent('green', {x: 14, y: 65});
+    const green = s.agent('green', {x: 16, y: 65});
     const doubt = s.bubble(t('¿Qué hago con esto?', 'What do I do with this?'), {by: amber, x: 14, y: 22, w: 37, tail: 'right'});
     const guide = s.note([t('Busca el producto.', 'Find the item.'), t('Toca su nombre.', 'Tap its name.'), t('Tócalo de nuevo si te equivocas.', 'Tap again if you slip.')].map((text, i) => line(element('b', String(i + 1)), text)), {title: t('Guía', 'Guide'), kind: 'rows guide', x: 4, y: 5, w: 47});
     const point = n => guide.node.querySelectorAll('.line').forEach((row, i) => row.toggleAttribute('data-tone', i === n) || i === n && row.setAttribute('data-tone', 'ok'));
@@ -1453,8 +1453,8 @@ const scenes = {
         await amber.press(list.spot(0), () => list.check(0));
         await s.wait(300);
         point(-1);
-        await amber.walk(39);
-        await amber.cheer(2);
+        await amber.walk(41);
+        await Promise.all([amber.cheer(2), green.cheer(2)]);
       }
     ];
   },

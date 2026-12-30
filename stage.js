@@ -336,7 +336,7 @@ class Helper extends Wooden {
     const node = element('div', undefined, 'helper ' + tone), looks = AGENTS[tool];
     node.style.setProperty('--h', h);
     super(scene, node, {hidden: false, ...place});
-    Object.assign(this, {h, looks, who: tone, up: 0});
+    Object.assign(this, {h, looks, who: tone, voice: looks?.voice, up: 0});
     this.offset = scene.helpers.push(this) * 730;
     if (workshop) this.puppet = new Puppet(scene.helpers.length, looks);
     else {
@@ -360,7 +360,7 @@ class Helper extends Wooden {
     this.skin?.style.setProperty('--r', Math.floor(i / 4));
   }
   cue(name, what) {
-    super.cue(name, {who: this.who, ...what});
+    super.cue(name, {who: this.who, voice: this.voice, ...what});
   }
   pose(name) {
     if (name === 'oops' && this.mood !== name) this.cue('oops');
@@ -710,7 +710,12 @@ class Scene {
     return actor;
   }
   // The people in a story are made of wood, so nobody takes them for agents.
-  person({name = t('Tú', 'You'), ...place}) { return this.sign(this.helper('amber', place), name); }
+  person({name, ...place}) {
+    const person = this.sign(this.helper('amber', place), name || t('Tú', 'You'));
+    // You always sound the same, on stage or not.
+    if (!name) person.voice = VOICES.you;
+    return person;
+  }
   // An agent looks like the tool that plays it.
   agent(tone, place) {
     const agent = this.helper(tone, {tool: playedBy(this.turn + this.agents.length), ...place}), {looks} = agent;
