@@ -83,7 +83,7 @@ for path in sorted(root.rglob("*")):
     if not path.is_file():
         continue
     rel = path.relative_to(root)
-    if ".git" in rel.parts:
+    if {".git", "__pycache__"}.intersection(rel.parts):
         continue
     if path.suffix.lower() == ".jsonl":
         hits.append(f"{rel}: keep individual benchmark runs outside the repository")

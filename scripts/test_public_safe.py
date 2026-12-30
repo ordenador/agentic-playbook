@@ -46,6 +46,9 @@ class PublicSafety(unittest.TestCase):
             git("commit", "-m", "fixture")
             sample.write_text("clean")
             git("commit", "-am", "clean")
+            cache = root / "scripts/__pycache__"
+            cache.mkdir()
+            (cache / "test.pyc").write_text("\n".join(secrets))
             self.assertEqual(scan().returncode, 0)
             history = scan("--history")
             self.assertEqual(history.returncode, 1)
