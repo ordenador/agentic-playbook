@@ -181,6 +181,7 @@ class Actor {
     // Out of sight, but back in place in case it returns.
     Object.assign(this, {x, y, s}).draw();
   }
+  // It swings three times and rattles at both ends of each.
   shake(ms = 420) {
     const {x} = this;
     let beat = 0;
@@ -188,7 +189,7 @@ class Actor {
     return this.scene.tween(ms, p => {
       this.x = x + Math.sin(p * Math.PI * 6) * (1 - p) * 1.4;
       this.draw();
-      if (p * ms / 70 > beat) this.cue('rattle', {what: this.name, force: 1 - p, beat: beat++ % 2});
+      if (p * 6 > beat) this.cue('rattle', {what: this.name, force: 1 - p, beat: beat++ % 2});
     }, curves.line);
   }
   pulse(by = 1.14, ms = 360) {
@@ -329,6 +330,8 @@ class Toy extends Wooden {
   }
 }
 
+// How long a jump of joy lasts.
+const HOP = 300;
 // A helper: a wooden one, or an agent that looks like its tool. The puppet does the moving; without a workshop its
 // poses come from one sheet of pictures.
 class Helper extends Wooden {
@@ -433,34 +436,32 @@ class Helper extends Wooden {
   }
   async hop(times = 1, height = 3.4) {
     let done = 0;
-    await this.scene.tween(times * 300, p => {
+    await this.scene.tween(times * HOP, p => {
       const n = Math.floor(p * times);
       this.lift(n > done ? 0 : Math.abs(Math.sin(p * times * Math.PI)) * height);
       if (n > done) this.cue('hop', {n: done = n});
     }, curves.line);
   }
-  async work(ms = 900) {
+  // Those who work at the same time take turns with the hammer: each one starts some part of a beat later.
+  async work(ms = 900, late = 0) {
     const {puppet, scene} = this, hits = Math.max(1, Math.round(ms / 420));
+    if (late) await scene.wait(late * ms / hits);
     this.mood = 'build';
     if (puppet) Object.assign(puppet, {mood: 'build', peg: 1, next: 1, blow: 0});
     let done = 0;
     await scene.tween(ms, p => {
-      if (!puppet) {
-        const n = Math.floor(p * ms / 170);
-        if (n % 2 && n > done) this.cue('hammer', {deep: (done = n) * 170 / ms});
-        return this.frame(n % 2 ? 'build-b' : 'build-a');
-      }
       const u = p * hits % 1, hit = Math.floor(p * hits + .4);
+      this.frame(u < .6 ? 'build-a' : 'build-b');
       // Up slowly, down fast, and a short rest on the peg.
-      puppet.blow = u < .45 ? 1 - curves.both(u / .45) : u < .6 ? ((u - .45) / .15) ** 2 : 1;
-      if (u >= .45) puppet.next = 1 - Math.ceil(p * hits) / hits;
-      if (hit > done) {
-        done = hit;
-        puppet.peg = puppet.next;
-        puppet.land(1.1);
-        this.cue('hammer', {deep: hit / hits});
-        scene.burst(puppet.anvil, 4, ['maple', 'honey'], .9);
-      }
+      if (puppet) puppet.blow = u < .45 ? 1 - curves.both(u / .45) : u < .6 ? ((u - .45) / .15) ** 2 : 1;
+      if (puppet && u >= .45) puppet.next = 1 - Math.ceil(p * hits) / hits;
+      if (hit <= done) return;
+      done = hit;
+      this.cue('hammer', {deep: hit / hits});
+      if (!puppet) return;
+      puppet.peg = puppet.next;
+      puppet.land(1.1);
+      scene.burst(puppet.anvil, 4, ['maple', 'honey'], .9);
     }, curves.line);
     this.pose('idle');
   }
@@ -725,6 +726,14 @@ class Scene {
     const twins = this.agents.filter(one => one.looks === looks);
     if (twins.length > 1) twins.forEach((one, i) => { one.name.node.textContent = `${looks.name} ${i + 1}`; });
     return agent;
+  }
+  // Several celebrate one jump after the other, from the lowest voice to the highest, and everyone is heard.
+  celebrate(helpers, times = 2) {
+    const up = [...helpers].sort((a, b) => VOICES[a.who].chord[0] - VOICES[b.who].chord[0]);
+    return Promise.all(up.map(async (helper, i) => {
+      if (i) await this.wait(HOP * i / helpers.length);
+      await helper.cheer(times);
+    }));
   }
   list(place) { return new List(this, place); }
   prop(name, place) { return new Toy(this, name, place); }

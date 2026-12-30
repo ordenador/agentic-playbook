@@ -125,6 +125,9 @@ function twirl(button, name) {
   requestAnimationFrame(step);
 }
 
+// Several stages can be in sight, but only one is heard: the first to start, until it ends or the reader goes to another.
+let floor;
+
 // Plays one scene on a stage. The reader can pause it, or jump to the finished picture of any step.
 // With a button, the scene can be controlled and heard. With hands, what is on stage can be used once the story ends.
 class Player {
@@ -138,6 +141,7 @@ class Player {
       const box = event.target.closest('.layer :is(button, input)')?.getBoundingClientRect(), {left, width} = stage.getBoundingClientRect();
       if (box) hear('tap', {x: (box.left + box.width / 2 - left) / width * 100});
     });
+    stage.addEventListener('click', () => this.call(), true);
     backstage.observe(stage);
     audience.observe(stage);
     this.dress();
@@ -191,7 +195,7 @@ class Player {
     const layer = element('div', undefined, 'layer');
     const scene = this.scene = new Scene(layer, scenes[this.slug], Object.keys(scenes).indexOf(this.slug));
     this.late = false;
-    if (this.heard) scene.hear = hear;
+    if (this.heard) scene.hear = (name, what) => this.hear(name, what);
     layer.inert = true;
     this.stage.dataset.scene = this.slug;
     this.stage.dataset.goal = goalOf(this.slug)?.id || 'plan';
@@ -203,8 +207,21 @@ class Player {
     }
     return scene;
   }
+  // The reader goes to this one.
+  call() {
+    floor = this;
+  }
+  get telling() {
+    return this.visible && this.state === 'playing';
+  }
+  // Once a story is over, only the reader makes something sound there. That is always heard.
+  hear(name, what) {
+    if (!floor?.telling) this.call();
+    if (this.state !== 'playing' || floor === this) hear(name, what);
+  }
   // The table can arrive turning, from one side or the other.
   load(slug, {play = !calm.matches, swing = 0} = {}) {
+    this.call();
     this.slug = slug;
     if (play && this.view) this.view.yaw = swing;
     if (play && swing) hear('slide', {x: 50 + 2 * swing, to: 50 - swing, far: 26, ms: 700});
@@ -238,6 +255,7 @@ class Player {
     this.stir();
   }
   toggle() {
+    this.call();
     if (this.stage.querySelector('.invitation')) return this.play();
     if (this.state === 'playing') {
       this.set('paused');
@@ -376,16 +394,23 @@ class Player {
 }
 
 // Two stories of the same request, side by side and on time. The one with the button leads, and lasts as long as the other.
+// It is also the first to be heard. The other one is heard while the leader is quiet.
 class Pair extends Player {
   constructor(stage, slug, options, other) {
     super(stage, slug, options);
     this.other = other;
+    other.call = () => this.call();
+    other.hear = (name, what) => { if (other.state !== 'playing' || this.scene.time - this.spoke > 250) super.hear(name, what); };
     // On a phone this stage is under the other one. Both wait until it can be seen.
     audience.unobserve(other.stage);
   }
   look(visible) {
     this.other.look(visible);
     super.look(visible);
+  }
+  hear(name, what) {
+    this.spoke = this.scene.time;
+    super.hear(name, what);
   }
   show(step) {
     this.other.show(step);
@@ -561,7 +586,7 @@ function setupExplorer() {
     const touch = new Promise(resolve => document.addEventListener('click', resolve, {once: true}));
     Promise.race([touch, band.context.resume().catch(() => touch)]).then(() => {
       if (guest === player) hear('mark', {x: 50, tone: 'ok'});
-      if (button.isConnected) guest.load(slug);
+      if (button.isConnected) calm.matches ? guest.show() : guest.play();
     });
   }
 
@@ -584,7 +609,11 @@ function setupExplorer() {
       const item = element('li');
       const step = element('button', caption);
       step.type = 'button';
-      step.addEventListener('click', () => calm.matches ? player.show(i) : player.play(i));
+      step.addEventListener('click', () => {
+        player.call();
+        if (calm.matches) player.show(i);
+        else player.play(i);
+      });
       item.append(step);
       return item;
     }));

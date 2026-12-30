@@ -26,7 +26,7 @@ WATCH = """async stage => {
   const {player} = document.querySelector(stage), frame = player.stage.getBoundingClientRect();
   const shown = new Map(), widths = new Map(), places = new Map(), marks = new Map(), talks = new Map(), rings = new Set(), faults = new Set();
   // Start the step again, to hear it from its first moment.
-  const first = player.step, loud = new Set(), voices = new Set(), cues = [];
+  const first = player.step, loud = new Set(), voices = new Set(), turns = new Map(), cues = [];
   player.play(first);
   player.scene.hear = (name, what) => cues.push({name, ...what});
   const middle = el => {
@@ -61,6 +61,10 @@ WATCH = """async stage => {
       if (!(x > -15 && x < 115)) faults.add('suena fuera de la mesa: ' + name + ' en ' + x);
       loud.add(player.step);
       if (['say', 'hop', 'oops'].includes(name)) voices.add(voice);
+      // Several can do the same at once, but never in the same instant: nobody could tell them apart.
+      const {time} = player.scene, apart = {hammer: 90, hop: 90, verdict: 300}[name];
+      if (time - turns.get(name) < apart) faults.add('suenan uno encima del otro: ' + name);
+      turns.set(name, time);
     }
     if (pressed.length && !cues.some(({name}) => name === 'check')) faults.add('marca sin sonar');
     // A ring marks every press. The hand of whoever presses is there, and so is the box that changes.
@@ -259,6 +263,42 @@ TALK = """async slug => {
     if (scene.time > talk.last + 400) talk.after ??= scene.helpers.map(({puppet}) => puppet && {jaw: puppet.now.jaw, smile: puppet.now.smile});
   }
   return talks.map(({bubble, ...talk}) => talk);
+}"""
+
+# Three helpers make the same sound at once, and then three things are finished in a row.
+# Returns how many times something is struck, and the notes that end each of the three.
+CROWD = """names => {
+  const tape = new OfflineAudioContext(1, 44100, 44100), struck = {}, lasts = [];
+  for (const name of names) {
+    const group = new Band(tape), hits = [];
+    group.hit = material => hits.push(material);
+    for (const who of ['amber', 'green', 'red']) group.play(name, {x: 50, who, n: 1, deep: 1, foot: 0}, .1);
+    struck[name] = hits.length;
+  }
+  const group = new Band(tape);
+  let notes;
+  group.note = n => notes.push(n);
+  for (const at of [.1, .6, 1.1, 4]) {
+    notes = [];
+    group.play('verdict', {x: 50, ok: true}, at);
+    lasts.push(Math.max(...notes));
+  }
+  return [struck, lasts];
+}"""
+
+# Shake a toy for a while. Returns how many times it rattles.
+SHAKE = """async ms => {
+  await player.show();
+  const {scene} = player, toy = scene.prop('watch', {x: 50, y: 60, hidden: false});
+  let rattles = 0;
+  Object.assign(scene, {instant: false, hear(name) { rattles += name === 'rattle'; }});
+  toy.shake(ms);
+  for (let t = 0; t < ms + 100; t += 20) {
+    scene.tick(20);
+    for (let i = 0; i < 12; i++) await null;
+  }
+  player.show();
+  return rattles;
 }"""
 
 # Say one long "a" into a recorder, as an agent if it has one, or play any other sound. Returns how high it is, in hertz, and how loud.
@@ -1114,6 +1154,12 @@ def check_sound(page, lang, quiet):
     button.click()
     button.click()
     assert page.evaluate("opened") == 1
+    # A noise that several make at once is heard as one. Notes come one after the other, like a strum, and each thing that is finished ends higher than the one before.
+    struck, lasts = page.evaluate(CROWD, ["hammer", "step", "hop"])
+    assert struck == {"hammer": 2, "step": 2, "hop": 3}, struck
+    assert lasts[0] < lasts[1] < lasts[2] and lasts[3] == lasts[0], lasts
+    # What shakes rattles as it swings, for as long as it lasts.
+    assert page.evaluate(SHAKE, 420) == page.evaluate(SHAKE, 2600) == 6
     # The busiest stories stay clear of the ceiling, and none is lost in the background.
     for slug in ("pstack-swarm", "sharpen", "in-your-own-words"):
         level = page.evaluate(TAPE, slug)
@@ -1461,6 +1507,37 @@ RACE = """async () => {
 }"""
 
 
+# The comparison is in sight, and so is the table with the cases if it is asked for. Both start at once. Later the reader goes to the cases.
+# Returns what is heard: who makes it, what and when.
+FLOOR = """async after => {
+  const stages = {uno: pair.other, varios: pair, duo}, heard = [], real = hear;
+  let who, time = 0;
+  hear = name => heard.push([who, name, time]);
+  await player.show();
+  const seen = Object.values(stages).map(stage => [stage, stage.visible]);
+  for (const [stage] of seen) {
+    if (stage.state === 'playing') await stage.show();
+    Object.assign(stage, {visible: true, wake() {}});
+  }
+  pair.play();
+  if (after) duo.play();
+  for (; time < 15000; time += 20) {
+    if (after && time === after) duo.toggle(), duo.toggle();
+    for (const [name, stage] of Object.entries(stages)) {
+      who = name;
+      if (stage.state === 'playing') stage.scene.tick(20);
+      for (let i = 0; i < 12; i++) await null;
+    }
+  }
+  hear = real;
+  for (const [stage, visible] of seen) {
+    stage.visible = visible;
+    delete stage.wake;
+  }
+  return heard;
+}"""
+
+
 def check_pair(page, lang, quiet):
     """One agent or several. The same request plays on two stages at once, and only its last sentence changes."""
     ways, starts = page.locator(".versus > *"), []
@@ -1495,6 +1572,18 @@ def check_pair(page, lang, quiet):
     race = page.evaluate(RACE)
     assert race["helpers"] == [1, 3] and abs(race["ends"][0] - race["ends"][1]) < 100, race
     assert race["ready"][1] < race["ready"][0] / 2, race
+    # The team is heard first. Whoever works alone is heard while the team is quiet, and nobody misses its last two things.
+    heard = page.evaluate(FLOOR, 0)
+    team = [at for who, _, at in heard if who == "varios"]
+    alone = [(name, at) for who, name, at in heard if who == "uno"]
+    assert [who for who, name, _ in heard if name == "verdict"] == ["varios"] * 3 + ["uno"] * 2, heard
+    assert not [(name, at) for name, at in alone if any(0 < at - other < 200 for other in team)], heard
+    # Only one table is heard at a time: the first to start, until the reader goes to another. When that one ends, the first comes back.
+    heard = page.evaluate(FLOOR, 4000)
+    assert {who for who, _, at in heard if at < 4000} <= {"uno", "varios"}, heard
+    ends = max(at for who, _, at in heard if who == "duo")
+    assert {who for who, _, at in heard if 4000 < at < ends} == {"duo"}, heard
+    assert {who for who, _, at in heard if at > ends} == {"uno", "varios"}, heard
 
     # On a phone the two stages fit on the screen together, and nothing moves until the second one is in sight.
     span = page.evaluate("document.querySelector('#varios').parentNode.getBoundingClientRect().bottom - document.querySelector('#uno').parentNode.getBoundingClientRect().top")

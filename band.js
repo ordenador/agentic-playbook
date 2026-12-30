@@ -30,6 +30,7 @@ const REED = {wave: 'sawtooth', low: 0, deep: 1, breath: .5, bright: .6, tail: 2
 const MOUTH = {a: [940, 1540, 3050], e: [550, 2300, 3250], i: [350, 2850, 3700], o: [580, 1050, 3050], u: [390, 880, 2950]};
 // The fewer items left on the list, the higher the note.
 const LEFT = [5, 3, 2, 0, -2];
+const STRUMMED = new Set(['hop', 'say', 'pop', 'mark', 'check', 'arrive']);
 const side = x => clamp((x - 50) / 55, -.85, .85);
 
 // How everything that happens on stage sounds. Places go from 0 to 100, like on the board.
@@ -116,8 +117,10 @@ const CUES = {
     if (tone === 'bad') CUES.wrong(band, {x});
     else band.hit('brass', {x, pitch: tune(band.climb('mark', 0, 4)), force: tone === 'ok' ? .22 : .1});
   },
+  // Four notes of the same chord. When several things are finished in a row, each one starts a step higher.
   verdict(band, {x, ok}) {
-    (ok ? [0, 2, 3, 5] : [-3, -5]).forEach((n, i) => band.note(n, {x, force: ok ? .32 : .22, at: (ok ? .075 : .17) * i}));
+    const step = ok && band.climb('verdict', 0, 2);
+    (ok ? [0, 2, 3, 5, 7, 8].slice(step, step + 4) : [-3, -5]).forEach((n, i) => band.note(n, {x, force: ok ? .32 : .22, at: (ok ? .075 : .17) * i}));
     if (ok) band.hit('brass', {x, force: .2, at: .3});
   },
   oops(band, {x, who, voice = VOICES[who]}) {
@@ -144,10 +147,10 @@ class Band {
     this.noise = this.fill(1, 1.5, () => 2 * Math.random() - 1);
     this.struck = Object.fromEntries(Object.entries(MATERIALS).map(([name, material]) => [name, this.strike(material)]));
   }
-  // What happens at once is heard one thing right after the other, like a strum. A crowd sounds like a few.
+  // Notes that come at once are heard one right after the other, like a strum. Any other sound that several make at once is heard as one.
   play(name, what = {}, now = this.context.currentTime) {
     const next = Math.max(now, (this.last.get(name) ?? -1) + .035);
-    if (next > now + .15) return;
+    if (next > now + (STRUMMED.has(name) ? .15 : 0)) return;
     this.last.set(name, next);
     this.now = next;
     CUES[name](this, what);

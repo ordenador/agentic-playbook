@@ -20,8 +20,9 @@ function threeThings(s) {
       await s.wait(200 * i);
       await Promise.all([card.pulse(), card.to({o: .5})]);
     })),
-    async make(i, helper, x, way = 'right') {
+    async make(i, helper, x, {way = 'right', late = 0} = {}) {
       const turn = s.wait(TURN);
+      if (late) await s.wait(late);
       await helper.walk(x);
       await helper.face(way).work(1500);
       await Promise.all([turn, cards[i].to({o: 1}), cards[i].mark('ok').pulse(), s.verdict(true, {x: 30 + 30 * i, y: 27, w: 9})]);
@@ -359,8 +360,9 @@ const scenes = {
       },
       async () => {
         stored.mark('bad');
+        await s.verdict(false, {x: 44, y: 13});
         counted.mark('ok');
-        await Promise.all([s.verdict(false, {x: 44, y: 13}), s.verdict(true, {x: 92, y: 13})]);
+        await s.verdict(true, {x: 92, y: 13});
         green.pose('talk');
         await lesson.show();
         await amber.cheer(2);
@@ -456,7 +458,7 @@ const scenes = {
         await sign.shake();
         await purpose.show();
         purpose.mark('ok');
-        await Promise.all([amber.cheer(2), green.cheer(2)]);
+        await s.celebrate([amber, green]);
       }
     ];
   },
@@ -516,7 +518,7 @@ const scenes = {
         green.face('right').pose('idle');
         await Promise.all([ask.hide('rise'), ...names.map(name => name.hide('rise'))]);
         await clock.show();
-        await Promise.all([red.work(1900), amber.work(1900), app.show('rise', 1700), guide.show('rise', 1700), clock.shake(1900)]);
+        await Promise.all([red.work(1900), amber.work(1900, .5), app.show('rise', 1700), guide.show('rise', 1700), clock.shake(1900)]);
       },
       async () => {
         await clock.hide();
@@ -531,7 +533,7 @@ const scenes = {
       async () => {
         await Promise.all([app.to({x: 34, o: 0}), guide.to({x: 34, o: 0}), ...s.seals.map(seal => seal.hide())]);
         await report.show();
-        await Promise.all([red.cheer(2), amber.cheer(2), green.cheer(2)]);
+        await s.celebrate([red, green, amber]);
       }
     ];
   },
@@ -1400,7 +1402,7 @@ const scenes = {
     const best = s.note([line(icon('bread'), element('s', t('Pan', 'Bread'))), milk(), line(t('Faltan', 'Left'), element('em', '2'))], {title: t('B más el contador de C', 'B plus C’s counter'), kind: 'rows pairs', x: 29, y: 5, w: 42});
     return [
       async () => {
-        await Promise.all(helpers.map((helper, i) => Promise.all([helper.work(1300), cards[i].show('drop', 1200)])));
+        await Promise.all(helpers.map((helper, i) => Promise.all([helper.work(1300, i / 3), cards[i].show('drop', 1200)])));
       },
       async () => {
         for (const helper of helpers) helper.pose('point');
@@ -1415,7 +1417,7 @@ const scenes = {
         await Promise.all([cards[1].to({y: 5, o: 0}, 420), cards[2].to({x: 40, y: 5, o: 0}, 420)]);
         await best.show();
         best.mark('ok');
-        await Promise.all(helpers.map(helper => helper.cheer(2)));
+        await s.celebrate(helpers);
       }
     ];
   },
@@ -1454,7 +1456,7 @@ const scenes = {
         await s.wait(300);
         point(-1);
         await amber.walk(41);
-        await Promise.all([amber.cheer(2), green.cheer(2)]);
+        await s.celebrate([amber, green]);
       }
     ];
   },
@@ -1510,16 +1512,17 @@ const scenes = {
 
   varios: s => {
     const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.agent(tone, {x: 22 + 28 * i, y: 67}));
-    const cheer = () => Promise.all(team.map(helper => helper.cheer(2)));
     return [
       () => things.ask(),
       async () => {
-        await Promise.all(team.map((helper, i) => things.make(i, helper, [17, 46, 74][i], i < 2 ? 'right' : 'left')));
-        await cheer();
+        // The one who works alone needs three turns, and both end at the same time.
+        const rest = s.wait(3 * TURN - 200);
+        // They finish half a second apart, and their hammers never fall together.
+        await Promise.all(team.map((helper, i) => things.make(i, helper, [17, 46, 74][i], {way: i < 2 ? 'right' : 'left', late: 500 * i})));
+        await s.celebrate(team);
         for (const helper of team) helper.pose('idle');
-        // The one who works alone still has two turns to go.
-        await s.wait(2 * TURN - 600);
-        await cheer();
+        await rest;
+        await s.celebrate(team);
       }
     ];
   },
@@ -1533,7 +1536,7 @@ const scenes = {
     return [
       async () => {
         await clock.show();
-        await Promise.all([red.work(2600), amber.work(2600), app.show('rise', 2400), guide.show('rise', 2400), clock.shake(2600)]);
+        await Promise.all([red.work(2600), amber.work(2600, .5), app.show('rise', 2400), guide.show('rise', 2400), clock.shake(2600)]);
       },
       async () => {
         await clock.hide();
@@ -1542,7 +1545,7 @@ const scenes = {
         await s.verdict(true, {x: 50, y: 31, w: 16});
         await Promise.all([red.walk(36), amber.walk(64)]);
         amber.face('left');
-        await Promise.all([red.cheer(3), amber.cheer(3)]);
+        await s.celebrate([red, amber], 3);
       }
     ];
   },
@@ -1599,7 +1602,7 @@ const scenes = {
         await amber.work(1300);
         changes[1].mark('ok');
         file.mark('ok');
-        await Promise.all([red.cheer(2), amber.cheer(2)]);
+        await s.celebrate([red, amber]);
       }
     ];
   }
