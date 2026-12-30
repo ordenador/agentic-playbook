@@ -167,7 +167,7 @@ mark {
 #everyday { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 #everyday button { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 19px; background: none; color: var(--ink); font: 550 .95rem var(--font-sans); cursor: pointer; }
 #everyday button:hover { border-color: var(--sky); color: var(--sky); }
-#everyday [aria-pressed=true] { border-color: var(--sky); background: var(--sky); color: var(--bg); }
+#everyday button[aria-pressed=true] { border-color: var(--sky); background: var(--sky); color: var(--bg); }
 .pile { display: grid; }
 .pile .turn { grid-area: 1 / 1; }
 .pile .turn:not(.on) { visibility: hidden; }

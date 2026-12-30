@@ -1377,6 +1377,9 @@ def check_start(page, lang):
         if turn.evaluate("el => el.matches('button')"):
             turn.click()
             expect(turn).to_have_attribute("aria-pressed", "true")
+            # It can still be read with the pointer on it.
+            ink, paper = turn.evaluate("el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]")
+            assert turn.evaluate("el => el.matches(':hover')") and ink != paper, (turn.inner_text(), ink)
             expect(page.locator("#everyday [aria-pressed=true]")).to_have_count(1)
             expect(steps.nth(2).locator(".turn:visible")).to_have_count(1)
             said, turn = turn.inner_text(), steps.nth(2).locator(".turn:visible")
