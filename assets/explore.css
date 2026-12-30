@@ -143,8 +143,16 @@ mark {
 #start > li { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px 32px; padding-top: 32px; border-top: 1px solid var(--rule); counter-increment: step; }
 #start header { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-content: start; }
 #start header::before { content: counter(step); grid-row: 1 / 3; color: var(--accent); font: 500 2.6rem/1 var(--font-display); }
-#start header p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.4; }
-.turn { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 52px; align-items: start; }
+#start header p { margin: 0; color: var(--ink-secondary); font-size: .95rem; line-height: 1.45; }
+#start header b { font-weight: 600; white-space: nowrap; }
+#start header b span { font-weight: 400; }
+#start header i { display: inline-block; width: 24px; margin: -6px 0 -7px -1px; vertical-align: middle; }
+#start header .skin { left: -28%; width: 156%; margin-block: -2px; }
+.turn { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 52px; align-items: start; }
+::highlight(unsaid) { color: transparent; }
+.url span { white-space: nowrap; }
+/* Out of sight, except while it travels. */
+.flyer { position: absolute; z-index: 2; opacity: 0; padding: .12em .15em; border-radius: 3px; background: #f9dc9a; color: #2b2622; font-size: 1.05rem; line-height: 1.5; white-space: nowrap; transform-origin: 0 0; pointer-events: none; }
 .said, .got { position: relative; padding: 14px 18px 16px; border-radius: 14px; }
 .said { background: light-dark(#1f6361, #237272); color: #fffdf8; font-size: 1.05rem; }
 .said::after { content: ""; position: absolute; top: 99%; left: 22px; width: 20px; height: 14px; background: inherit; clip-path: polygon(0 0, 100% 0, 0 100%); }
@@ -157,12 +165,14 @@ mark {
 .got::before { content: "→"; position: absolute; right: 100%; top: 14px; width: 52px; color: var(--accent); font-size: 1.7rem; line-height: 1; text-align: center; }
 .got b { color: var(--muted); }
 .got a { font-family: var(--font-mono); }
-.got:has(> [data-toy]) { padding-right: 92px; }
-.got > [data-toy] { position: absolute; top: 14px; right: 18px; width: 56px; }
-.got ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 10px 0 14px; padding: 0; list-style: none; }
-.got li { font-size: .92rem; line-height: 1.4; }
-.got li [data-toy] { display: block; width: 72px; margin: 0 0 6px -8px; }
-.got li :is(strong, span) { display: block; }
+[data-busy] { display: grid; align-items: center; aspect-ratio: 1; }
+.got:has(> [data-busy]) { min-height: 116px; }
+.got > [data-busy] ~ p { padding-right: 116px; }
+.got > [data-busy] { position: absolute; right: 10px; bottom: 2px; width: 116px; }
+.got ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; margin: 10px 0 14px; padding: 0; list-style: none; }
+/* Picture, name and text line up across the three parts. */
+.got li { display: grid; grid-row: span 3; grid-template-rows: subgrid; font-size: .92rem; line-height: 1.4; }
+.got li [data-busy] { width: 104px; margin: -8px 0 -4px -10px; }
 .got li span { color: var(--ink-secondary); }
 #everyday { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 #everyday button { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 19px; background: none; color: var(--ink); font: 550 .95rem var(--font-sans); cursor: pointer; }
@@ -171,7 +181,8 @@ mark {
 .pile { display: grid; }
 .pile .turn { grid-area: 1 / 1; }
 .pile .turn:not(.on) { visibility: hidden; }
-.pile .turn:not(.on) mark { animation: none; }
+/* Here the marker waits until everything is said. */
+.pile mark { animation: none; }
 
 .finder { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0; }
 .finder input { flex: 1 1 320px; min-width: 0; padding: 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
@@ -248,7 +259,7 @@ mark {
 @media (hover: none) {
   .hover { display: none; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   #start > li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
@@ -292,10 +303,10 @@ mark {
   .versus .said b { display: none; }
   .versus .screen { margin: 16px 0 8px; }
   .versus > * > p { margin: 0; line-height: 1.45; }
-  .got::before { content: "↓"; inset: auto auto 100%; width: 100%; padding-bottom: 6px; }
+  .got::before { content: "↓"; inset: auto 0 100%; width: auto; padding-bottom: 6px; }
   .got ul { grid-template-columns: minmax(0, 1fr); }
-  .got li { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-content: center; }
-  .got li [data-toy] { grid-row: 1 / 3; width: 60px; margin-block: 0; }
+  .got li { grid-row: auto; grid-template: none / auto 1fr; gap: 0 10px; align-content: center; }
+  .got li [data-busy] { grid-row: 1 / 3; width: 84px; margin: -10px 0 -10px -10px; }
   .got li strong { align-self: end; }
   #results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
   #results a { font-size: .9rem; }

@@ -362,7 +362,8 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def no_sideways_scroll(page):
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # The page cuts whatever sticks out, so it never scrolls to the side. Its body still counts it.
+    assert page.evaluate("document.body.scrollWidth <= innerWidth"), page.viewport_size
 
 
 def check_explorer(page, lang):
@@ -507,16 +508,31 @@ def check_widths(page):
     for width in (320, 360, 390, 768, 900, 960, 1024, 1280):
         page.set_viewport_size({"width": width, "height": 844})
         no_sideways_scroll(page)
-        # The address in the first message breaks between its words, never inside one.
-        cut = page.locator("#start .said p").first.evaluate("""({firstChild: text}) => {
-          const range = document.createRange();
-          return [...text.data.matchAll(/[^ /-]+/g)].map(({0: word, index}) => {
-            range.setStart(text, index);
-            range.setEnd(text, index + word.length);
-            return range.getClientRects().length > 1 && word;
-          }).filter(Boolean);
-        }""")
+        # Every word of the first steps is whole and inside its card, and so are those of the address.
+        cut = page.locator("#start :is(.said, .got)").evaluate_all("""cards => cards.flatMap(card => {
+          const {left, right} = card.getBoundingClientRect(), range = document.createRange(), cut = [];
+          const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) for (const {0: word, index} of texts.currentNode.data.matchAll(/[^\\s/]+/g)) {
+            range.setStart(texts.currentNode, index);
+            range.setEnd(texts.currentNode, index + word.length);
+            const lines = [...range.getClientRects()];
+            if (lines.length > 1 || lines.some(line => line.left < left || line.right > right)) cut.push(word);
+          }
+          return cut;
+        })""")
         assert not cut, (width, cut)
+        # No agent stands on the words of its card.
+        hidden = page.locator("#start .got:has(> [data-busy])").evaluate_all("""cards => cards.flatMap(card => {
+          const agent = card.querySelector(':scope > [data-busy]').getBoundingClientRect(), room = .1 * agent.width, range = document.createRange(), hidden = [];
+          const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) {
+            range.selectNodeContents(texts.currentNode);
+            if ([...range.getClientRects()].some(({left, right, top, bottom}) => right > agent.left + room && left < agent.right - room
+              && bottom > agent.top + room && top < agent.bottom - room)) hidden.push(texts.currentNode.data);
+          }
+          return hidden;
+        })""")
+        assert not hidden, (width, hidden)
         assert page.locator(".nav-actions a").evaluate_all("links => new Set(links.map(link => link.offsetTop)).size") == 1, width
         room = page.evaluate("""() => {
           const spans = [...document.querySelectorAll('#goals button')].map(goal => {
@@ -715,7 +731,9 @@ def check_own_agent(context, base, lang):
     home = f"{base}/index.html?lang={lang}"
     picker = page.get_by_role("group", name="Tu agente" if lang == "es" else "Your agent")
     chosen, by_chance = picker.locator("[aria-pressed=true]"), "Al azar" if lang == "es" else "Random"
-    faces = lambda: page.locator("#start li li [data-agent]").evaluate_all("spots => spots.map(spot => spot.dataset.toy)")
+    # Who does everything in the first steps. It is only one agent, and one of the two that the first step names.
+    faces = lambda: page.locator("#start [data-busy]").evaluate_all("spots => [...new Set(spots.map(spot => spot.dataset.toy.split(' ')[0]))]")
+    either = (["agent-claude"], ["agent-codex"])
 
     def arrive(link):
         open_link(page, home + link)
@@ -725,11 +743,11 @@ def check_own_agent(context, base, lang):
     def plays(name, tool):
         expect(chosen).to_have_text(name)
         expect(page.locator("#stage .who")).to_have_text([name])
-        assert faces() == ["agent-" + tool] * 3, faces()
+        assert faces() in either and (tool == "antigravity" or faces() == ["agent-" + tool]), faces()
 
     arrive("&example=tdd#ejemplos")
     expect(chosen).to_have_text(by_chance)
-    assert sorted(faces()) == ["agent-antigravity", "agent-claude", "agent-codex"], faces()
+    assert faces() in either, faces()
     visits = page.evaluate("history.length")
     picker.get_by_role("button", name="Codex").click()
     plays("Codex", "codex")
@@ -1414,7 +1432,30 @@ def check_finder(page, lang, quiet):
     expect(page.locator("#stage")).to_be_in_viewport()
 
 
-def check_start(page, lang):
+# The pictures of the first steps, with each of the two agents that can be in them. Returns the ones that look wrong:
+# the agent is cut, stands still, or has a toy in front of its logo or its eyes.
+ODD = """() => ['agent-claude', 'agent-codex'].flatMap(agent => {
+  const look = mood => {
+    const print = workshop.picture(`${agent} ${mood}`), {width, height} = print;
+    return {print, width, height, dots: print.getContext('2d').getImageData(0, 0, width, height).data};
+  };
+  const face = ({dots}, i) => dots[i + 3] > 200 && (agent === 'agent-codex' ? Math.min(...dots.subarray(i, i + 3)) > 190 : Math.max(...dots.subarray(i, i + 3)) < 60);
+  const seen = [...document.querySelectorAll('#start [data-busy]')].map(({dataset}) => dataset.busy);
+  return [...new Set(seen)].flatMap(busy => {
+    const wish = busy.split(' ')[0], picture = look(busy), {width, height, dots} = picture, odd = [];
+    const solid = (x, y) => dots[4 * (y * width + x) + 3] > 40;
+    if ([...Array(width).keys()].some(n => solid(n, 0) || solid(n, height - 1) || solid(0, n) || solid(width - 1, n))) odd.push('cut');
+    if (look(wish).print.toDataURL() === look('idle').print.toDataURL()) odd.push('still');
+    const alone = look(wish === 'carry' && agent === 'agent-codex' ? 'point' : wish);
+    let all = 0, left = 0;
+    for (let i = 0; i < dots.length; i += 4) if (face(alone, i)) all++, left += face(picture, i);
+    if (all < 200 || left < .98 * all) odd.push(`covered ${left} of ${all}`);
+    return odd.map(what => `${agent} ${busy}: ${what}`);
+  });
+})"""
+
+
+def check_start(page, lang, live):
     """Three everyday messages get someone started. Next to each one is the brief it turns into."""
     page.evaluate("scrollTo(0, 0)")
     page.locator('.nav-actions a[href="#empezar"]').click()
@@ -1422,20 +1463,47 @@ def check_start(page, lang):
     steps = page.locator("#start > li")
     expect(steps).to_have_count(3)
     expect(steps.first.locator(".said p")).to_contain_text("github.com/ordenador/agentic-playbook")
-    expect(steps.nth(1).locator("mark")).to_have_text("swarm it")
-    # The agents fit in their pictures, here and on their buttons.
-    cut = page.locator("#start li li canvas, #agent canvas").evaluate_all("""pictures => pictures.filter(picture => {
+    expect(steps.nth(1).locator("mark")).to_have_text("Reparte el trabajo" if lang == "es" else "Split the work")
+    # The first step says where to paste its message, with the logo of each tool.
+    assert steps.first.locator("header [data-toy]").evaluate_all("spots => spots.map(spot => [spot.dataset.toy, spot.nextSibling.textContent.trim()])") == [
+        ["agent-claude", "Claude Code"], ["agent-codex", "Codex"]]
+    # In every picture of a step the agent is busy with something else.
+    busy = page.locator("#start [data-busy]")
+    assert busy.count() == 4 + page.locator("#everyday button").count()
+    for step in steps.all():
+        pictures = step.locator("[data-busy]").evaluate_all("spots => spots.map(({firstChild: picture}) => picture.toDataURL?.() ?? picture.style.cssText + picture.innerHTML)")
+        assert len(set(pictures)) == len(pictures), step.inner_text()
+    if live:
+        odd = page.evaluate(ODD)
+        assert not odd, odd
+    else:
+        # Without a graphics card it strikes the same pose, with its toy at hand and below its face.
+        wrong = busy.evaluate_all("""spots => spots.map(({dataset, firstChild: body}) => {
+          const [agent, wish, toy] = dataset.toy.split(' '), cell = ({style}) => ['--c', '--r'].map(at => Number(style.getPropertyValue(at)));
+          const [column, row] = cell(body), pose = POSES[4 * row + column], [prop] = body.children, frame = body.getBoundingClientRect(), box = prop?.getBoundingClientRect();
+          const expected = wish === 'carry' && agent === 'agent-codex' ? 'point' : wish;
+          const fits = !toy ? !prop : cell(prop).join() === cell(sprite(toy)).join() && box.width > .2 * frame.width
+            && box.left >= frame.left && box.right <= frame.right && box.top >= frame.top + .6 * frame.height && box.bottom <= frame.bottom + 1;
+          return pose !== expected || !fits ? [dataset.toy, pose, toy, box?.width] : undefined;
+        }).filter(Boolean)""")
+        assert not wrong, wrong
+    # The agents also fit in the small pictures, here and on their buttons.
+    cut = page.locator("#start header canvas, #agent canvas").evaluate_all("""pictures => pictures.filter(picture => {
       const {width, height} = picture, pixels = picture.getContext('2d').getImageData(0, 0, width, height).data;
       const solid = (x, y) => pixels[(y * width + x) * 4 + 3] > 40;
       return [...Array(width).keys()].some(n => solid(n, 0) || solid(n, height - 1) || solid(0, n) || solid(width - 1, n));
     }).length""")
     assert not cut, cut
-    # Each agent of the swarm gets its own part, and says when it is done.
+    # Each agent of the swarm gets its own part, and says how it comes back. Side by side, the three line up.
     parts = [text.strip() for text in steps.nth(1).locator(".got li").all_inner_texts()]
     assert len(parts) == 3 and all(len(part.split("\n")) == 2 for part in parts), parts
+    rows = steps.nth(1).locator(".got li").evaluate_all("parts => parts.map(part => [...part.children].map(el => Math.round(el.getBoundingClientRect().top)).join())")
+    assert len(set(rows)) == (1 if page.viewport_size["width"] > 760 else 3), rows
+    readme = (ROOT / ("README.es.md" if lang == "es" else "README.md")).read_text(encoding="utf8")
     for i in range(2):
+        message = steps.nth(i).locator(".said p").inner_text()
         steps.nth(i).locator(".copy-request").click()
-        assert page.evaluate("navigator.clipboard.readText()") == steps.nth(i).locator(".said p").inner_text()
+        assert page.evaluate("navigator.clipboard.readText()") == message in readme, message
 
     phrases = page.locator("#everyday button")
     assert phrases.count() >= 6
@@ -1466,6 +1534,113 @@ def check_start(page, lang):
     opened.click()
     expect(page.locator("#stage")).to_have_attribute("data-scene", slug)
     expect(page.locator("#stage")).to_be_in_viewport(ratio=.5)
+
+
+# Whatever moves in the first steps waits for LOOK, which goes to a moment and says what can be seen then.
+HOLD = """() => {
+  const {animate} = Element.prototype, later = setTimeout, real = convert;
+  Object.assign(window, {moves: [], words: []});
+  Element.prototype.animate = function (...how) {
+    const move = animate.apply(this, how);
+    move.pause();
+    moves.push(move);
+    return move;
+  };
+  convert = turn => {
+    window.setTimeout = (say, ms) => words.push([ms, say]);
+    real(turn);
+    window.setTimeout = later;
+  };
+}"""
+LOOK = """ms => {
+  for (const move of moves) move.currentTime = ms;
+  for (const [at, say] of words.splice(0)) at <= ms ? say() : words.push([at, say]);
+  const [list, turn] = [document.querySelector('#start ul'), document.querySelector('.pile .on')], [said, brief] = turn.querySelectorAll('p');
+  const hidden = line => [...unsaid].filter(word => line.contains(word.startContainer)).map(String).join(' ').length;
+  const place = part => { const {left, top} = part.getBoundingClientRect?.() ?? part; return [left, top].map(Math.round); };
+  const flyer = turn.querySelector('.flyer');
+  return {
+    agents: [...list.querySelectorAll('[data-busy]')].map(place),
+    parts: [...list.querySelectorAll('strong, span')].map(el => Number(getComputedStyle(el).opacity)),
+    said: hidden(said), brief: hidden(brief), lit: Math.min(...[...said.querySelectorAll('mark')].map(mark => parseFloat(getComputedStyle(mark).backgroundSize))),
+    plain: [...said.querySelectorAll('mark')].every(mark => getComputedStyle(mark).color === getComputedStyle(said).color),
+    opened: Number(getComputedStyle(turn.querySelector('.got b')).opacity),
+    flyer: flyer && Number(getComputedStyle(flyer).opacity) ? place(flyer) : null,
+    known: place(said.querySelector('mark').getClientRects()[0]), command: place(turn.querySelector('.got a')),
+    still: [turn, said.parentNode, brief.parentNode, said, brief, document.querySelector('#comandos')].map(place).join()
+  };
+}"""
+
+
+# Where the words of the chosen phrase and of its brief are.
+WORDS = """() => [...document.querySelectorAll('.pile .on p')].map(line => {
+  const range = document.createRange();
+  range.selectNodeContents(line);
+  const {x, y, width, height} = range.getBoundingClientRect();
+  return {x, y, width, height};
+})"""
+
+
+def check_first_look(context, base, lang, quiet):
+    """The first time a step comes into view, it shows what happens to its message: one agent turns into three, and what you say into a brief."""
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    page.goto(f"{base}/index.html?lang={lang}")
+    page.wait_for_function("workshop?.ready !== false")
+    page.evaluate("() => { pace.frame = () => false; }")
+    page.evaluate(HOLD)
+    # The step comes in from below, and the next one is still out of sight.
+    show = lambda part: page.locator(part).evaluate("el => el.scrollIntoView({block: 'end', behavior: 'instant'})")
+    if quiet:
+        # For readers who prefer less motion, everything is there from the start.
+        for part in ("#start ul", ".pile"):
+            show(part)
+            page.wait_for_timeout(300)
+        page.locator("#everyday button").nth(1).click()
+        assert page.evaluate("[moves.length, words.length, unsaid.size]") == [0, 0, 0]
+        return page.close()
+
+    # One agent steps aside and there are three. Each one takes its part to its own place.
+    assert not page.evaluate("moves.length")
+    show("#start ul")
+    page.wait_for_function("moves.length")
+    first, last = page.evaluate(LOOK, 0), page.evaluate(LOOK, 60000)
+    assert first["agents"] == [last["agents"][0]] * 3 and len({tuple(place) for place in last["agents"]}) == 3, (first, last)
+    assert set(first["parts"]) == {0} and set(last["parts"]) == {1}, (first, last)
+
+    page.evaluate("() => { moves.length = 0; }")
+    show(".pile")
+    page.wait_for_function("moves.length")
+    for again in (False, True):
+        # Touching a phrase shows it too, even if it is the one already there.
+        if again:
+            page.locator("#everyday [aria-pressed=true]").click()
+        # What nobody has said yet cannot be seen: a picture of an empty place weighs next to nothing.
+        weigh = lambda: [len(page.screenshot(clip=words)) for words in page.evaluate(WORDS)]
+        page.evaluate(LOOK, 0)
+        empty = weigh()
+        seen = [page.evaluate(LOOK, ms) for ms in range(0, 9000, 60)]
+        first, last, full = seen[0], seen[-1], weigh()
+        assert all(3 * before < after for before, after in zip(empty, full)), (empty, full)
+        assert first["said"] and first["brief"] and not (first["lit"] or first["opened"] or first["flyer"]), first
+        assert not (last["said"] or last["brief"] or last["flyer"]) and last["lit"] == 100 and last["opened"] == 1, last
+        for now in seen:
+            # First comes the whole message, then its known words light up, travel to the agent and open the command. The brief comes at the end.
+            assert not (now["lit"] and now["said"]) and not (now["flyer"] and now["lit"] < 100) and now["plain"] == (now["lit"] == 0), now
+            assert not (now["opened"] and now["lit"] < 100) and not (now["brief"] < first["brief"] and now["opened"] < 1), now
+        trip = [now["flyer"] for now in seen if now["flyer"]]
+        gap = lambda a, b: max(abs(x - y) for x, y in zip(a, b))
+        assert len(trip) > 3 and gap(trip[0], first["known"]) < 3 and gap(trip[-1], first["command"]) < 12, (trip, first)
+        # Every word is in its place from the start, so nothing moves around it.
+        assert len({now["still"] for now in seen}) == 1, {now["still"] for now in seen}
+    # Whoever changes their mind halfway sees only the last one, even if it is the same phrase again.
+    for phrase in (1, 2, 2):
+        page.evaluate(LOOK, 900)
+        page.locator("#everyday button").nth(phrase).click()
+    expect(page.locator(".pile .on .flyer")).to_have_count(1)
+    last = page.evaluate(LOOK, 60000)
+    assert not (last["said"] or last["brief"]) and page.evaluate("unsaid.size") == 0, last
+    page.close()
 
 
 def check_cards(page):
@@ -1553,16 +1728,16 @@ def check_pair(page, lang, quiet):
         assert "/" not in message and way.locator(f"a[data-example={slug}]").inner_text() == "/" + slug
     assert starts[0] == starts[1] != "", starts
 
-    # On arrival those words look like the rest of the message. Then a marker runs over them.
+    # On arrival those words look like the rest of the message. Then a marker runs over them. In the third step it waits for the whole message.
     if not quiet:
-        looks = page.locator(".said mark:visible").evaluate_all("""marks => marks.map(mark => {
+        looks = page.locator(".said mark:visible").evaluate_all("""marks => marks.filter(mark => !mark.closest('.pile')).map(mark => {
           const fresh = mark.cloneNode(true), look = getComputedStyle(fresh);
           mark.replaceWith(fresh);
           const {color} = look, [marker] = fresh.getAnimations();
           marker.currentTime = 550;
           return [fresh.textContent, color === getComputedStyle(fresh.parentNode).color, parseFloat(look.backgroundSize)];
         })""")
-        assert all(alike and 10 < covered < 90 for _, alike, covered in looks), looks
+        assert len(looks) == 3 and all(alike and 10 < covered < 90 for _, alike, covered in looks), looks
 
     faults = [f"{lang} {stage} {fault}" for stage in ("#uno", "#varios") for fault in story_faults(page, stage)]
     assert not faults, "\n".join(faults)
@@ -1890,7 +2065,8 @@ def check(browser, base, lang, width, scheme, live):
     check_voice(page, lang, live)
     check_hands_on(page, lang)
     check_video(page, lang, quiet)
-    check_start(page, lang)
+    check_start(page, lang, live)
+    check_first_look(context, base, lang, quiet)
     check_finder(page, lang, quiet)
     check_cards(page)
     check_pair(page, lang, quiet)

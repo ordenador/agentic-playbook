@@ -102,30 +102,30 @@
     <section class="section section-alt" id="empezar">
       <div class="container">
         <h2><span data-en="Talk to it like you always do.">Háblale como siempre.</span> <em data-en="Start in three messages.">Empieza en tres mensajes.</em></h2>
-        <p data-en="Type or dictate what you need, with no commands to learn. The Playbook recognizes it and turns it into a complete prompt for the AI.">Escribe o dicta lo que necesitas, sin aprenderte comandos. El Playbook lo reconoce y lo convierte en un prompt completo para la IA.</p>
+        <p data-en="Type or dictate what you need, with no commands to learn. The Playbook recognizes it and turns it into a complete prompt for your agent.">Escribe o dicta lo que necesitas, sin aprenderte comandos. El Playbook lo reconoce y lo convierte en un prompt completo para tu agente.</p>
         <ol id="start">
           <li>
             <header>
               <h3 data-en="Install it">Instálalo</h3>
-              <p data-en="Paste this into Claude Code or Codex.">Pega esto en Claude Code o Codex.</p>
+              <p><span data-en="Paste this into">Pega esto en</span> <b><i data-toy="agent-claude"></i> Claude Code</b> <b><span data-en="or">o</span> <i data-toy="agent-codex"></i> Codex</b></p>
             </header>
             <div class="turn">
-              <div class="said"><b data-en="You">Tú</b><p data-en="Install the Agentic Playbook on this computer. It’s at github.com/ordenador/agentic-playbook">Instala el Agentic Playbook en este computador. Está en github.com/ordenador/agentic-playbook</p></div>
-              <div class="got"><i data-toy="crate"></i><b data-en="Your agent">Tu agente</b><p data-en="Downloads it, adds the 36 commands and tells you if anything is missing.">Lo descarga, agrega los 36 comandos y te avisa si falta algo.</p></div>
+              <div class="said"><b data-en="You">Tú</b><p><span data-en="Install the Agentic Playbook on this computer. It’s at">Instala el Agentic Playbook en este computador. Está en</span> <span class="url"><span>github.com/</span><wbr><span>ordenador/</span><wbr><span>agentic-playbook</span></span></p></div>
+              <div class="got"><i data-busy="carry crate"></i><b data-en="Your agent">Tu agente</b><p data-en="Downloads it, gets it ready and tells you if anything is missing.">Lo descarga, lo deja listo y te avisa si falta algo.</p></div>
             </div>
           </li>
           <li>
             <header>
-              <h3 data-en="Share out the work">Reparte el trabajo</h3>
+              <h3 data-en="Ask for something big">Pídele algo grande</h3>
               <p data-en="In a new chat, inside your project.">En un chat nuevo, dentro de tu proyecto.</p>
             </header>
             <div class="turn">
-              <div class="said"><b data-en="You">Tú</b><p data-en="swarm it: look for bugs, confusing text and broken links in this project">swarm it: busca errores, textos confusos y enlaces rotos en este proyecto</p></div>
+              <div class="said"><b data-en="You">Tú</b><p data-en="Split the work: look for bugs, confusing text and broken links in this project">Reparte el trabajo: busca errores, textos confusos y enlaces rotos en este proyecto</p></div>
               <div class="got"><b><span data-en="It opens">Se abre</span> <a data-example="pstack-swarm"></a> <span data-en="and each agent gets its part">y cada agente recibe su parte</span></b>
                 <ul>
-                  <li><i data-agent="0"></i><strong data-en="Look for bugs.">Busca errores.</strong> <span data-en="Each one with the steps to repeat it.">Cada uno con los pasos para repetirlo.</span></li>
-                  <li><i data-agent="1"></i><strong data-en="Look for confusing text.">Busca textos confusos.</strong> <span data-en="Each one with a clearer version.">Cada uno con una versión más clara.</span></li>
-                  <li><i data-agent="2"></i><strong data-en="Look for broken links.">Busca enlaces rotos.</strong> <span data-en="Each one with the file it’s in.">Cada uno con el archivo donde está.</span></li>
+                  <li><i data-busy="look bug"></i><strong data-en="Bugs">Errores</strong> <span data-en="with the steps to repeat them">con los pasos para repetirlos</span></li>
+                  <li><i data-busy="write"></i><strong data-en="Confusing text">Textos confusos</strong> <span data-en="with a clearer version">con una versión más clara</span></li>
+                  <li><i data-busy="point no"></i><strong data-en="Broken links">Enlaces rotos</strong> <span data-en="with the file they are in">con el archivo donde están</span></li>
                 </ul>
                 <p data-en="They work at the same time and you get a single report.">Trabajan a la vez y tú recibes un solo informe.</p></div>
             </div>
@@ -133,14 +133,14 @@
           <li id="frases">
             <header>
               <h3 data-en="Keep talking">Sigue conversando</h3>
-              <p data-en="Pick a phrase and see what it turns into.">Elige una frase y mira en qué se convierte.</p>
+              <p data-en="Pick a phrase and see what it turns into.">Toca una frase y mira en qué se convierte.</p>
             </header>
             <div>
               <div id="everyday" role="group" aria-label="Frases de todos los días" data-en-label="Everyday phrases"></div>
               <div class="pile" aria-live="polite">
                 <div class="turn">
                   <div class="said"><b data-en="You">Tú</b><p></p></div>
-                  <div class="got"><i data-toy="bulb"></i><b><span data-en="It opens">Se abre</span> <a></a> <span data-en="and the AI gets">y la IA recibe</span></b><p></p></div>
+                  <div class="got"><i data-busy="talk bulb"></i><b><span data-en="It opens">Se abre</span> <a></a> <span data-en="and your agent gets">y tu agente recibe</span></b><p></p></div>
                 </div>
               </div>
             </div>

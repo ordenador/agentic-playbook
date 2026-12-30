@@ -113,6 +113,12 @@ COMPARED = [
     ("pstack-swarm", "Make the list, the guide and the drawing. Split the work."),
 ]
 
+# The second message of the home page. Three agents share this one.
+SHARED = [
+    ("pstack-swarm", "Reparte el trabajo: busca errores, textos confusos y enlaces rotos en este proyecto"),
+    ("pstack-swarm", "Split the work: look for bugs, confusing text and broken links in this project"),
+]
+
 # Everyday messages. No command should jump in, not even when they share a word with one.
 ORDINARY = [
     "Cambia el color del título a azul.", "¿Cuántos productos tiene la lista?", "Agrega queso a la lista.", "Haz un resumen del README.",
@@ -172,7 +178,8 @@ def main():
     groups = {"Examples in Spanish": [(slug, words["es"]) for slug, words in said.items()],
               "Examples in English": [(slug, words["en"]) for slug, words in said.items()],
               "First messages": [(slug, text) for slug, words in spoken("chat").items() for text in words.values()],
-              "As people type": CASUAL, "One agent or several": COMPARED, "Other words": REWORDED, "Ordinary messages": [(None, text) for text in ORDINARY]}
+              "Three agents at once": SHARED, "As people type": CASUAL, "One agent or several": COMPARED, "Other words": REWORDED,
+              "Ordinary messages": [(None, text) for text in ORDINARY]}
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(8) as pool:
         home, project = Path(folder, "home"), Path(folder, "lista")
         home.mkdir()

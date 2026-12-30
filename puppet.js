@@ -266,9 +266,22 @@ class Puppet {
     return {parts, clear, blobs, solid: girth > 0};
   }
 }
-// An agent on its own, for a small picture.
+// An agent on its own, for a small picture. It can be busy: "agent-claude carry crate" has a crate in its hands.
+// Nothing stands in front of a logo, so whoever wears it on the belly leaves the toy on the floor and points at it.
 const AGENT = /^agent-/;
+function busy(name) {
+  const [agent, wish, toy] = name.split(' '), looks = AGENTS[agent.replace(AGENT, '')], held = wish === 'carry' && !looks.badge;
+  return {agent, looks, toy, held, mood: wish === 'carry' && !held ? 'point' : wish};
+}
 function portrait(name) {
-  const looks = AGENTS[name.replace(AGENT, '')], {parts} = new Puppet(0, looks).parts([0, 0, 0], 1);
-  return {parts: parts.map(({matrix, ...part}) => ({...part, pose: () => matrix})), fit: looks.fit};
+  const {looks, mood, toy, held} = busy(name), {fit} = looks, puppet = new Puppet(0, looks);
+  if (mood) Object.assign(puppet, {mood}).settle();
+  const parts = puppet.parts([0, 0, 0], 1).parts.map(({matrix, ...part}) => ({...part, pose: () => matrix}));
+  if (toy) {
+    const {parts: pieces, fit: {wide}} = measure(toy), {turn, rz} = puppet.now;
+    const spot = held ? times(spin('z', turn), move(0, -1.05, rz - .55), scale(1 / wide)) : times(move(1.2, -.35, 0), scale(.85 / wide));
+    parts.push(...pieces.map(({shape, pose}) => ({shape, pose: state => pose ? times(spot, pose(state)) : spot})));
+  }
+  // At work it needs more room for its arms and its toy.
+  return {parts, fit: mood ? {wide: 1.3 * fit.wide, middle: [.2, fit.middle[1]]} : fit};
 }

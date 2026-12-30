@@ -693,10 +693,10 @@ class Workshop {
     const root = times(spin('z', turn), scale(1 - .12 * Math.abs(Math.sin(turn * rad))));
     this.draw({parts: parts.map(({pose, ...part}) => ({...part, matrix: pose ? times(root, pose({time: 0, beat: 0})) : root})), blobs: [], camera, width, height}, paper);
   }
-  // A small picture of a toy, for the cards. It is taken once and copied.
+  // A small picture of a toy, for the cards. It is taken once and copied. An agent at work is shown larger.
   picture(name) {
     if (!this.pictures.has(name)) {
-      const print = Object.assign(document.createElement('canvas'), {width: 128, height: 128});
+      const side = name.includes(' ') ? 256 : 128, print = Object.assign(document.createElement('canvas'), {width: side, height: side});
       this.sketch(name, print.getContext('2d'));
       this.pictures.set(name, print);
     }

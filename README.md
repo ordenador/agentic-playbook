@@ -17,10 +17,10 @@ The examples, command finder, demos and case study are available in English and 
 Type or dictate them in Claude Code or Codex. You don't have to learn any command.
 
 1. “Install the Agentic Playbook on this computer. It’s at github.com/ordenador/agentic-playbook”
-2. In a new chat, inside your project: “swarm it: look for bugs, confusing text and broken links in this project”. Three agents share the work and you get a single report.
+2. In a new chat, inside your project: “Split the work: look for bugs, confusing text and broken links in this project”. Three agents work at the same time and you get a single report.
 3. Keep talking. “In plain words” gets you a simpler explanation, “what is left” tells you what's pending, and “be critical” looks for bugs and shows you the proof of each one.
 
-Each phrase opens a command, which gives the AI a complete prompt. [See what each message turns into](https://ordenador.cl/agentic-playbook/index.html?lang=en#empezar).
+Each phrase opens a command, which gives your agent a complete prompt. [See what each message turns into](https://ordenador.cl/agentic-playbook/index.html?lang=en#empezar).
 
 ## Install from the terminal
 

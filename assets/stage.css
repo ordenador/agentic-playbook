@@ -59,6 +59,9 @@
 }
 /* Agents need more room for their arms and their tools. */
 .skin.agent { left: -12.5%; width: 125%; aspect-ratio: 375 / 248; }
+/* In a small picture an agent can have a toy by its side, or in its hands. */
+.agent > .prop { position: absolute; right: 11%; bottom: 0; width: 23%; }
+.loaded > .prop { right: 37%; width: 25%; }
 /* The sheet is 7 × 5 cells of 20 units. Each drawing takes 18, and the rest keeps its neighbors out of sight. */
 .prop {
   aspect-ratio: 1;

@@ -105,9 +105,11 @@ function restage() {
   for (const player of players) player.dress();
   drawIcons();
 }
-// The small pictures of the page. Those of an agent show whoever plays it.
+// The small pictures of the page. In the first steps one agent does everything: the reader's, if the first step names it.
 function drawIcons() {
-  for (const spot of document.querySelectorAll('[data-agent]')) spot.dataset.toy = 'agent-' + playedBy(Number(spot.dataset.agent));
+  const named = [...document.querySelectorAll('#start header [data-toy]')].map(({dataset}) => dataset.toy);
+  const one = [casting.tool, ...casting.order].map(tool => 'agent-' + tool).find(name => named.includes(name));
+  for (const {dataset} of document.querySelectorAll('[data-busy]')) dataset.toy = one + ' ' + dataset.busy;
   for (const spot of document.querySelectorAll('[data-toy]')) spot.replaceChildren(icon(spot.dataset.toy));
 }
 if (workshop) workshop.onReady = restage;

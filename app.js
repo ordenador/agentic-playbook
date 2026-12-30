@@ -81,36 +81,99 @@ function closest(words) {
 
 const {player, openExample, invite} = setupExplorer();
 
-// The first messages. What someone says, the command it opens and the brief that goes to the AI.
+// The first messages. What someone says, the command it opens and the brief that goes to the agent.
 function fillTurn(turn, slug, message) {
   const opened = turn.querySelector('a');
   Object.assign(opened, {href: address(slug), textContent: '/' + slug}).dataset.example = slug;
   markPhrases(turn.querySelector('.said p'), message, slug);
 }
-const [swarm, sample] = document.querySelectorAll('#start .turn:has(a)'), everyday = document.querySelector('#everyday');
+const [swarm, sample] = document.querySelectorAll('#start .turn:has(a)'), team = swarm.querySelector('ul');
+const everyday = document.querySelector('#everyday'), pile = document.querySelector('.pile');
 fillTurn(swarm, 'pstack-swarm', swarm.querySelector('.said p').textContent);
 // Each phrase has its own turn. They share one place, so nothing below moves when another one comes to the front.
 const turns = new Map(['bro', 'ketchup', 'recall', 'interrogate', 'poteto-mode', 'sharpen'].map(slug => {
-  const {chat, brief, toy} = examples[slug], turn = sample.cloneNode(true);
+  const {chat, brief, busy} = examples[slug], turn = sample.cloneNode(true);
   fillTurn(turn, slug, chat[lang]);
   const button = element('button', turn.querySelector('mark').textContent);
   turn.querySelector('.got p').textContent = brief[lang];
-  const spot = turn.querySelector('[data-toy]');
-  spot.dataset.toy = toy;
-  spot.replaceChildren(icon(toy));
+  turn.querySelector('[data-busy]').dataset.busy = busy;
   button.type = 'button';
   button.value = slug;
   everyday.append(button);
   return [slug, turn];
 }));
 sample.replaceWith(...turns.values());
+drawIcons();
 function pickPhrase(slug) {
   for (const button of everyday.children) {
     button.setAttribute('aria-pressed', String(button.value === slug));
     turns.get(button.value).classList.toggle('on', button.value === slug);
   }
+  if (!unseen.has(pile)) convert(turns.get(slug));
 }
-everyday.addEventListener('click', event => event.target.value && visit(event.target.value, 'frases'));
+everyday.addEventListener('click', ({target}) => {
+  if (!target.value) return;
+  unseen.delete(pile);
+  visit(target.value, 'frases');
+});
+
+// The first time a step comes into view, it shows what happens to its message.
+const unseen = new Set([team, pile]);
+const firstLook = new IntersectionObserver(entries => {
+  for (const {target, intersectionRatio} of entries) {
+    if (intersectionRatio < .8 || !unseen.delete(target)) continue;
+    if (target === team) share();
+    else convert(pile.querySelector('.on'));
+  }
+}, {threshold: .8});
+for (const part of unseen) firstLook.observe(part);
+
+// One agent steps aside and there are three. Each one takes its part of the work.
+function share() {
+  if (calm.matches) return;
+  const parts = [...team.children], [home, ...places] = parts.map(part => part.firstChild.getBoundingClientRect());
+  parts.forEach(({children: [agent, ...words]}, i) => {
+    const {left, top} = i ? places[i - 1] : home;
+    agent.animate([{translate: `${home.left - left}px ${home.top - top}px`, opacity: i ? 0 : 1}, {opacity: 1, offset: .1}, {translate: '0 0'}],
+      {duration: 380 + 220 * i, delay: 250, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'backwards'});
+    for (const word of words) word.animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 520 + 220 * i, fill: 'backwards'});
+  });
+}
+
+// The words that nobody has said yet. They are in their place from the start, out of sight, so nothing moves.
+const unsaid = window.Highlight ? new Highlight() : new Set();
+CSS.highlights?.set('unsaid', unsaid);
+// Says a line word by word. Returns when it ends.
+function tell(line, ms, every) {
+  const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) for (const {0: word, index} of texts.currentNode.data.matchAll(/\S+/g)) {
+    const range = document.createRange();
+    range.setStart(texts.currentNode, index);
+    range.setEnd(texts.currentNode, index + word.length);
+    unsaid.add(range);
+    setTimeout(() => unsaid.delete(range), ms += every);
+  }
+  return ms;
+}
+// You say it. The words that the Playbook knows light up and travel to your agent, and there they become the brief.
+function convert(turn) {
+  if (calm.matches) return;
+  const [said, brief] = turn.querySelectorAll('p'), known = said.querySelectorAll('mark'), command = turn.querySelector('a');
+  const lit = tell(said, 0, 75) + 100, sent = lit + 500, there = sent + 520;
+  tell(brief, there + 120, 38);
+  for (const mark of known) mark.animate([{backgroundSize: '0% 100%', color: 'inherit'}, {backgroundSize: '100% 100%'}],
+    {duration: 500, delay: lit, easing: 'ease-out', fill: 'backwards'});
+  // A copy of those words makes the trip. They can take two lines, so it leaves from the first one.
+  const flyer = element('span', known[0].textContent, 'flyer'), [from] = known[0].getClientRects(), [to, home] = [command, turn].map(el => el.getBoundingClientRect());
+  flyer.setAttribute('aria-hidden', 'true');
+  flyer.style.cssText = `left: ${from.left - home.left}px; top: ${from.top - home.top}px`;
+  turn.querySelector('.flyer')?.remove();
+  turn.append(flyer);
+  flyer.animate([{opacity: 1, transform: 'none'}, {opacity: 1, offset: .85}, {opacity: 0, transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(.85)`}],
+    {duration: 520, delay: sent, easing: 'cubic-bezier(.5, 0, .2, 1)'}).finished.then(() => flyer.remove());
+  turn.querySelector('.got b').animate([{opacity: 0}, {opacity: 1}], {duration: 120, delay: there - 80, fill: 'backwards'});
+  turn.querySelector('.got [data-busy]').animate([0, -9, 0, -5, 0].map(y => ({translate: `0 ${y}px`})), {duration: 620, delay: there, easing: 'ease-out'});
+}
 
 // Every example at once. A card shows how its story ends and plays it under the pointer.
 const cards = new Map(ids.map(slug => {

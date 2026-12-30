@@ -62,9 +62,9 @@ function sprite(name) {
 }
 
 // A helper or an agent, for computers without a graphics card. Its poses share one sheet.
-function skin(name) {
-  const node = element('i', undefined, name.startsWith('agent') ? 'skin agent' : 'skin');
-  node.style.cssText = `--c: 0; --r: 0; background-image: url(assets/stage/${name}.webp)`;
+function skin(name, pose = 'idle') {
+  const node = element('i', undefined, name.startsWith('agent') ? 'skin agent' : 'skin'), i = POSES.indexOf(pose);
+  node.style.cssText = `--c: ${i % 4}; --r: ${Math.floor(i / 4)}; background-image: url(assets/stage/${name}.webp)`;
   return node;
 }
 
@@ -76,7 +76,12 @@ function icon(name) {
     Object.assign(node, {width: print.width, height: print.height}).getContext('2d').drawImage(print, 0, 0);
     return node;
   }
-  if (AGENT.test(name)) return skin(name);
+  if (AGENT.test(name)) {
+    const {agent, mood, toy, held} = busy(name), body = skin(agent, mood);
+    if (toy) body.append(sprite(toy));
+    body.classList.toggle('loaded', held);
+    return body;
+  }
   const node = sprite(name);
   node.style.translate = `0 -${RAISE[name] || 0}%`;
   return node;

@@ -150,7 +150,7 @@ const AGENTS = {
   codex: {
     // A low mumble through the plush, which opens and shuts with each syllable.
     voice: {low: -4, deep: 1.1, breath: .15, bright: .65, shut: .4, bend: .1, tail: 55, loud: 1.3},
-    name: 'Codex', size: .9, stride: 1.1, girth: .42, twist: .6, fit: {wide: 2.7, middle: [0, 1.13]},
+    name: 'Codex', badge: true, size: .9, stride: 1.1, girth: .42, twist: .6, fit: {wide: 2.7, middle: [0, 1.13]},
     moods: posesFor([1.04, -.2, .84], [.68, .75], {look: {rx: .72, ry: -.7, rz: 1.48}, think: {rx: .9, ry: -.36, rz: 1.86, lx: -.9, ly: -.3, lz: .62}}),
     // Its eyes are close to its top, so it hardly leans back: they would leave its head.
     build(p, {add, shade, ahead, step, hands, size, ...walk}) {
