@@ -181,8 +181,8 @@ const AGENTS = {
     name: 'Antigravity', size: .95, stride: 1.4, girth: .3, twist: .6, floats: true, fit: {wide: 2.4, middle: [0, 1.22]},
     moods: posesFor([.98, -.2, 1.2], [.5, .5], {look: {rx: .78, ry: -.4, rz: 1.1}, think: {rx: .5, ry: -.5, rz: 1.1, lx: -.9, ly: -.2, lz: 1.05}}),
     // It floats, and leans the way it goes.
-    build(p, {add, shade, ahead, hands, time, ...walk}) {
-      const body = times(move(0, 0, .28 + .05 * Math.sin(time / 620)), trunk(p, walk, 1), spin('y', 9 * ahead[0] * p.gait), speak(p));
+    build(p, {add, shade, ahead, hands, ...walk}) {
+      const body = times(move(0, 0, .28 + p.hover), trunk(p, walk, 1), spin('y', 9 * ahead[0] * p.gait), speak(p));
       add(ARCH, times(body, move(0, 0, .98)), {decal: [1, 0, 0, 1.95]});
       for (const [, hand] of hands) {
         add(GLOVE, move(...hand));

@@ -869,6 +869,12 @@ def check_motion(page):
 
 def check_drawing(page, quiet):
     """The actors are drawn live while something moves or the light changes, and not at all once everything is still."""
+    # Once a story is over nobody keeps moving, not even whoever floats.
+    restless = page.evaluate("""() => Object.entries(AGENTS).filter(([, looks]) => {
+      const [now, later] = [0, 900].map(time => Object.assign(new Puppet(0, looks), {time}).parts([0, 0, 0], 1).parts.map(({matrix}) => [...matrix]).join());
+      return now !== later;
+    }).map(([name]) => name)""")
+    assert not restless, restless
     page.locator("#stage").scroll_into_view_if_needed()
     changed = f"print => ({INK})('#stage').print !== print"
     assert abs(page.evaluate("() => { visit('atlas'); visit('bro'); return player.view.yaw; }")) == (0 if quiet else 24)

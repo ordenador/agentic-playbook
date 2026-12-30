@@ -186,6 +186,7 @@ class Puppet {
     shift('nod', .9 * wave(.42, .2));
     shift('sway', .8 * wave(.17));
     for (const side of 'rl') shift(side + 'z', .012 * wave(.42, .1));
+    p.hover = .05 * wave(.257);
     if (mood === 'talk') {
       if (this.mouth === undefined) p.jaw += .45 * wave(3.1) * Math.sin(s * 5.3) - .12 * life;
       shift(hand + 'z', .1 * wave(1.1));
@@ -262,7 +263,7 @@ class Puppet {
       shade(.27, [x, y, .1]);
       this.anvil = place(root, [x, y, .34]);
     }
-    build(p, {add, shade, ahead, step, roll, bob, hands, size, time: this.time});
+    build(p, {add, shade, ahead, step, roll, bob, hands, size});
     return {parts, clear, blobs, solid: girth > 0};
   }
 }
