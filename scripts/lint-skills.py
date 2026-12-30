@@ -17,6 +17,15 @@ MAX_CATALOG_BYTES = 8000
 MAX_DESCRIPTION_CHARS = 200
 MAX_SKILL_BODY_BYTES = 4096
 
+# Selected built-ins, not an exhaustive list. Only the exposed slug competes
+# with a command. For example, /pstack-swarm can still read upstream swarm.
+# https://code.claude.com/docs/en/commands
+# https://antigravity.google/docs/slash-commands/
+RESERVED_SLUGS = {
+    "boost", "browser", "clear", "compact", "goal", "grill-me", "help", "init",
+    "learn", "model", "plan", "review", "schedule", "status", "swarm",
+}
+
 NEGATIVE_PROMPTS = [
     "estatus",
     "cómo vamos",
@@ -82,6 +91,8 @@ def main() -> int:
         triggers_by_skill: dict[str, list[str]] = {}
 
         for slug, (fm, skill_dir, body) in sorted(skills.items()):
+            if slug.casefold() in RESERVED_SLUGS:
+                raise AssertionError(f"Reserved command name: /{slug}")
             if fm.get("name") != slug:
                 raise AssertionError(f"{slug}: frontmatter name={fm.get('name')!r}")
             if fm.get("source") != "agentic-playbook":
