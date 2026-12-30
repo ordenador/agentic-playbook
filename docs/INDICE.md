@@ -2,6 +2,10 @@
 
 Ordenado de más reciente a más antiguo para encontrar rápido cada pieza del repositorio.
 
+## 2026-12-30
+
+- **2026-12-30** · [Una guía de 11 líneas para agentes (EN)](EVIDENCE.md#8-an-11-line-guide-for-agents--december-30-2026) — Qué cambia cuando el agente lee [`AGENTS.md`](../AGENTS.md) antes de trabajar en este repositorio.
+
 ## 2026-12-28
 
 - **2026-12-28** · [Empieza en tres mensajes](https://ordenador.cl/agentic-playbook/?lang=es#empezar) · [English version](https://ordenador.cl/agentic-playbook/?lang=en#empezar) — Instalar, repartir un trabajo y seguir conversando, con palabras de todos los días.

@@ -98,10 +98,31 @@ Does the agent open the right command when nobody types it? I gave real agents a
 
 **The three messages of the home page.** I pasted the first one into Claude Code (Sonnet 5.6) and Codex 0.180.0, each with an empty home folder. Both installed the 36 commands and took care of the line that Codex needs. On December 30 I changed the second one, which now starts with “Split the work”. Sonnet and Opus opened `/pstack-swarm` all 16 times I sent it, eight in Spanish and eight in English. Then I let Sonnet finish it once in each language, in a small project where I had planted a bug, a broken link and a confusing sentence. Three agents worked at the same time and I got one report with all three, in 53 seconds in Spanish and 70 in English.
 
-**Codex.** Since version 0.176, Codex CLI [only shows the agent the names of the skills](https://learn.chatgpt.com/docs/build-skills.md). With that default, version 0.180.0 opened the right command for 4 of 12 Spanish requests. With `omit_skill_descriptions = false` it opened 39 of the 40 from the home page and 39 of the 40 typed the way people do. It left 18 of 20 everyday messages alone.
+**Codex.** Since version 0.176, Codex CLI [only shows the agent the names of the skills](https://learn.chatgpt.com/docs/build-skills.md). I sent 12 of the Spanish requests from the home page to version 0.180.0 both ways, once each: it opened the right command for 4 with that default and for all 12 with `omit_skill_descriptions = false`. With that line it also got 39 of the full 40 and 39 of the 40 typed the way people do, and it left 18 of 20 everyday messages alone.
 
 **Cost.** The 40 descriptions take about 2,660 tokens of every session, against 610 when only 12 commands were visible, according to `/context` in Claude Code.
 
 **Limits.** I wrote both the phrases and the messages, so they sound alike. I chose the wording of the descriptions by comparing seven versions on 20 of the requests in other words, so those 20 favor it. Sonnet opened the right command for 18 of them and for 13 of the 20 I wrote afterwards. The project is small and the messages are one or two sentences long. This counts which command opens. It does not say whether the command improves the answer.
 
 [Reproduce the experiment](../scripts/prueba_frases.py) with `python3 -B scripts/prueba_frases.py sonnet`. It needs Claude Code, takes a minute or two and spends tokens. Agents vary, so expect a few differences.
+
+---
+
+## 8. An 11-line guide for agents · December 30, 2026
+
+Does a short [`AGENTS.md`](../AGENTS.md) change how an agent works in this repository? I asked for two small edits in Spanish: add “dímelo fácil” to `/bro`, where it fits, and “en qué va esto” to `/ketchup`, where another phrase has to go. Each run got its own copy of the repository, with the guide or without it, and none of my personal settings. An edit is right when the new phrase is there, nothing else is lost and the repository's checks pass.
+
+| Three runs of each request | Right | Ran all nine checks | Median steps | Median time |
+|---|---:|---:|---:|---:|
+| Haiku 5.5 without the guide | 4 of 6 | 0 of 6 | 10.5 | 20 s |
+| Haiku 5.5 with the guide | 6 of 6 | 6 of 6 | 8 | 35 s |
+| Opus 5.6 without the guide | 6 of 6 | 0 of 6 | 5 | 36 s |
+| Opus 5.6 with the guide | 6 of 6 | 6 of 6 | 3 | 34 s |
+
+In the two wrong edits, the description of `/ketchup` went over the limit and the agent said it was done. Without the guide, each agent chose which of the [nine checks](../.github/workflows/ci.yml) to run, from none to eight.
+
+**What you name gets run.** Earlier versions of the guide also named the browser test of the home page. I asked Opus to change one sentence of that page. Without a guide it took 14 seconds. With those versions, three of four runs were still on the browser test after 200 seconds. I took the line out and it took 27.
+
+**Limits.** Two requests in one small repository, and I wrote both the guide and the requests. Six right edits instead of four could be chance. Running every check each time, instead of never, is hard to explain that way.
+
+To repeat it, make two copies of the repository, delete `AGENTS.md` from one and send the same request to both.
