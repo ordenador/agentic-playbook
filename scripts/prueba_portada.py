@@ -424,7 +424,7 @@ def check_explorer(page, lang):
     expect(search).to_be_focused()
     # The field stays under the hands of whoever is typing, however long the list gets.
     place = search.evaluate("field => field.offsetTop")
-    search.fill("v")
+    search.fill("a")
     assert tasks.count() > 20 and search.evaluate("field => field.offsetTop") == place, (tasks.count(), place)
     expect(stage).to_be_in_viewport(ratio=.5)
     search.fill("xxxxzz")
@@ -1458,11 +1458,18 @@ def check_finder(page, lang, quiet):
         query.fill(term)
         expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
         expect(page.locator("#count")).to_have_text("1 comando" if lang == "es" else "1 command")
-    # With other words, the page offers the closest ones.
+    # With other words, the page offers the closest ones. It knows many of the ways in which people ask for each command.
+    lost = page.evaluate("ids.flatMap(slug => examples[slug].also[lang].split(', ').filter(way => !findTasks(way).found.slice(0, 3).includes(slug)))")
+    assert not lost, lost
+    # A title copied from the page leads to its own command.
+    lost = page.evaluate("ids.filter(slug => findTasks(examples[slug].task[lang]).found[0] !== slug)")
+    assert not lost, lost
     for term, slug in ([("no entiendo cómo baja el número cuando marco algo", "how"), ("divide la tarea entre dos agentes", "pstack-swarm"),
-                        ("los videos", "ketchup-video")] if lang == "es" else
+                        ("los videos", "ketchup-video"), ("no entiendo", "bro"), ("oye, ¿cómo vamos?", "ketchup"), ("hazlo más rápido", "pstack-swarm"),
+                        ("ayúdame a escribir la guía", "technical-writing"), ("no funciona", "correct")] if lang == "es" else
                        [("explain what this function does", "how"), ("divide this task between two agents", "pstack-swarm"),
-                        ("the videos", "ketchup-video")]):
+                        ("the videos", "ketchup-video"), ("I don't understand", "bro"), ("so, how is it going?", "ketchup"), ("do it faster", "pstack-swarm"),
+                        ("help me write the guide", "technical-writing"), ("it doesn’t work", "correct")]):
         query.fill(term)
         expect(cards.first.locator("> a")).to_have_attribute("data-example", slug)
         assert cards.count() <= 3, term

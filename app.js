@@ -41,29 +41,33 @@ for (const request of document.querySelectorAll('#ask .request')) copyButton(req
 for (const message of document.querySelectorAll('#start > :not(:last-child) .said p')) copyButton(message, t('Copiar', 'Copy'));
 copyButton(document.querySelector('#instalar pre'), t('Copiar los comandos', 'Copy the commands'));
 
-// What each search box knows about a command: its phrases, its names and the words of its example.
-const filler = new Set(('quiero necesito como puedo un una el la los las de del con para que me crear hacer haz ver algo '
-  + 'i want to a an the how can me make create build see something what this that').split(' '));
+// What each search box knows about a command: its phrases, other ways to ask for it, its names and the words of its example.
+const filler = new Set(('quiero necesito ayudame como puedo un una el la los las de del con para que me crear hacer haz ver algo '
+  + 'i want to a an the how can help me make create build see something what this that').split(' '));
+const wordsOf = value => normalize(value).split(/[^a-z0-9/-]+/).filter(Boolean), sentence = value => ` ${wordsOf(value).join(' ')} `;
 const about = new Map(ids.map(slug => {
-  const {task, say, steps} = examples[slug], phrases = Object.values(commands[slug]).flat().map(normalize);
-  const name = normalize('/' + slug + ' ' + task[lang]);
-  return [slug, {phrases, name, text: normalize([name, ...phrases, say[lang], ...steps[lang]].join(' '))}];
+  const {task, say, also, steps} = examples[slug], phrases = [task[lang], ...Object.values(commands[slug]).flat()].map(normalize);
+  const ways = also[lang].split(', ').map(sentence), name = normalize('/' + slug + ' ' + task[lang]);
+  const own = [name, ...phrases, ...ways].join('\n');
+  return [slug, {phrases, ways, name, own, text: own + '\n' + normalize([say[lang], ...steps[lang]].join('\n'))}];
 }));
 
-// The command whose phrase or name was typed comes first, then the tasks, and then a mention in an example.
+// The command whose phrase or name was typed comes first, then the ones that people ask for like that, and then the tasks.
+// Without a phrase or a name, the closest ones follow.
 function findTasks(value) {
-  const typed = normalize(value), tokens = typed.split(/[^a-z0-9/-]+/).filter(Boolean);
+  const typed = normalize(value), said = sentence(value), tokens = wordsOf(value);
   if (!tokens.length) return {found: ids};
   const keywords = tokens.filter(word => !filler.has(word)), words = keywords.length ? keywords : tokens;
-  const exact = [], byName = [], byExample = [];
-  const matches = text => words.every(word => text.includes(word));
-  for (const [slug, {phrases, name, text}] of about) {
+  const exact = [], asked = [], byName = [];
+  for (const [slug, {phrases, ways, name}] of about) {
+    const way = Math.max(0, ...ways.filter(way => said.includes(way)).map(way => way.length));
     if (phrases.some(phrase => typed.includes(phrase)) || words.length === 1 && [slug, '/' + slug].includes(words[0])) exact.push(slug);
-    else if (matches(name)) byName.push(slug);
-    else if (matches(text)) byExample.push(slug);
+    else if (way) asked.push([way, slug]);
+    else if (words.every(word => name.includes(word))) byName.push(slug);
   }
-  const found = [...exact, ...byName, ...byExample];
-  return found.length ? {found} : {found: closest(words), near: true};
+  // «No entiendo» asks for one command and «no entiendo este código» for another. The longest one knows best.
+  const found = [...exact, ...asked.sort(([a], [b]) => b - a).map(([, slug]) => slug), ...byName];
+  return exact.length || byName.length && !asked.length ? {found} : {found: [...new Set([...found, ...closest(words)])].slice(0, 3), near: true};
 }
 
 // Said another way, a request still shares some words, or at least how they begin.
@@ -72,10 +76,7 @@ function closest(words) {
   const scores = new Map(ids.map(slug => [slug, 0]));
   for (const root of new Set(words.filter(word => word.length > 2).map(word => word.slice(0, 5)))) {
     const holders = ids.filter(slug => about.get(slug).text.includes(root)), rare = Math.log(ids.length / holders.length);
-    for (const slug of holders) {
-      const {phrases, name} = about.get(slug);
-      scores.set(slug, scores.get(slug) + rare * ([name, ...phrases].some(own => own.includes(root)) ? 2 : 1));
-    }
+    for (const slug of holders) scores.set(slug, scores.get(slug) + rare * (about.get(slug).own.includes(root) ? 2 : 1));
   }
   return ids.filter(slug => scores.get(slug)).sort((a, b) => scores.get(b) - scores.get(a)).slice(0, 3);
 }
