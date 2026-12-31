@@ -257,7 +257,7 @@ const scenes = {
   how: s => {
     const list = s.list({x: 56, y: 13, done: [0]});
     const ask = s.you(t('¿Cómo sabe que faltan dos?', 'How does it know two are left?'), {w: 45});
-    const code = s.code([t('faltan = lista', 'left = list'), t('  .filter(sinMarcar)', '  .filter(unchecked)'), '  .length'], {x: 5, y: 7, w: 45, title: 'compras.html'});
+    const code = s.code([t('faltan = lista', 'left = list'), t('  .filter(sinMarcar)', '  .filter(unchecked)'), '  .length'], {x: 5, y: 7, w: 45, title: t('compras.html', 'groceries.html')});
     const green = s.agent('green', {x: 26, y: 67});
     const sum = element('div', undefined, 'sum');
     const math = s.note(sum, {x: 5, y: 10, w: 47});
@@ -1077,7 +1077,7 @@ const scenes = {
     const bug = s.prop('bug', {x: 60, y: 68, w: 16});
     const again = t([['1.ª vez', 21], ['2.ª vez', 41], ['3.ª vez', 61]], [['1st time', 19], ['2nd time', 38.7], ['3rd time', 60]])
       .map(([text, x]) => s.chip(text, {x, y: 11, tone: 'bad'}));
-    const code = s.code(['faltan = faltan - 1'], {title: 'compras.html', x: 26, y: 8, w: 48});
+    const code = s.code(['faltan = faltan - 1'], {title: t('compras.html', 'groceries.html'), x: 26, y: 8, w: 48});
     if (en) code.lines[0].textContent = 'left = left - 1';
     const test = s.chip(t('Prueba  3 → 2 → 3', 'Test  3 → 2 → 3'), {x: 35, y: 27, tone: 'ok'});
     return [
@@ -1177,7 +1177,7 @@ const scenes = {
 
   'no-comments': s => {
     const lines = [t('// Marca el pan', '// Check bread'), t('pan.comprado = true;', 'bread.bought = true;'), '', t('// Permite deshacer', '// Allows undo'), t('tachar(pan);', 'crossOut(bread);')];
-    const code = s.code(lines, {title: 'compras.html', x: 5, y: 7, w: 47});
+    const code = s.code(lines, {title: t('compras.html', 'groceries.html'), x: 5, y: 7, w: 47});
     const green = s.agent('green', {x: 24, y: 68});
     const notes = [s.chip(t('Repite la línea', 'Repeats the line'), {x: 56, y: 11.5, tone: 'bad'}), s.chip(t('Explica por qué', 'Explains why'), {x: 56, y: 21.5, tone: 'ok'})];
     return [
@@ -1530,8 +1530,8 @@ const scenes = {
   separar: s => {
     const red = s.agent('red', {x: 28, y: 66});
     const amber = s.agent('amber', {x: 72, y: 66, look: 'left'});
-    const app = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 5, y: 13, w: 31});
-    const guide = s.note([t('1. Búscalo.', '1. Find it.'), t('2. Márcalo.', '2. Check it off.')], {title: 'GUIA.md', x: 64, y: 13, w: 31});
+    const app = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: t('compras.html', 'groceries.html'), x: 5, y: 13, w: 31});
+    const guide = s.note([t('1. Búscalo.', '1. Find it.'), t('2. Márcalo.', '2. Check it off.')], {title: t('GUIA.md', 'GUIDE.md'), x: 64, y: 13, w: 31});
     const clock = s.prop('watch', {x: 50, y: 33, w: 19, flat: true});
     return [
       async () => {
@@ -1581,7 +1581,7 @@ const scenes = {
   },
 
   esperar: s => {
-    const file = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 34, y: 8, w: 32});
+    const file = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: t('compras.html', 'groceries.html'), x: 34, y: 8, w: 32});
     const red = s.agent('red', {x: 30, y: 65});
     const amber = s.agent('amber', {x: 72, y: 69, look: 'left'});
     const changes = [s.chip(t('1 Tachar', '1 Cross out'), {x: 5, y: 12}), s.chip(t('2 Contar', '2 Count'), {x: 74, y: 12})];

@@ -115,7 +115,9 @@ def render(slides, folder, *, english=False, voice=None):
         subprocess.run(['ffmpeg', '-v', 'error', '-i', output, '-i', track, '-map', '0:v', '-map', '1:a:0?',
                         '-c', 'copy', '-movflags', '+faststart', narrated], check=True)
         output = narrated
-    if not english:
+    if english:
+        (dest / 'paso-8.en.webp').write_bytes((folder / 'paso-8.webp').read_bytes())
+    else:
         for name in ('inicio.webp', 'paso-8.webp'):
             (dest / name).write_bytes((folder / name).read_bytes())
         slides[0].save(dest / 'ritmo.webp', quality=92)
