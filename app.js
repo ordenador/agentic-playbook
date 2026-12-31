@@ -20,11 +20,12 @@ const address = (slug, place = 'ejemplos') => `?lang=${lang}&example=${slug}#${p
 function copyButton(source, label) {
   const button = element('button', label, 'copy-request');
   button.type = 'button';
+  Object.assign(button.dataset, {label, done: t('Copiado', 'Copied')});
   button.setAttribute('aria-live', 'polite');
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(source.textContent);
-      button.textContent = t('Copiado', 'Copied');
+      button.textContent = button.dataset.done;
     } catch {
       const range = document.createRange();
       range.selectNodeContents(source);

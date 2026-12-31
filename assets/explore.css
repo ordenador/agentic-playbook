@@ -39,8 +39,10 @@
   scroll-margin-top: 130px;
 }
 #ejemplos:focus { outline: none; }
-.mission { grid-area: mission; }
-.mission h1 { font-size: clamp(2rem, 3.6vw, 2.7rem); letter-spacing: -.04em; }
+.mission { grid-area: mission; container-type: inline-size; }
+/* The longest goal fits on one line, so choosing it does not push the list down. */
+.mission h1 { --fits: 12.2cqi; font-size: min(clamp(2rem, 3.6vw, 2.7rem), var(--fits)); letter-spacing: -.04em; }
+:lang(en) .mission h1 { --fits: 10.2cqi; }
 .mission em { color: var(--accent); font-weight: 500; }
 .mission p { margin: 10px 0 0; color: var(--ink-secondary); font-size: .97rem; line-height: 1.5; }
 .pick { grid-area: pick; display: grid; gap: 12px; align-content: start; min-width: 0; }
@@ -131,6 +133,9 @@ mark {
   @keyframes marker { from { background-size: 0% 100%; color: inherit; } }
 }
 .copy-request { padding: .7rem 1rem; border: 0; border-radius: var(--radius-xs); background: var(--sky); color: var(--bg); font: 600 .92rem var(--font-sans); cursor: pointer; }
+/* It keeps room for both of its texts, so nothing moves when one takes the place of the other. */
+.copy-request::before, .copy-request::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; }
+.copy-request::after { content: attr(data-done); }
 #instalar .copy-request { margin-top: 12px; }
 #phrases ~ .copy-request { background: none; box-shadow: inset 0 0 0 1.5px var(--rule-strong); color: var(--sky); }
 .copy-request.copy-request:hover { background: var(--accent); color: var(--accent-ink); }
@@ -271,7 +276,7 @@ mark {
   .mission h1 { font-size: 1.9rem; }
   .pick kbd { display: none; }
   #tasks { display: flex; gap: 8px; min-height: 59px; padding-inline: 16px; scrollbar-width: none; }
-  #tasks a { flex: none; max-width: 78%; align-content: center; border: 1px solid var(--rule-strong); font-size: .9rem; }
+  #tasks a { flex: none; max-width: 100%; align-content: center; border: 1px solid var(--rule-strong); font-size: clamp(.8rem, 3.6vw, .9rem); }
   #tasks a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #tasks code { font-size: .74rem; }
   /* The chosen task already shows the title. Its controls share one row under the stage. */
@@ -285,6 +290,8 @@ mark {
   #steps, #hint, #ask { order: 2; grid-column: 1 / -1; }
   #hint, #ask { margin: 0; }
   .duo { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  /* On a small stage the button stays in the corner, away from the names. */
+  .screen > .play-button { right: 8px; bottom: 8px; }
   .measures { grid-template-columns: minmax(0, 1fr); }
   .more { grid-template-columns: 1fr; }
 }
@@ -319,4 +326,5 @@ mark {
   #goals .prop { display: none; }
   #goals { min-height: 45px; }
   #goals button { font-size: .66rem; }
+  .screen > .play-button { right: 4px; bottom: 4px; width: 38px; height: 38px; }
 }

@@ -135,6 +135,11 @@ LAYOUT = """selector => {
       faults.push('se tapan: ' + name(a) + ' / ' + name(b));
   }
   const button = stage.parentElement.querySelector(':scope > .play-button')?.getBoundingClientRect();
+  for (const el of button ? seen : []) {
+    const box = el.getBoundingClientRect();
+    if (Math.min(box.right, button.right) > Math.max(box.left, button.left) && Math.min(box.bottom, button.bottom) > Math.max(box.top, button.top))
+      faults.push('el botón tapa: ' + name(el));
+  }
   for (const actor of button ? stage.querySelectorAll('.actor') : []) {
     const box = actor.getBoundingClientRect();
     // A helper's picture leaves room for its arms, so its body is the middle half.
@@ -366,6 +371,10 @@ def no_sideways_scroll(page):
     assert page.evaluate("document.body.scrollWidth <= innerWidth"), page.viewport_size
 
 
+# The tasks on the list that do not show their whole name.
+CUT_NAMES = "[...document.querySelectorAll('#tasks a span')].filter(name => name.scrollWidth > name.clientWidth).map(name => name.textContent)"
+
+
 def check_explorer(page, lang):
     """Six categories lead to 40 different tasks, by mouse, keyboard or search."""
     goals = page.locator("#goals button")
@@ -382,6 +391,7 @@ def check_explorer(page, lang):
         expect(stage).to_have_attribute("data-scene", slugs[0])
         expect(page.locator("#tasks [aria-current=true]")).to_have_attribute("data-example", slugs[0])
         no_sideways_scroll(page)
+        assert not (cut := page.evaluate(CUT_NAMES)), cut
         seen.extend(slugs)
     assert len(seen) == len(set(seen)) == 40, len(set(seen))
     # Whoever arrives sees the two ways of getting something done next to each other.
@@ -503,11 +513,41 @@ def check_opening(browser, base, width):
     assert all(abs(before - after) < 2 for before, after in zip(*places)), places
 
 
+# The names under the button of their stage, in every step of the pair and of the cases.
+COVERED = """async () => {
+  const covered = [];
+  for (const [stage, slug] of [[pair, 'varios'], [duo, 'separar'], [duo, 'arreglar'], [duo, 'esperar']]) {
+    stage.slug = slug;
+    for (let step = 0; !step || step < stage.scene.beats.length; step++) {
+      await stage.show(step);
+      const button = stage.button.getBoundingClientRect();
+      for (const name of stage.stage.querySelectorAll('.who')) {
+        const box = name.getBoundingClientRect();
+        if (box.right > button.left && box.bottom > button.top) covered.push([slug, step + 1, name.textContent, Math.round(box.right - button.left)].join(' '));
+      }
+    }
+  }
+  return covered;
+}"""
+
+
 def check_widths(page):
-    """From a small phone to a desktop, nothing sticks out, the menu takes one row and the goals never touch each other."""
+    """From a small phone to a desktop, nothing sticks out, nothing is covered, the menu takes one row and the goals never touch each other."""
+    # The longest name on every stage.
+    page.locator("#agent button").first.click()
     for width in (320, 360, 390, 768, 900, 960, 1024, 1280):
-        page.set_viewport_size({"width": width, "height": 844})
+        # In a tall window the stage takes the most room, and the list has the least.
+        page.set_viewport_size({"width": width, "height": 1000})
         no_sideways_scroll(page)
+        assert not (covered := page.evaluate(COVERED)), (width, covered)
+        if width in (360, 960, 1280):
+            places = set()
+            for goal in page.locator("#goals button").all():
+                goal.click()
+                assert not (cut := page.evaluate(CUT_NAMES)), (width, cut)
+                places.add(page.evaluate("document.querySelector('#tasks').offsetTop"))
+            # A longer goal does not push the list down.
+            assert len(places) == 1, (width, places)
         # Every word of the first steps is whole and inside its card, and so are those of the address.
         cut = page.locator("#start :is(.said, .got)").evaluate_all("""cards => cards.flatMap(card => {
           const {left, right} = card.getBoundingClientRect(), range = document.createRange(), cut = [];
@@ -1935,7 +1975,8 @@ IN_SIGHT = """el => {
 
 
 def open_link(page, link):
-    page.goto("about:blank")
+    # The blank page only clears the last one. Firefox does not always say that it finished loading.
+    page.goto("about:blank", wait_until="commit")
     page.goto(link)
     page.evaluate(SETTLE)
 
@@ -2079,10 +2120,15 @@ def check(browser, base, lang, width, scheme, live):
     check_cases(page, lang)
 
     page.evaluate("visit('sharpen')")
+    around = "[...document.querySelectorAll('#ask, #ask *')].map(part => { const {x, width, height} = part.getBoundingClientRect(); return [x, width, height]; })"
+    before = page.evaluate(around)
     for i in range(2):
         page.locator("#ask .copy-request").nth(i).click()
         copied = page.evaluate("navigator.clipboard.readText()")
         assert copied == page.locator("#ask .request").nth(i).inner_text(), copied
+    # The buttons say so without changing size. Firefox drifts by a hundredth of a pixel on its own.
+    moved = [change for change in zip(before, page.evaluate(around)) if any(abs(was - now) > .1 for was, now in zip(*change))]
+    assert not moved, moved
     page.locator("#instalar .copy-request").click()
     assert page.evaluate("navigator.clipboard.readText()") == page.locator("#instalar pre").text_content()
     if width == 1280 and not quiet:

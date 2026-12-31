@@ -1511,14 +1511,14 @@ const scenes = {
   },
 
   varios: s => {
-    const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.agent(tone, {x: 22 + 28 * i, y: 67}));
+    const things = threeThings(s), team = ['red', 'green', 'amber'].map((tone, i) => s.agent(tone, {x: 18 + 26 * i, y: 67}));
     return [
       () => things.ask(),
       async () => {
         // The one who works alone needs three turns, and both end at the same time.
         const rest = s.wait(3 * TURN - 200);
-        // They finish half a second apart, and their hammers never fall together.
-        await Promise.all(team.map((helper, i) => things.make(i, helper, [17, 46, 74][i], {way: i < 2 ? 'right' : 'left', late: 500 * i})));
+        // They finish half a second apart, and their hammers never fall together. The button of the stage has the corner to itself.
+        await Promise.all(team.map((helper, i) => things.make(i, helper, [17, 45, 72][i], {way: i < 2 ? 'right' : 'left', late: 500 * i})));
         await s.celebrate(team);
         for (const helper of team) helper.pose('idle');
         await rest;
@@ -1528,8 +1528,8 @@ const scenes = {
   },
 
   separar: s => {
-    const red = s.agent('red', {x: 26, y: 66});
-    const amber = s.agent('amber', {x: 74, y: 66, look: 'left'});
+    const red = s.agent('red', {x: 28, y: 66});
+    const amber = s.agent('amber', {x: 72, y: 66, look: 'left'});
     const app = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 5, y: 13, w: 31});
     const guide = s.note([t('1. Búscalo.', '1. Find it.'), t('2. Márcalo.', '2. Check it off.')], {title: 'GUIA.md', x: 64, y: 13, w: 31});
     const clock = s.prop('watch', {x: 50, y: 33, w: 19, flat: true});
@@ -1583,7 +1583,7 @@ const scenes = {
   esperar: s => {
     const file = s.note(line(...FOOD.slice(0, 3).map(([picture]) => icon(picture))), {title: 'compras.html', x: 34, y: 8, w: 32});
     const red = s.agent('red', {x: 30, y: 65});
-    const amber = s.agent('amber', {x: 73, y: 69, look: 'left'});
+    const amber = s.agent('amber', {x: 72, y: 69, look: 'left'});
     const changes = [s.chip(t('1 Tachar', '1 Cross out'), {x: 5, y: 12}), s.chip(t('2 Contar', '2 Count'), {x: 74, y: 12})];
     return [
       async () => {
