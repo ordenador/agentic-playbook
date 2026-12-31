@@ -437,6 +437,25 @@ def check_explorer(page, lang):
         expect(tasks.first).to_have_attribute("data-example", slug)
     search.press("Enter")
     expect(stage).to_have_attribute("data-scene", "bro")
+    # A search brings its best answer to the front, also in the row of a phone, which may be at its end. Nothing looks chosen yet.
+    goals.first.click()
+    tasks.last.click()
+    search.fill("qué me falta para terminar" if lang == "es" else "what is still missing before we finish it")
+    expect(tasks).to_have_count(3)
+    assert (hidden := page.locator("#tasks").evaluate("row => row.scrollLeft")) == 0, hidden
+    expect(chosen).to_have_count(0)
+    # Without a search, the list shows the open example again.
+    search.fill("")
+    expect(chosen).to_be_in_viewport(ratio=.99)
+    # The open example can also be chosen from a search, and its category brings back the whole list.
+    goals.first.click()
+    search.fill("/poteto-mode")
+    tasks.first.click()
+    expect(chosen).to_have_attribute("data-example", "poteto-mode")
+    search.fill("video")
+    goals.first.click()
+    expect(tasks.first).to_have_attribute("data-example", "poteto-mode")
+    expect(chosen).to_have_count(1)
 
 
 # Every goal can be seen and clicked, with nothing on top of it. The header covers whatever scrolls under it.

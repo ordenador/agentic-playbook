@@ -249,7 +249,7 @@ function route() {
   const isCase = [...cases.querySelectorAll('button')].some(button => button.value === name);
   const slug = isCase ? player.slug : ids.includes(name) ? name : findTasks(name).found[0] || ids[0];
   // A phrase and a case are in other parts of the page. Choosing one leaves the table as it was.
-  if (!player.scene || slug !== player.slug && onTable(place)) openExample(slug);
+  if (!player.scene || onTable(place)) openExample(slug);
   if (turns.has(slug) && place === 'frases') pickPhrase(slug);
   if (isCase && ['', 'flujo'].includes(place)) pickCase(name);
   params.set('lang', en ? 'es' : 'en');

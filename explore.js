@@ -538,25 +538,26 @@ function setupExplorer() {
     return tab;
   });
 
-  function listTasks() {
+  function listTasks(chosen) {
     const matches = filter.value.trim() ? findTasks(filter.value).found : goalOf(shown).tasks;
     const held = tasks.contains(document.activeElement);
     tasks.replaceChildren(...matches.map(slug => {
       const link = element('a');
       link.href = address(slug);
       link.dataset.example = slug;
-      if (slug === shown) link.setAttribute('aria-current', 'true');
+      if (slug === chosen) link.setAttribute('aria-current', 'true');
       link.append(element('span', examples[slug].task[lang]), element('code', '/' + slug));
       return link;
     }));
     if (!matches.length) tasks.append(element('p', t('Sin resultados. Prueba «video» o «plan».', 'No results. Try “video” or “plan”.')));
-    // On a phone the tasks sit in a row that scrolls sideways.
+    // On a phone the tasks sit in a row that scrolls sideways. It goes to the chosen one or back to the start.
     const current = tasks.querySelector('[aria-current]');
-    if (current) tasks.scrollLeft = current.offsetLeft - tasks.offsetLeft - 16;
+    tasks.scrollLeft = current ? current.offsetLeft - tasks.offsetLeft - 16 : 0;
     // The keyboard goes on from the task it chose.
     if (held) current?.focus({preventScroll: true});
   }
-  filter.addEventListener('input', listTasks);
+  // A search has a best answer, the first one, and none is chosen yet.
+  filter.addEventListener('input', () => listTasks(filter.value.trim() ? null : shown));
   filter.addEventListener('keydown', event => {
     if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
     event.preventDefault();
@@ -595,6 +596,9 @@ function setupExplorer() {
   function openExample(slug) {
     const first = !shown, way = first ? 1 : Math.sign(ids.indexOf(slug) - ids.indexOf(shown));
     shown = slug;
+    listTasks(slug);
+    // Chosen again, its story goes on.
+    if (!way) return;
     const goal = goalOf(slug);
     const example = examples[slug];
     const place = ids.indexOf(slug);
@@ -619,7 +623,6 @@ function setupExplorer() {
       item.append(step);
       return item;
     }));
-    listTasks();
     if (first && band?.on) invite(player, slug);
     else player.load(slug, {swing: 24 * way});
   }
